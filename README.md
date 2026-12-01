@@ -26,7 +26,7 @@ I menyn väljer man ENKELT LOPP, CUP 3 BANOR eller CUP 6 BANOR, antal datorbilar
 | SVÅR | Starkare motor, bromsar senare |
 | PROFFS | Ungefär lika stark motor som din, bromsar sent |
 
-I en cup lottas banorna ur alla sex: tre av dem eller alla sex, i slumpad ordning. Ställningen visar vilken bana som kommer härnäst. Poäng per lopp: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Efter varje lopp visas ställningen; vid lika poäng går den före som kom bäst i senaste loppet. OMSTART finns inte under en cup, och MENY avbryter cupen.
+I en cup lottas banorna ur alla sex: tre av dem eller alla sex, i slumpad ordning. Ställningen visar vilken bana som kommer härnäst. När cupen är slut visas prisutdelningen: de tre bästa bilarna på pallen med namn och poäng, och din egen placering under om du inte kom topp tre. Därifrån når man hela slutställningen, en ny cup eller menyn. Poäng per lopp: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Efter varje lopp visas ställningen; vid lika poäng går den före som kom bäst i senaste loppet. OMSTART finns inte under en cup, och MENY avbryter cupen.
 
 Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. När rutan försvunnit står senaste varvtiden kvar uppe till vänster (V2 0:24.31) och avståndet till ledaren uppe till höger, ända till nästa passering. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
 
