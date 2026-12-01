@@ -25,7 +25,7 @@ I menyn väljer man ENKELT LOPP eller CUP 3 BANOR, antal datorbilar (0, 1, 3 ell
 
 I en cup körs Dirt Arena, Bridge Ring och Frost Valley i tur och ordning. Poäng per lopp: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Efter varje lopp visas ställningen; vid lika poäng går den före som kom bäst i senaste loppet. OMSTART finns inte under en cup, och MENY avbryter cupen.
 
-Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
+Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. När rutan försvunnit står senaste varvtiden kvar uppe till vänster (V2 0:24.31) och avståndet till ledaren uppe till höger, ända till nästa passering. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
 
 ## Inställningar
 
