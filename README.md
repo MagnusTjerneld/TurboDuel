@@ -10,7 +10,7 @@ Racingspel i retrostil, sett snett ovanifrån, med en handkonsol på skärmen. S
 | Ringen | Asfalt och gräs | Åtta med bro och tunnel, damm, plankgenväg över dammen, tåg vid järnvägsövergången |
 | Frost | Snö och is | Frusen sjö med isvakar, isgenväg med markeringspinnar som lossnar, snöplog |
 | Dune Run | Sand | Sanddyner på raksträckan där bilen lättar över krönen, lös sand vid sidan av vägen, ravin mellan röda klippor, genväg över oasen, två virvelvindar som knuffar bilarna |
-| Harbour City | Asfalt | Gatubana med murar och skarpa kurvor, klaffbro över kanalen som öppnas och stängs (halvöppen blir den ett hopp, helt öppen stänger den vägen), omväg runt kanalen, truck på kajen |
+| Harbour City | Asfalt | Gatubana med raka gator, runda 90-graderskurvor och utrymme att glida ut i på kurvornas utsida. Klaffbron över kanalen går upp var åttonde sekund: halvöppen blir den ett hopp, helt öppen stänger den vägen och man tar omvägen runt kanalen. En skylt över rakan före bron och en text på skärmen visar i förväg om man kan köra rakt fram, ska hoppa eller ska svänga vänster in på omvägen. Truck på kajen, kvarter med hus, kontorshus och containrar |
 | Volcano Pass | Grus och aska | Serpentiner upp på en platå, hopp över en lavaflod (för långsamt och bilen hamnar i lavan), genväg över ett lavafält där en lavaström skär av vägen med jämna mellanrum, stenras i serpentinerna |
 
 Genvägar räknas bara när man kör hela vägen igenom dem. Datorbilarna väljer själva om de tar en genväg, en gång per varv.
