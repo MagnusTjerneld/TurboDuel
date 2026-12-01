@@ -12,9 +12,24 @@ Racingspel i retrostil, sett snett ovanifrån, med en handkonsol på skärmen. S
 
 Genvägar räknas bara när man kör hela vägen igenom dem. Datorbilarna väljer själva om de tar en genväg, en gång per varv.
 
+## Lopp och cup
+
+I menyn väljer man ENKELT LOPP eller CUP 3 BANOR, antal datorbilar (0, 1, 3 eller 9), antal varv (1, 3, 5, 10 eller 20) och motståndarnas nivå:
+
+| Nivå | Datorbilarna |
+|---|---|
+| LÄTT | Svagare motor, bromsar tidigare |
+| NORMAL | Som förut |
+| SVÅR | Starkare motor, bromsar senare |
+| PROFFS | Ungefär lika stark motor som din, bromsar sent |
+
+I en cup körs Dirt Arena, Bridge Ring och Frost Valley i tur och ordning. Poäng per lopp: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Efter varje lopp visas ställningen; vid lika poäng går den före som kom bäst i senaste loppet. OMSTART finns inte under en cup, och MENY avbryter cupen.
+
+Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
+
 ## Inställningar
 
-Under INSTÄLLNINGAR: volym för motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska), utseende (FÄRG eller KLASSISK) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv och bästa lopp sparas per bana.
+Under INSTÄLLNINGAR: volym för motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska), utseende (FÄRG eller KLASSISK) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
 
 Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätning mot vägens riktning när man kör nästan rakt. Bilen styrs aldrig åt en.
 
@@ -36,7 +51,7 @@ Bluetooth- eller USB-handkontroller fungerar via webbläsarens Gamepad-stöd (st
 | Start | Paus | Huvudknappen |
 | Select / Back | Ljud på/av | Ljud på/av |
 
-Vissa kontroller rapporterar A och B efter etikett i stället för plats. Välj då KNAPPAR: OMVÄNDA A/B under INSTÄLLNINGAR. Vyn HANDKONTROLL är gjord för kontroller som täcker telefonens nedre halva: skärmen ligger i övre halvan och inga knappar ritas.
+Vissa kontroller rapporterar A och B efter etikett i stället för plats. Välj då KNAPPAR: OMVÄNDA A/B under INSTÄLLNINGAR. I menyerna flyttar upp och ned mellan raderna (runt från sista till första) och behåller kolumnen; vänster och höger flyttar inom en rad. Vyn HANDKONTROLL är gjord för kontroller som täcker telefonens nedre halva: skärmen ligger i övre halvan och inga knappar ritas.
 
 ## Publicera
 
@@ -46,7 +61,7 @@ Allt är statiska filer. Kräver HTTPS för att kunna installeras som app.
 
 ## Uppdatera
 
-Ändra `VER` i `index.html` och `VERSION` i `sw.js` vid varje ändring. Appen letar efter en ny version varje gång den kommer fram på skärmen (och var 30:e minut) och laddar om sig själv när spelaren är på titelskärmen eller i huvudmenyn, aldrig mitt i ett lopp. Versionen syns under INSTÄLLNINGAR.
+Ändra `VER` i `index.html` och `VERSION` i `sw.js` vid varje ändring. Appen letar efter en ny version varje gång den kommer fram på skärmen (och var 30:e minut) och laddar om sig själv när spelaren är i menyerna, aldrig mitt i ett lopp eller en cup. Versionen syns under INSTÄLLNINGAR.
 
 ## Licens
 

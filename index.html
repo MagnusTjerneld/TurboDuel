@@ -195,8 +195,20 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
 .tops li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1.2em;padding:0 1cqw}
 .tops li.h{font-size:max(2.6cqw,10px);color:var(--l2)}
 .res{white-space:pre-line;font-size:max(3.4cqw,11px);line-height:1.7}
-#s-set,#s-res,#s-top,#s-pause{gap:2cqw;padding-block:3cqw}
+#s-set,#s-res,#s-top,#s-pause,#s-cup{gap:2cqw;padding-block:3cqw}
+#s-res,#s-cup{justify-content:flex-start}
+.board{list-style:none;margin:0;padding:0;font-size:max(2.7cqw,10px);line-height:1.55;text-align:left}
+.board li{display:grid;grid-template-columns:2.2em 1.1em minmax(0,1fr) auto;gap:.8em;align-items:center;padding:0 1cqw}
+#s-cup .board li,.board.pts li{grid-template-columns:2.2em 1.1em minmax(0,1fr) auto 3.4em}
+.board li span:last-child{text-align:right}
+.board li i{width:1em;height:1em;border:2px solid var(--l3);box-sizing:border-box}
+.board li.me{background:var(--l1)}
+:root[data-look=color] .board li.me{background:#f8c820;color:#1c2244}
+.ov button:disabled{opacity:.55;cursor:default}
 #s-menu .mpanel .cyc{font-size:max(3.1cqw,11px)}
+#s-menu .mpanel{gap:1.8cqw;padding-top:2.4cqw}#s-menu .mpanel :is(button,input,select){min-height:44px}#s-menu .mpanel .row{gap:1.8cqw}#s-menu .mpanel .link{min-height:36px}
+#s-menu .mpanel .row .cyc{padding:0 1.4cqw;text-align:center}#s-menu .mpanel .link{padding:0}
+#s-res .res{line-height:1.5}#s-res h1.big{font-size:8cqw}.board li{line-height:1.4}
 </style>
 </head>
 <body>
@@ -208,6 +220,7 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
       <div class="ui" id="ui">
         <div class="ov" id="s-menu">
           <div class="mpanel">
+            <div class="row"><button class="cyc" id="cMode"></button><button class="cyc" id="cDiff"></button></div>
             <button class="cyc" id="cTrack"></button>
             <div class="row"><button class="cyc" id="cCpu"></button><button class="cyc" id="cLaps"></button></div>
             <button class="p" id="bRace" data-i="race">KÖR!</button>
@@ -232,13 +245,23 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
           <div class="stripes"></div>
           <h1 class="big" id="resT">MÅL!</h1>
           <p class="res" id="resS"></p>
+          <ol class="board" id="board"></ol>
           <div class="row"><button class="p" id="bAgain" data-i="again">IGEN</button><button id="bMenu" data-i="menu">MENY</button></div>
           <button class="link" id="bTopRes" data-i="top">BÄSTA TIDER</button>
+          <p class="res sm" id="resL"></p>
         </div>
         <div class="ov" id="s-top">
           <h1 class="mid" data-i="top">BÄSTA TIDER</h1>
           <ul class="tops" id="topL"></ul>
+          <p class="sm" id="topN"></p>
           <button class="p" id="bTopBack" data-i="back">TILLBAKA</button>
+        </div>
+        <div class="ov" id="s-cup">
+          <div class="stripes"></div>
+          <h1 class="mid" id="cupT">CUP</h1>
+          <p class="sm" id="cupS"></p>
+          <ol class="board" id="cupB"></ol>
+          <div class="row"><button class="p" id="bNext" data-i="nextTrack">NÄSTA BANA</button><button id="bCupQuit" data-i="menu">MENY</button></div>
         </div>
         <div id="sbar" aria-hidden="true"><i></i></div>
       </div>
@@ -266,6 +289,7 @@ let GW=1280,GH=960,IW=GW,IH=GH+40;let HW=18;const OY=40,VW=240,VH=216,WALL=3,DT=
 const cv=document.getElementById('c'),cx2=cv.getContext('2d'),buf=document.createElement('canvas');buf.width=240;buf.height=216;const g=buf.getContext('2d');g.imageSmoothingEnabled=false;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const fmtG=s=>s<60?s.toFixed(2):fmt(s);
 const fmt=s=>{const m=Math.floor(s/60),r=s-m*60,ss=Math.floor(r),cs=Math.floor((r-ss)*100);return m+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0')};
 const rgb=(r,gg,b)=>((255<<24)|(b<<16)|(gg<<8)|r)>>>0;
 const hx=h=>rgb(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16));
@@ -520,22 +544,22 @@ function mkCar(pal,pow){const P={};for(const k in pal)P[k]=hx(pal[k]);
       if(tx<0||ty<0||tx>8||ty>14)continue;const ch=LAY[l][ty][tx];if(ch==='.')continue;
       const fy=oy+5-l,p=fy*FW+ox;F[p]=P[ch];D[p]=dy;if(l<=1){M[oy*FW+ox]=1;MD[oy*FW+ox]=dy}}
     fr.push(F);fd.push(D);sm.push(M);sdp.push(MD)}
-  return{fr,fd,sm,sdp,pow,dot:pal.r,x:0,y:0,a:0,vx:0,vy:0,alt:0,va:0,air:false,idx:0,total:0,laps:0,lapT:[],lapStart:0,fin:false,finT:0,steer:0,gas:false,brk:false,stuck:0,rev:0,rs:0,d:0,s:0,nx:0,ny:0,want:-1,sc:-1,sk:0,hw:HW,wall:0,safe:0,sink:0}}
+  return{fr,fd,sm,sdp,pow,dot:pal.r,x:0,y:0,a:0,vx:0,vy:0,alt:0,va:0,air:false,idx:0,total:0,laps:0,lapT:[],cross:[],lapStart:0,fin:false,finT:0,steer:0,gas:false,brk:false,stuck:0,rev:0,rs:0,d:0,s:0,nx:0,ny:0,want:-1,sc:-1,sk:0,hw:HW,wall:0,safe:0,sink:0}}
 /* driving help for the player, chosen under INSTÄLLNINGAR: more sideways grip (most noticeable on
    ice and grass), steering that turns in gradually with digital buttons and a little slower at
    speed, and the straight-line alignment. AV turns all of it off. */
 const ASSIST=[{grip:1,rot:0,slow:0,ramp:0,align:0,alignK:0},{grip:1.35,rot:.1,slow:.25,ramp:7,align:.26,alignK:2.5},{grip:1.75,rot:.2,slow:.35,ramp:5,align:.42,alignK:3.5}];
 let assistLvl=1;
 const BASEP={t:'#18181c',k:'#2a2a30',s:'#f0f0f0',w:'#24324e',g:'#9ad4ff',y:'#fff4b0',l:'#ff3a2a'};
-const me=mkCar({...BASEP,r:'#d82222',h:'#ff7262',d:'#8a1212'},1);me.assist=true;
+const me=mkCar({...BASEP,r:'#d82222',h:'#ff7262',d:'#8a1212'},1);me.assist=true;me.isMe=true;
 /* nine computer cars, each its own colour and a little different in speed and braking */
 const CPUS=[['#2a5ae2','#80acff','#17308c','#ffd23a'],['#f0c020','#fff080','#a07800','#202024'],['#2aa040','#7ae08a','#146024','#f0f0f0'],['#f07818','#ffb070','#9a4408','#f0f0f0'],
   ['#8a3ad0','#c090ff','#4a1a80','#ffd23a'],['#20b0c8','#80e8f8','#0a6070','#f0f0f0'],['#e04898','#ff98c8','#8a1858','#f0f0f0'],['#e8e8ec','#ffffff','#9a9aa8','#d82222'],['#2a2a32','#5a5a68','#121216','#ffd23a']]
-  .map(([r,h,d,st],i)=>{const c=mkCar({...BASEP,r,h,d,s:st},.935-i*.01);c.brkSp=58+(i*3)%10;c.lane=0;c.laneT=0;c.laneTo=0;return c});
+  .map(([r,h,d,st],i)=>{const c=mkCar({...BASEP,r,h,d,s:st},.935-i*.01);c.pow0=c.pow;c.name=['ALVA','BOSSE','CILLA','DENNIS','EBBA','FRANS','GUNN','HUGO','IRIS'][i];c.brkSp=58+(i*3)%10;c.lane=0;c.laneT=0;c.laneTo=0;return c});
 let OPP=[],ALL=[me];
 
 function place(c,back,lane){const{N,TX,TY}=T,j=(N-back)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty);
-  c.x=TX[j]-ty/l*lane;c.y=TY[j]+tx/l*lane;c.a=Math.atan2(tx,-ty);c.vx=c.vy=0;c.idx=j;c.d=Math.abs(lane);c.s=j;c.alt=carH(c);c.va=0;c.air=false;c.total=j-N;c.laps=Math.floor(c.total/N);c.lapT=[];c.lapStart=0;c.fin=false;c.finT=0;c.steer=0;c.gas=c.brk=false;c.stuck=c.rev=0;c.sc=-1;c.hw=HW;c.wall=T.walled[j];c.safe=j;c.sink=0}
+  c.x=TX[j]-ty/l*lane;c.y=TY[j]+tx/l*lane;c.a=Math.atan2(tx,-ty);c.vx=c.vy=0;c.idx=j;c.d=Math.abs(lane);c.s=j;c.alt=carH(c);c.va=0;c.air=false;c.total=j-N;c.laps=Math.floor(c.total/N);c.lapT=[];c.cross=[];c.lapStart=0;c.fin=false;c.finT=0;c.steer=0;c.gas=c.brk=false;c.stuck=c.rev=0;c.sc=-1;c.hw=HW;c.wall=T.walled[j];c.safe=j;c.sink=0}
 function hit(c,x,y){const sa=Math.sin(c.a),ca=Math.cos(c.a);for(const f of[6,2,-2,-6])for(const r of[3.5,0,-3.5])if(surfAt(x+sa*f+ca*r,y-ca*f+sa*r)===3)return true;return false}
 
 /* particles: dirt, snow and water thrown in arcs, dust and smoke that float */
@@ -662,7 +686,7 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
     c.lane+=clamp(c.laneTo-c.lane,-18*dt,18*dt);
     const j=(c.idx+la)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1;if(!scT){tx0+=-ty/l*c.lane;ty0+=tx/l*c.lane}}
   const dx=tx0-c.x,dy=ty0-c.y,an=Math.atan2(fx*dy-fy*dx,fx*dx+fy*dy);
-  c.steer=clamp(an*2.5,-1,1);c.gas=Math.abs(an)<1||sp<25;c.brk=Math.abs(an)>.7&&sp>(T.theme==='snow'?50:(c.brkSp||62));
+  c.steer=clamp(an*2.5,-1,1);c.gas=Math.abs(an)<1||sp<25;c.brk=Math.abs(an)>.7&&sp>(T.theme==='snow'?50:(c.brkSp||62))+(c===me?0:DIFF[diff].brk);
   if(sp<6&&c.gas&&!c.air){c.stuck+=dt;if(c.stuck>1){c.stuck=0;c.rev=.7;c.rs=c.steer}}else c.stuck=0}
 
 /* ---------- moving obstacles: sliding blocks, a snowplough, a train ---------- */
@@ -683,8 +707,11 @@ function collideBox(c,b){if(b.x<-500||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.8';
+const VER='0.9';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
+const LAPSET=[1,3,5,10,20];
+/* opponent level: engine power (top speed and pull) and how late they brake for corners */
+const DIFF=[{pow:.94,brk:-6},{pow:1,brk:0},{pow:1.04,brk:5},{pow:1.08,brk:9}];let diff=[0,1,2,3].includes(store.get('diff',1))?store.get('diff',1):1;let cupMode=store.get('cupMode',false)===true;
 const TX={
 sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄLLNINGAR',engine:'MOTOR',sound:'LJUD',soundBtn:'LJUD-knappen: ljud på/av',done:'KLAR',
   pause:'PAUS',cont:'FORTSÄTT',restart:'OMSTART',menu:'MENY',again:'IGEN',back:'TILLBAKA',
@@ -694,7 +721,10 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
   lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
-  colTrack:'BANA',colLap:'VARV',colRace:'LOPP'},
+  colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
+  single:'ENKELT LOPP',cupMode:'CUP 3 BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: ALLA TRE',you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',
+  standings:'STÄLLNING',nextTrack:'NÄSTA BANA',newCup:'NY CUP',cupAfter:(n,m)=>'EFTER LOPP '+n+' AV '+m,cupWin:'CUPVINNARE!',cupPlace:n=>n+(n<3?':A':':E')+' I CUPEN',cupRace:(n,m)=>'CUP '+n+'/'+m,
+  raceFor:n=>'LOPPTID AVSER '+n+' VARV',time2:'TID '},
 en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',engine:'ENGINE',sound:'SOUND',soundBtn:'SOUND button: sound on/off',done:'DONE',
   pause:'PAUSE',cont:'CONTINUE',restart:'RESTART',menu:'MENU',again:'AGAIN',back:'BACK',
   up:'Up',left:'Left',right:'Right',down:'Down',brake:'Brake',gas:'Gas',soundKey:'SOUND',soundOnOff:'Sound on/off',startPause:'Start/pause',
@@ -703,11 +733,14 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
   lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
-  colTrack:'TRACK',colLap:'LAP',colRace:'RACE'}};
+  colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
+  single:'SINGLE RACE',cupMode:'3-TRACK CUP',cup:'CUP',diffs:['EASY CPUS','NORMAL CPUS','HARD CPUS','PRO CPUS'],allTracks:'TRACKS: ALL THREE',you:'YOU',leader:n=>'LEADER '+n,leading:'LEADING',lead:n=>'LEAD '+n,lappedN:n=>'+'+n+(n===1?' LAP':' LAPS'),lapShort:n=>'LAP '+n+'  ',
+  standings:'STANDINGS',nextTrack:'NEXT TRACK',newCup:'NEW CUP',cupAfter:(n,m)=>'AFTER RACE '+n+' OF '+m,cupWin:'CUP WINNER!',cupPlace:n=>tr('ord',n)+' IN THE CUP',cupRace:(n,m)=>'CUP '+n+'/'+m,
+  raceFor:n=>'RACE TIME FOR '+n+(n===1?' LAP':' LAPS'),time2:'TIME '}};
 let lang=store.get('lang',null);if(lang!=='sv'&&lang!=='en')lang=/^sv\b/i.test(navigator.language||'')?'sv':'en';
 const tr=(k,...a)=>{const v=TX[lang][k]??TX.sv[k];return typeof v==='function'?v(...a):v};
 let engVol=store.get('engVol',6),sfxVol=store.get('sfxVol',7),mute=store.get('mute',false),padSwap=store.get('padSwap',false),view='hand',look=store.get('look','color');
-LAPS=[1,3,5].includes(store.get('laps',3))?store.get('laps',3):3;assistLvl=[0,1,2].includes(store.get('assist',1))?store.get('assist',1):1;
+LAPS=LAPSET.includes(store.get('laps',3))?store.get('laps',3):3;assistLvl=[0,1,2].includes(store.get('assist',1))?store.get('assist',1):1;
 
 /* ---------- sound: square waves, like the sound chip of the era ---------- */
 let AC=null,eng=null,eg=null;
@@ -762,7 +795,7 @@ const BTN=[...document.querySelectorAll('[data-k]')];
 /* ---------- menus: HTML screens over the game, driven by touch or by the device's buttons ---------- */
 const $=id=>document.getElementById(id);
 let cur=null,selEl=null;
-function show(id){document.querySelectorAll('.ov').forEach(e=>e.classList.toggle('on',e.id===id));cur=id;setSel(null);if(id){$(id).scrollTop=0;setSel(defaultSel())}updSbar()}
+function show(id){document.querySelectorAll('.ov').forEach(e=>e.classList.toggle('on',e.id===id));cur=id;navX=null;setSel(null);if(id){$(id).scrollTop=0;setSel(defaultSel())}updSbar()}
 const navItems=()=>{const ov=cur&&$(cur);return ov?[...ov.querySelectorAll('button')].filter(e=>e.offsetParent!==null&&!e.disabled):[]};
 const defaultSel=()=>{const it=navItems();return it.find(e=>e.classList.contains('p'))||it[0]||null};
 function setSel(e){if(selEl)selEl.classList.remove('sel');selEl=e;if(e){e.classList.add('sel');ensureVis(e)}}
@@ -782,16 +815,24 @@ function sbarTo(e){const o=curOv();if(!canScroll(o))return;const r=sbar.getBound
 sbar.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{sbar.setPointerCapture(e.pointerId)}catch(_){}sdrag=true;sbarTo(e)});
 sbar.addEventListener('pointermove',e=>{if(sdrag)sbarTo(e)});['pointerup','pointercancel'].forEach(t=>sbar.addEventListener(t,()=>{sdrag=false}));
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('scroll',updSbar,{passive:true}));setInterval(()=>{if(cur)updSbar()},500);
+/* Menu navigation: the buttons are grouped into rows by height on the screen. Up and down go to
+   the row above or below (wrapping round at the ends) and pick the button nearest the column the
+   player came from; left and right step along the row. */
+let navX=null;
+const ctrX=e=>{const q=e.getBoundingClientRect();return q.left+q.width/2};
+function navRows(it){const rs=[];
+  for(const e of it){const q=e.getBoundingClientRect(),cy=q.top+q.height/2;const r=rs.find(r=>Math.abs(r.cy-cy)<Math.max(6,Math.min(r.h,q.height)/2));if(r)r.items.push(e);else rs.push({cy,h:q.height,items:[e]})}
+  rs.sort((a,b)=>a.cy-b.cy);for(const r of rs)r.items.sort((a,b)=>ctrX(a)-ctrX(b));return rs}
 function navMove(dir){const it=navItems();if(!it.length)return;if(!selEl||!it.includes(selEl)){setSel(defaultSel());return}
-  const r=selEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
-  for(const e of it){if(e===selEl)continue;const q=e.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;
-    const ok=dir==='U'?dy<-4:dir==='D'?dy>4:dir==='L'?dx<-4:dx>4;if(!ok)continue;
-    const d=dir==='U'||dir==='D'?Math.abs(dy)+2*Math.abs(dx):Math.abs(dx)+2*Math.abs(dy);if(d<bd){bd=d;best=e}}
-  if(best){setSel(best);beep(260,.03,.04)}}
+  const rs=navRows(it),ri=rs.findIndex(r=>r.items.includes(selEl));if(ri<0)return;const row=rs[ri].items,ci=row.indexOf(selEl);let nx=null;
+  if(dir==='L'||dir==='R'){nx=row[ci+(dir==='L'?-1:1)];if(nx)navX=ctrX(nx)}
+  else if(rs.length>1){const r2=rs[(ri+(dir==='U'?-1:1)+rs.length)%rs.length].items,x=navX??ctrX(selEl);
+    nx=r2.reduce((b,e)=>Math.abs(ctrX(e)-x)<Math.abs(ctrX(b)-x)-1?e:b);if(navX==null&&r2.length>1)navX=ctrX(nx)}
+  if(nx){setSel(nx);beep(260,.03,.04)}}
 function navPress(){const e=selEl;if(!e)return setSel(defaultSel());e.click();beep(520,.04,.04)}
-const BACK={'s-set':'bSetBack','s-pause':'bCont','s-res':'bMenu','s-top':'bTopBack'},MAIN={'s-menu':'bRace','s-set':'bSetBack','s-pause':'bCont','s-res':'bAgain','s-top':'bTopBack'};
+const BACK={'s-set':'bSetBack','s-pause':'bCont','s-res':'bMenu','s-top':'bTopBack'},MAIN={'s-menu':'bRace','s-set':'bSetBack','s-pause':'bCont','s-res':'bAgain','s-top':'bTopBack','s-cup':'bNext'};
 function menuInput(){for(const[k,m]of[['U','U'],['D','D'],['L','L'],['R','R'],['sU','U'],['sD','D'],['sL','L'],['sR','R']])if(E[k]){navMove(m);return}
-  if(E.A||E.ENT){navPress();return}if(E.B||E.ESC){const id=BACK[cur];if(id)$(id).click();return}
+  if(E.A||E.ENT){navPress();return}if(E.B||E.ESC){const id=cup.on&&cur==='s-res'?'bAgain':cup.on&&cur==='s-cup'?null:BACK[cur];if(id)$(id).click();return}
   if(E.START){const id=MAIN[cur];if(id)$(id).click();return}if(E.SEL)toggleSound()}
 function setText(id,v){const e=$(id);if(e&&e.textContent!==v)e.textContent=v}
 function applyLang(){document.documentElement.lang=lang;
@@ -799,20 +840,23 @@ function applyLang(){document.documentElement.lang=lang;
   for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',tr(e.dataset.ia));
   for(const e of document.querySelectorAll('[data-il]'))e.dataset.l=tr(e.dataset.il);
   GC.clear();renderMenu();renderSet()}
-function renderMenu(){setText('cTrack',tr('track')+DEFS[ti].name);setText('cCpu',tr('opp',nOpp));setText('cLaps',tr('lapsL',LAPS))}
+function renderMenu(){setText('cMode',tr(cupMode?'cupMode':'single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=cupMode;setText('cTrack',cupMode?tr('allTracks'):tr('track')+DEFS[ti].name);setText('cCpu',tr('opp',nOpp));setText('cLaps',tr('lapsL',LAPS))}
 function renderSet(){setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
 function setView(m){view=m==='pad'?'pad':'hand';document.body.classList.toggle('padv',view==='pad');store.set('view',view);requestAnimationFrame(fit)}
 function setLook(l){look=l==='classic'?'classic':'color';document.documentElement.dataset.look=look;store.set('look',look)}
-function renderTop(){const rows=DEFS.map(d=>{const bl=+store.get('best.'+d.id,0),br=+store.get('race.'+d.id,0);return `<li><span>${d.name}</span><span>${bl?fmt(bl):'-'}</span><span>${br?fmt(br):'-'}</span></li>`});
-  $('topL').innerHTML=`<li class="h"><span>${tr('colTrack')}</span><span>${tr('colLap')}</span><span>${tr('colRace')}</span></li>`+rows.join('')}
+function renderTop(){const rows=DEFS.map(d=>{const bl=+store.get('best.'+d.id,0),br=+store.get(raceKey(d.id),0);return `<li><span>${d.name}</span><span>${bl?fmt(bl):'-'}</span><span>${br?fmt(br):'-'}</span></li>`});
+  $('topL').innerHTML=`<li class="h"><span>${tr('colTrack')}</span><span>${tr('colLap')}</span><span>${tr('colRace')}</span></li>`+rows.join('');setText('topN',tr('raceFor',LAPS))}
+const raceKey=id=>'race.'+id+'.'+LAPS;
 let topBack='s-menu';
-$('cTrack').onclick=()=>{pend=(ti+1)%DEFS.length;st='loading';loadReady=false;afterLoad='menu';renderMenuPending()};
+$('cTrack').onclick=()=>{if(cupMode)return;pend=(ti+1)%DEFS.length;st='loading';loadReady=false;afterLoad='menu';renderMenuPending()};
 function renderMenuPending(){setText('cTrack',tr('track')+DEFS[pend].name)}
 $('cCpu').onclick=()=>{nOpp=[0,1,3,9][([0,1,3,9].indexOf(nOpp)+1)%4];store.set('opp',nOpp);setOpp();grid();renderMenu()};
-$('cLaps').onclick=()=>{LAPS=[1,3,5][([1,3,5].indexOf(LAPS)+1)%3];store.set('laps',LAPS);renderMenu()};
-$('bRace').onclick=()=>{if(st==='loading')return;show(null);startRace()};
+$('cLaps').onclick=()=>{LAPS=LAPSET[(LAPSET.indexOf(LAPS)+1)%LAPSET.length];store.set('laps',LAPS);renderMenu()};
+$('cDiff').onclick=()=>{diff=(diff+1)%DIFF.length;store.set('diff',diff);setOpp();renderMenu()};
+$('cMode').onclick=()=>{cupMode=!cupMode;store.set('cupMode',cupMode);renderMenu()};
+$('bRace').onclick=()=>{if(st==='loading')return;if(cupMode){startCup();return}cup={on:false};show(null);startRace()};
 $('bTop').onclick=()=>{topBack='s-menu';renderTop();show('s-top')};
 $('bTopRes').onclick=()=>{topBack='s-res';renderTop();show('s-top')};
 $('bTopBack').onclick=()=>show(topBack);
@@ -826,24 +870,36 @@ $('cAssist').onclick=()=>{assistLvl=(assistLvl+1)%3;store.set('assist',assistLvl
 $('bCont').onclick=()=>{st='race';show(null)};
 $('bRestart').onclick=()=>{show(null);startRace()};
 $('bQuit').onclick=toMenu;
-$('bAgain').onclick=()=>{show(null);startRace()};
+$('bAgain').onclick=()=>{if(cup.on){showCup();return}show(null);startRace()};
+$('bNext').onclick=()=>{if(cup.race+1>=DEFS.length){startCup();return}cup.race++;cup.scored=false;raceOn(cup.race)};
+$('bCupQuit').onclick=toMenu;
 $('bMenu').onclick=toMenu;
 
 /* ---------- game state ---------- */
+let split=null,boardT=0,cup={on:false};
 let clock=0,pend=0,loadReady=false,afterLoad='title',st='loading',t=0,cd=0,go=0,doneT=0,blink=0,order=[],newRec=false,newRace=false,flash=null,best=0,
   ti=clamp(+store.get('track',0)||0,0,DEFS.length-1),nOpp=[0,1,3,9].includes(store.get('opp',9))?store.get('opp',9):9;
-function setOpp(){OPP=CPUS.slice(0,nOpp);ALL=[me,...OPP]}setOpp();
+function setOpp(){OPP=CPUS.slice(0,nOpp);ALL=[me,...OPP];for(const c of OPP)c.pow=c.pow0*DIFF[diff].pow}setOpp();
 const cam={x:0,y:0},TD={auto:false,sc:false};
 function camUpd(dt,snap){let lx=me.vx*.45,ly=me.vy*.45;const l=Math.hypot(lx,ly);if(l>50){lx*=50/l;ly*=50/l}
   const tx=me.x+lx-VW/2,ty=me.y-carH(me)+OY+ly-VH/2;if(snap){cam.x=tx;cam.y=ty}else{const k=Math.min(1,4*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}
   cam.x=clamp(cam.x,0,IW-VW);cam.y=clamp(cam.y,0,IH-VH)}
 function useTrack(i){ti=i;store.set('track',i);buildTrack(DEFS[i]);best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
-function startRace(){grid();order=[];newRec=newRace=false;flash=null;t=0;cd=3;st='count';beep(440)}
-function toMenu(){grid();st='menu';show('s-menu')}
+function startRace(){grid();order=[];newRec=newRace=false;flash=null;split=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
+function toMenu(){cup={on:false};grid();st='menu';show('s-menu')}
 function laps(c){const d=Math.floor(c.total/T.N);if(d<=c.laps)return;
   if(d>=1&&!c.fin){const lt=t-c.lapStart;c.lapT.push(lt);c.lapStart=t;
-    if(c===me){let rec=false;if(!best||lt<best){best=lt;newRec=rec=true;store.set('best.'+T.id,best)}flash={s:(rec?tr('record'):tr('lapT'))+' '+fmt(lt),tm:1.8,rec};if(d<LAPS){beep(660,.08);beep(990,.12,.06,.1)}}}
+    c.cross[d]=t;
+    if(c===me){let rec=false;const prev=best;if(!best||lt<best){best=lt;newRec=rec=true;store.set('best.'+T.id,best)}if(d<LAPS){beep(660,.08);beep(990,.12,.06,.1)}
+      const l1=(rec?tr('record')+' ':tr('lapShort',d))+fmt(lt),c1=rec?'#ffe040':'#ffffff';let l2='',c2='#ffffff',wait=0;
+      if(OPP.length){const ahead=OPP.filter(o=>o.cross[d]!=null),lead=OPP.reduce((b,o)=>o.laps>b.laps?o:b,OPP[0]);
+        if(lead.laps>d){l2=tr('lappedN',lead.laps-d);c2='#ff9070'}
+        else if(ahead.length){l2=tr('leader','+'+fmtG(t-Math.min(...ahead.map(o=>o.cross[d]))));c2='#ff9070'}
+        else{l2=tr('leading');c2='#ffe040';wait=d}}
+      else if(prev){const dl=lt-prev;l2=(dl<0?'-':'+')+fmtG(Math.abs(dl));c2=dl<0?'#60f070':'#ff9070'}
+      split={l1,c1,l2,c2,tm:3,wait}}
+    else if(split&&split.wait===d&&me.cross[d]!=null){split.l2=tr('lead',fmtG(t-me.cross[d]));split.wait=0;split.tm=Math.max(split.tm,2)}}
   c.laps=d;if(d>=LAPS&&!c.fin){c.fin=true;c.finT=t;order.push(c)}}
 function poles(dt){for(const p of T.poles||[]){
   if(p.down){p.x+=p.vx*dt;p.y+=p.vy*dt;const f=surfAt(p.x,p.y)===6?.985:.9;p.vx*=f;p.vy*=f;continue}
@@ -854,16 +910,34 @@ function sim(dt){poles(dt);for(const c of ALL){stepCar(c,dt);for(const b of T.ob
 function ctl(c,dt){const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax;else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
 /* the player's place: cars that finished first, then everyone still racing by distance covered */
 function rank(){let r=1;const mo=order.indexOf(me);for(const o of OPP){if(o.fin){if(mo<0||order.indexOf(o)<mo)r++}else if(mo<0&&o.total>me.total)r++}return r}
+/* finishing order: cars over the line in the order they crossed it, then the rest by distance covered */
+const raceOrder=()=>order.concat(ALL.filter(c=>!c.fin).sort((a,b)=>b.total-a.total));
+const PTS=[12,10,8,7,6,5,4,3,2,1];
+const cname=c=>c.isMe?tr('you'):c.name;
+const sw=c=>`<i style="background:${c.dot}"></i>`;
+function renderBoard(){const ro=raceOrder(),w=order[0];
+  $('board').innerHTML=ro.map((c,i)=>{const tm=!c.fin?'...':c===w?fmt(c.finT):'+'+fmtG(c.finT-w.finT);
+    return `<li${c.isMe?' class="me"':''}><span>${i+1}</span>${sw(c)}<span>${cname(c)}</span><span>${tm}</span>${cup.on?`<span>+${PTS[i]||0}</span>`:''}</li>`}).join('')}
 function showResults(){const lines=[];
-  if(OPP.length)lines.push(tr('placeN',rank(),ALL.length));
-  lines.push(tr('time')+fmt(me.finT));me.lapT.forEach((v,i)=>lines.push(tr('lapN',i+1)+fmt(v)));lines.push(tr('bestLap')+fmt(best));
+  lines.push(tr('time')+fmt(me.finT));
   if(newRace)lines.push(tr('newRace'));else if(newRec)lines.push(tr('newRec'));
-  $('resT').textContent=tr('finish');$('resS').textContent=lines.join('\n');show('s-res')}
+  $('resT').textContent=OPP.length?tr('placeN',rank(),ALL.length):tr('finish');$('resS').textContent=lines.join('\n');
+  $('resL').textContent=me.lapT.map((v,i)=>tr('lapN',i+1)+fmt(v)).concat(tr('bestLap')+fmt(best)).join('\n');
+  $('board').style.display=OPP.length?'':'none';$('board').classList.toggle('pts',cup.on);renderBoard();
+  $('bAgain').textContent=tr(cup.on?'standings':'again');$('bTopRes').style.display=cup.on?'none':'';show('s-res')}
+function cupScore(){if(cup.scored)return;cup.scored=true;raceOrder().forEach((c,i)=>{const p=PTS[i]||0;cup.last.set(c,p);cup.pts.set(c,(cup.pts.get(c)||0)+p);cup.place.set(c,i)})}
+function showCup(){cupScore();const n=cup.race+1,m=DEFS.length,fin=n>=m;
+  const ro=ALL.slice().sort((a,b)=>cup.pts.get(b)-cup.pts.get(a)||cup.place.get(a)-cup.place.get(b)),r=ro.indexOf(me)+1;
+  $('cupB').innerHTML=ro.map((c,i)=>`<li${c.isMe?' class="me"':''}><span>${i+1}</span>${sw(c)}<span>${cname(c)}</span><span>+${cup.last.get(c)}</span><span>${cup.pts.get(c)}</span></li>`).join('');
+  $('cupT').textContent=fin?(r===1&&ALL.length>1?tr('cupWin'):ALL.length>1?tr('cupPlace',r):tr('cup')):tr('standings');
+  $('cupS').textContent=tr('cupAfter',n,m);$('bNext').textContent=tr(fin?'newCup':'nextTrack');show('s-cup')}
+function raceOn(i){if(i===ti&&T){show(null);startRace();return}show(null);pend=i;st='loading';loadReady=false;afterLoad='race'}
+function startCup(){cup={on:true,race:0,scored:false,pts:new Map(ALL.map(c=>[c,0])),last:new Map(),place:new Map()};raceOn(0)}
 
 function update(dt){
   poll();blink+=dt;
-  if(st==='loading'){if(loadReady){useTrack(pend);st=afterLoad;if(st==='menu'&&!cur)show('s-menu')}else loadReady=true;return}
-  if(st!=='pause'){clock+=dt;obsUpdate(clock)}bumpT-=dt;if(flash&&(flash.tm-=dt)<=0)flash=null;
+  if(st==='loading'){if(loadReady){useTrack(pend);st=afterLoad;if(st==='menu'&&!cur)show('s-menu');if(st==='race')startRace()}else loadReady=true;return}
+  if(st!=='pause'){clock+=dt;obsUpdate(clock)}bumpT-=dt;if(flash&&(flash.tm-=dt)<=0)flash=null;if(split&&st!=='pause'&&(split.tm-=dt)<=0&&!split.wait)split=null;
   if(cur){menuInput();E={}}
   if(st==='title'){
     if(E.A||E.B||E.START||E.ENT||E.ESC||E.L||E.R||E.U||E.D){st='menu';show('s-menu');titleLeftAt=Date.now();beep(392,.08);beep(523,.08,.06,.08);beep(784,.12,.06,.16)}
@@ -877,11 +951,12 @@ function update(dt){
     if(E.START||E.ENT||E.ESC){st='pause';show('s-pause');return}
     if(E.SEL)toggleSound();
     t+=dt;go-=dt;me.assist=!TD.auto;if(TD.auto)ai(me,dt);else ctl(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of ALL)laps(c);
-    if(me.fin){st='done';doneT=0;const br=+store.get('race.'+T.id,0);if(!br||me.finT<br){store.set('race.'+T.id,me.finT);newRace=true}
+    if(me.fin){st='done';doneT=0;boardT=0;const br=+store.get(raceKey(T.id),0);if(!br||me.finT<br){store.set(raceKey(T.id),me.finT);newRace=true}
       beep(523,.1);beep(659,.1,.06,.12);beep(784,.3,.06,.24)}
   }else if(st==='done'){
     t+=dt;const was=doneT;doneT+=dt;ai(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of OPP)laps(c);
     if(was<1.2&&doneT>=1.2)showResults();
+    if(cur==='s-res'&&(boardT-=dt)<=0){boardT=.25;renderBoard()}
   }
   camUpd(dt);
 }
@@ -929,10 +1004,11 @@ function draw(){
     if(OPP.length){const r=rank(),s=tr('ord',r)+'/'+ALL.length;txt(s,VW-4-tw(s),4,r===1?'#ffe040':r<=3?'#ffffff':'#ff9070')}
     else if(best){const s='B '+fmt(best);txt(s,VW-4-tw(s),4,'#9ad4ff')}}
   if(st==='title'){logo(60);if((blink%1)<.6){g.fillStyle='rgba(12,10,24,.75)';g.fillRect(52,156,136,18);ctxt(tr('pressStart'),161,'#ffffff')}}
-  else if(st==='menu'&&cur==='s-menu')logo(22);
-  else if(st==='count'&&!cur){lights(4-Math.ceil(cd),false);ctxt(T.name,46,'#ffffff')}
+  else if(st==='menu'&&cur==='s-menu')logo(16);
+  else if(st==='count'&&!cur){lights(4-Math.ceil(cd),false);ctxt(T.name,46,'#ffffff');if(cup.on)ctxt(tr('cupRace',cup.race+1,DEFS.length),58,'#ffd23a')}
   else if(st==='race'&&go>0){lights(3,true);ctxt(tr('go'),48,'logo',2)}
-  if(flash&&!cur)ctxt(flash.s,20,flash.rec?'#ffe040':'#ffffff');
+  if(split&&split.tm>0&&!cur){const w=Math.max(tw(split.l1),tw(split.l2))+10,x=(VW-w)>>1,h=split.l2?24:14;g.fillStyle='rgba(12,10,24,.72)';g.fillRect(x,16,w,h);ctxt(split.l1,19,split.c1);if(split.l2)ctxt(split.l2,29,split.c2)}
+  else if(flash&&!cur)ctxt(flash.s,20,flash.rec?'#ffe040':'#ffffff');
   for(const el of BTN){const k=el.dataset.k;el.classList.toggle('on',!!TK[k])}
   $('led').classList.toggle('on',racing&&!mute);
   if(AC&&eg){const on=!mute&&engVol>0&&(st==='race'||st==='done'||st==='count')&&!cur;eg.gain.setTargetAtTime(on?.018*engVol/6:0,AC.currentTime,.05);eng.frequency.setTargetAtTime((38+Math.hypot(me.vx,me.vy)*1.05)*(me.air?1.35:1),AC.currentTime,.05)}
@@ -960,12 +1036,12 @@ pend=ti;st='loading';loadReady=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur}};
+window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get split(){return split}};
 }
 
 /* Updates: an installed app is often only resumed, never reloaded, so look for a new version
    every time it comes to the front and every 30 minutes. When a new version has taken over,
-   reload, but never in the middle of a race: wait until the player is back on the title or main menu. */
+   reload, but never in the middle of a race or a cup: wait until the player is back in the menus. */
 let updateReady=false;
 if('serviceWorker' in navigator&&window.isSecureContext){
   const hadController=!!navigator.serviceWorker.controller;
@@ -974,7 +1050,7 @@ if('serviceWorker' in navigator&&window.isSecureContext){
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
     setInterval(check,30*60*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)updateReady=true});
-  setInterval(()=>{if(updateReady&&(st==='title'||(st==='menu'&&cur==='s-menu'))){updateReady=false;location.reload()}},1000)}
+  setInterval(()=>{if(updateReady&&(st==='title'||st==='menu')){updateReady=false;location.reload()}},1000)}
 </script>
 </body>
 </html>
