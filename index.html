@@ -230,6 +230,7 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
         </div>
         <div class="ov" id="s-set">
           <h1 class="mid" data-i="settings">INSTÄLLNINGAR</h1>
+          <div class="vol"><span data-i="music">MUSIK</span><button id="musMinus">-</button><span class="vbar" id="musBar"></span><button id="musPlus">+</button></div>
           <div class="vol"><span data-i="engine">MOTOR</span><button id="engMinus">-</button><span class="vbar" id="engBar"></span><button id="engPlus">+</button></div>
           <div class="vol"><span data-i="sound">LJUD</span><button id="sfxMinus">-</button><span class="vbar" id="sfxBar"></span><button id="sfxPlus">+</button></div>
           <button class="cyc" id="cAssist"></button><button class="cyc" id="cView"></button><button class="cyc" id="cLang"></button><button class="cyc" id="cLook"></button><button class="cyc" id="cPad"></button>
@@ -842,13 +843,13 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.12';
+const VER='0.13';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
 const DIFF=[{pow:.94,brk:-6},{pow:1,brk:0},{pow:1.04,brk:5},{pow:1.08,brk:9}];let diff=[0,1,2,3].includes(store.get('diff',1))?store.get('diff',1):1;const CUPS=[0,3,6];let cupN=CUPS.includes(store.get('cupN',null))?store.get('cupN'):store.get('cupMode',false)===true?3:0;
 const TX={
-sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄLLNINGAR',engine:'MOTOR',sound:'LJUD',soundBtn:'LJUD-knappen: ljud på/av',done:'KLAR',
+sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄLLNINGAR',music:'MUSIK',engine:'MOTOR',sound:'LJUD',soundBtn:'LJUD-knappen: ljud på/av',done:'KLAR',
   pause:'PAUS',cont:'FORTSÄTT',restart:'OMSTART',menu:'MENY',again:'IGEN',back:'TILLBAKA',
   up:'Upp',left:'Vänster',right:'Höger',down:'Ner',brake:'Broms',gas:'Gas',soundKey:'LJUD',soundOnOff:'Ljud av/på',startPause:'Start/paus',
   help:'← → styr · X/↑ gas · Z/↓ broms och back · Enter paus · Shift ljud',
@@ -860,7 +861,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   single:'ENKELT LOPP',cupMode:n=>'CUP '+n+' BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: SLUMPAS',nextT:n=>'NÄSTA: '+n,you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',lapTag:n=>'V'+n,
   standings:'STÄLLNING',nextTrack:'NÄSTA BANA',newCup:'NY CUP',cupAfter:(n,m)=>'EFTER LOPP '+n+' AV '+m,cupWin:'CUPVINNARE!',cupPlace:n=>n+(n<3?':A':':E')+' I CUPEN',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUPRESULTAT',podWin:'GRATTIS, DU VANN CUPEN!',podTop:n=>'DU KOM '+n+':A I CUPEN!',podYou:(n,p)=>'DIN PLATS: '+n+(n<3?':A':':E')+'  ('+p+' P)',
   raceFor:n=>'LOPPTID AVSER '+n+' VARV',time2:'TID '},
-en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',engine:'ENGINE',sound:'SOUND',soundBtn:'SOUND button: sound on/off',done:'DONE',
+en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',music:'MUSIC',engine:'ENGINE',sound:'SOUND',soundBtn:'SOUND button: sound on/off',done:'DONE',
   pause:'PAUSE',cont:'CONTINUE',restart:'RESTART',menu:'MENU',again:'AGAIN',back:'BACK',
   up:'Up',left:'Left',right:'Right',down:'Down',brake:'Brake',gas:'Gas',soundKey:'SOUND',soundOnOff:'Sound on/off',startPause:'Start/pause',
   help:'← → steer · X/↑ gas · Z/↓ brake and reverse · Enter pause · Shift sound',
@@ -874,7 +875,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   raceFor:n=>'RACE TIME FOR '+n+(n===1?' LAP':' LAPS'),time2:'TIME '}};
 let lang=store.get('lang',null);if(lang!=='sv'&&lang!=='en')lang=/^sv\b/i.test(navigator.language||'')?'sv':'en';
 const tr=(k,...a)=>{const v=TX[lang][k]??TX.sv[k];return typeof v==='function'?v(...a):v};
-let engVol=store.get('engVol',6),sfxVol=store.get('sfxVol',7),mute=store.get('mute',false),padSwap=store.get('padSwap',false),view='hand',look=store.get('look','color');
+let engVol=store.get('engVol',6),sfxVol=store.get('sfxVol',7),musVol=store.get('musVol',7),mute=store.get('mute',false),padSwap=store.get('padSwap',false),view='hand',look=store.get('look','color');
 LAPS=LAPSET.includes(store.get('laps',3))?store.get('laps',3):3;assistLvl=[0,1,2].includes(store.get('assist',1))?store.get('assist',1):1;
 
 /* ---------- sound: square waves, like the sound chip of the era ---------- */
@@ -882,6 +883,19 @@ let AC=null,eng=null,eg=null;
 function au(){if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();eng=AC.createOscillator();eng.type='square';eg=AC.createGain();eg.gain.value=0;eng.connect(eg).connect(AC.destination);eng.start()}catch(e){AC=null}}
 ['pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,au,{capture:true,passive:true}));
 function beep(f,d=.12,v=.06,at=0){if(!AC||mute||!sfxVol)return;v*=sfxVol/7;try{const t0=AC.currentTime+at,o=AC.createOscillator(),gg=AC.createGain();o.type='square';o.frequency.value=f;gg.gain.setValueAtTime(v,t0);gg.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(gg).connect(AC.destination);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
+/* Menu music: one theme that loops on the title screen and in the menus (and on the result screens
+   once a race is over), and fades out when a race starts. Fetched as the page opens, decoded once
+   the first tap has started the audio. The LJUD button mutes it with everything else. */
+const MUS_URL='music/menu.mp3';let mRaw=null,mBuf=null,mSrc=null,mGain=null,mDec=false;
+try{fetch(MUS_URL).then(r=>r.ok?r.arrayBuffer():null).then(a=>{mRaw=a},()=>{})}catch(e){}
+const musGain=()=>.05*musVol;
+function musicTick(){
+  if(AC&&mRaw&&!mBuf&&!mDec){mDec=true;AC.decodeAudioData(mRaw.slice(0),b=>{mBuf=b},()=>{})}
+  const want=!!(AC&&mBuf&&!mute&&musVol&&AC.state==='running'&&!document.hidden&&(st==='title'||st==='menu'||(st==='done'&&cur)));
+  if(want===!!mSrc)return;
+  if(!want){const s2=mSrc,g2=mGain,t=AC.currentTime;mSrc=mGain=null;try{g2.gain.cancelScheduledValues(t);g2.gain.setValueAtTime(g2.gain.value,t);g2.gain.linearRampToValueAtTime(0,t+.35);s2.stop(t+.4)}catch(e){}return}
+  const t=AC.currentTime,g2=AC.createGain();g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(musGain(),t+.6);g2.connect(AC.destination);
+  const src=AC.createBufferSource();src.buffer=mBuf;src.loop=true;src.connect(g2);src.start();mSrc=src;mGain=g2}
 function toggleSound(){mute=!mute;store.set('mute',mute);if(!mute)beep(660,.08);flash={s:tr(mute?'soundOff':'soundOn'),tm:1.2}}
 
 /* ---------- input: keys, touch (slide between buttons), game controllers ----------
@@ -977,8 +991,8 @@ function applyLang(){document.documentElement.lang=lang;
   GC.clear();renderMenu();renderSet()}
 function renderMenu(){setText('cMode',cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[ti].name);setText('cCpu',tr('opp',nOpp));setText('cLaps',tr('lapsL',LAPS))}
 function renderSet(){setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
-  for(const[id,v]of[['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
-function setVol(kind,d){if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
+  for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
+function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
 function setView(m){view=m==='pad'?'pad':'hand';document.body.classList.toggle('padv',view==='pad');store.set('view',view);requestAnimationFrame(fit)}
 function setLook(l){look=l==='classic'?'classic':'color';document.documentElement.dataset.look=look;store.set('look',look)}
 function renderTop(){const rows=DEFS.map(d=>{const bl=+store.get('best.'+d.id,0),br=+store.get(raceKey(d.id),0);return `<li><span>${d.name}</span><span>${bl?fmt(bl):'-'}</span><span>${br?fmt(br):'-'}</span></li>`});
@@ -996,7 +1010,7 @@ $('bTop').onclick=()=>{topBack='s-menu';renderTop();show('s-top')};
 $('bTopRes').onclick=()=>{topBack='s-res';renderTop();show('s-top')};
 $('bTopBack').onclick=()=>show(topBack);
 $('bSet').onclick=()=>{renderSet();show('s-set')};$('bSetBack').onclick=()=>show('s-menu');
-$('engMinus').onclick=()=>setVol('eng',-1);$('engPlus').onclick=()=>setVol('eng',1);$('sfxMinus').onclick=()=>setVol('sfx',-1);$('sfxPlus').onclick=()=>setVol('sfx',1);
+$('musMinus').onclick=()=>setVol('mus',-1);$('musPlus').onclick=()=>setVol('mus',1);$('engMinus').onclick=()=>setVol('eng',-1);$('engPlus').onclick=()=>setVol('eng',1);$('sfxMinus').onclick=()=>setVol('sfx',-1);$('sfxPlus').onclick=()=>setVol('sfx',1);
 $('cView').onclick=()=>{setView(view==='hand'?'pad':'hand');renderSet()};
 $('cLang').onclick=()=>{lang=lang==='sv'?'en':'sv';store.set('lang',lang);applyLang()};
 $('cLook').onclick=()=>{setLook(look==='color'?'classic':'color');renderSet()};
@@ -1100,7 +1114,7 @@ function startCup(){POD=null;const L=DEFS.map((_,i)=>i);for(let i=L.length-1;i>0
   cup={on:true,race:0,list:L.slice(0,cupN),scored:false,pts:new Map(ALL.map(c=>[c,0])),last:new Map(),place:new Map()};raceOn(cup.list[0])}
 
 function update(dt){
-  poll();blink+=dt;
+  poll();musicTick();blink+=dt;
   if(st==='loading'){if(loadReady){useTrack(pend);st=afterLoad;if(st==='menu'&&!cur)show('s-menu');if(st==='race')startRace()}else loadReady=true;return}
   if(st!=='pause'){clock+=dt;obsUpdate(clock)}bumpT-=dt;if(flash&&(flash.tm-=dt)<=0)flash=null;if(split&&st!=='pause'&&(split.tm-=dt)<=0&&!split.wait)split=null;
   if(cur){menuInput();E={}}
@@ -1214,7 +1228,7 @@ pend=ti;st='loading';loadReady=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 }
 
 /* Updates: an installed app is often only resumed, never reloaded, so look for a new version

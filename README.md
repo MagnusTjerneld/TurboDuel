@@ -30,9 +30,13 @@ I en cup lottas banorna ur alla sex: tre av dem eller alla sex, i slumpad ordnin
 
 Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. När rutan försvunnit står senaste varvtiden kvar uppe till vänster (V2 0:24.31) och avståndet till ledaren uppe till höger, ända till nästa passering. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
 
+## Musik
+
+`music/menu.mp3` (Pixel Dash) loopar på titelskärmen och i menyerna, och på resultatskärmarna när loppet är slut. Den tonas ut när ett lopp startar och under lopp hörs bara motorn och ljudeffekterna. Knappen LJUD slår av och på allt ljud.
+
 ## Inställningar
 
-Under INSTÄLLNINGAR: volym för motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska), utseende (FÄRG eller KLASSISK) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
+Under INSTÄLLNINGAR: volym för musik, motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska), utseende (FÄRG eller KLASSISK) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
 
 Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätning mot vägens riktning när man kör nästan rakt. Bilen styrs aldrig åt en.
 
@@ -68,4 +72,4 @@ Allt är statiska filer. Kräver HTTPS för att kunna installeras som app.
 
 ## Licens
 
-Koden är licensierad under [MIT](LICENSE). Typsnitten Press Start 2P och Rubik (SIL Open Font License 1.1) har egna licenser, se `fonts/`.
+Koden är licensierad under [MIT](LICENSE). Typsnitten Press Start 2P och Rubik (SIL Open Font License 1.1) har egna licenser, se `fonts/`. Musiken i `music/` omfattas inte av MIT-licensen.
