@@ -1,6 +1,6 @@
 # Turbo Duel
 
-Racingspel i retrostil, sett snett ovanifrån, med en handkonsol på skärmen. Små bilar på stora banor med hopp, broar, genvägar och rörliga hinder. Installeras som app (PWA) och fungerar utan konton. Två spelare över nätet kommer senare.
+Racingspel i retrostil, sett snett ovanifrån, med en handkonsol på skärmen. Små bilar på sex stora banor med hopp, broar, genvägar och rörliga hinder. Installeras som app (PWA) och fungerar utan konton. Två spelare över nätet kommer senare.
 
 ## Banor
 
@@ -9,12 +9,15 @@ Racingspel i retrostil, sett snett ovanifrån, med en handkonsol på skärmen. S
 | Arena | Grus | Lera, vattenpölar, hopp och en grusgenväg med en grop; glidande block |
 | Ringen | Asfalt och gräs | Åtta med bro och tunnel, damm, plankgenväg över dammen, tåg vid järnvägsövergången |
 | Frost | Snö och is | Frusen sjö med isvakar, isgenväg med markeringspinnar som lossnar, snöplog |
+| Dune Run | Sand | Sanddyner på raksträckan där bilen lättar över krönen, lös sand vid sidan av vägen, ravin mellan röda klippor, genväg över oasen, två virvelvindar som knuffar bilarna |
+| Harbour City | Asfalt | Gatubana med murar och skarpa kurvor, klaffbro över kanalen som öppnas och stängs (halvöppen blir den ett hopp, helt öppen stänger den vägen), omväg runt kanalen, truck på kajen |
+| Volcano Pass | Grus och aska | Serpentiner upp på en platå, hopp över en lavaflod (för långsamt och bilen hamnar i lavan), genväg över ett lavafält där en lavaström skär av vägen med jämna mellanrum, stenras i serpentinerna |
 
 Genvägar räknas bara när man kör hela vägen igenom dem. Datorbilarna väljer själva om de tar en genväg, en gång per varv.
 
 ## Lopp och cup
 
-I menyn väljer man ENKELT LOPP eller CUP 3 BANOR, antal datorbilar (0, 1, 3 eller 9), antal varv (1, 3, 5, 10 eller 20) och motståndarnas nivå:
+I menyn väljer man ENKELT LOPP, CUP 3 BANOR eller CUP 6 BANOR, antal datorbilar (0, 1, 3 eller 9), antal varv (1, 3, 5, 10 eller 20) och motståndarnas nivå:
 
 | Nivå | Datorbilarna |
 |---|---|
@@ -23,7 +26,7 @@ I menyn väljer man ENKELT LOPP eller CUP 3 BANOR, antal datorbilar (0, 1, 3 ell
 | SVÅR | Starkare motor, bromsar senare |
 | PROFFS | Ungefär lika stark motor som din, bromsar sent |
 
-I en cup körs Dirt Arena, Bridge Ring och Frost Valley i tur och ordning. Poäng per lopp: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Efter varje lopp visas ställningen; vid lika poäng går den före som kom bäst i senaste loppet. OMSTART finns inte under en cup, och MENY avbryter cupen.
+I en cup lottas banorna ur alla sex: tre av dem eller alla sex, i slumpad ordning. Ställningen visar vilken bana som kommer härnäst. Poäng per lopp: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Efter varje lopp visas ställningen; vid lika poäng går den före som kom bäst i senaste loppet. OMSTART finns inte under en cup, och MENY avbryter cupen.
 
 Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. När rutan försvunnit står senaste varvtiden kvar uppe till vänster (V2 0:24.31) och avståndet till ledaren uppe till höger, ända till nästa passering. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
 
