@@ -879,7 +879,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.15';
+const VER='0.16';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1025,7 +1025,7 @@ function applyLang(){document.documentElement.lang=lang;
   for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',tr(e.dataset.ia));
   for(const e of document.querySelectorAll('[data-il]'))e.dataset.l=tr(e.dataset.il);
   GC.clear();renderMenu();renderSet()}
-function renderMenu(){setText('cMode',cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[ti].name);setText('cCpu',tr('opp',nOpp));setText('cLaps',tr('lapsL',LAPS))}
+function renderMenu(){setText('cMode',cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',nOpp));setText('cLaps',tr('lapsL',LAPS))}
 function renderSet(){setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
@@ -1035,13 +1035,13 @@ function renderTop(){const rows=DEFS.map(d=>{const bl=+store.get('best.'+d.id,0)
   $('topL').innerHTML=`<li class="h"><span>${tr('colTrack')}</span><span>${tr('colLap')}</span><span>${tr('colRace')}</span></li>`+rows.join('');setText('topN',tr('raceFor',LAPS))}
 const raceKey=id=>'race.'+id+'.'+LAPS;
 let topBack='s-menu';
-$('cTrack').onclick=()=>{if(cupN)return;pend=(ti+1)%DEFS.length;st='loading';loadReady=false;afterLoad='menu';renderMenuPending()};
-function renderMenuPending(){setText('cTrack',tr('track')+DEFS[pend].name)}
+/* picking a track only changes the choice; the track is built when the race starts */
+$('cTrack').onclick=()=>{if(cupN)return;pick=(pick+1)%DEFS.length;store.set('track',pick);renderMenu()};
 $('cCpu').onclick=()=>{nOpp=[0,1,3,9][([0,1,3,9].indexOf(nOpp)+1)%4];store.set('opp',nOpp);setOpp();grid();renderMenu()};
 $('cLaps').onclick=()=>{LAPS=LAPSET[(LAPSET.indexOf(LAPS)+1)%LAPSET.length];store.set('laps',LAPS);renderMenu()};
 $('cDiff').onclick=()=>{diff=(diff+1)%DIFF.length;store.set('diff',diff);setOpp();renderMenu()};
 $('cMode').onclick=()=>{cupN=CUPS[(CUPS.indexOf(cupN)+1)%CUPS.length];store.set('cupN',cupN);renderMenu()};
-$('bRace').onclick=()=>{if(st==='loading')return;if(cupN){startCup();return}cup={on:false};show(null);startRace()};
+$('bRace').onclick=()=>{if(st==='loading')return;if(cupN){startCup();return}cup={on:false};raceOn(pick)};
 $('bTop').onclick=()=>{topBack='s-menu';renderTop();show('s-top')};
 $('bTopRes').onclick=()=>{topBack='s-res';renderTop();show('s-top')};
 $('bTopBack').onclick=()=>show(topBack);
@@ -1064,13 +1064,13 @@ $('bMenu').onclick=toMenu;
 /* ---------- game state ---------- */
 let hud=null,split=null,boardT=0,cup={on:false};
 let clock=0,pend=0,loadReady=false,afterLoad='title',st='loading',t=0,cd=0,go=0,doneT=0,blink=0,order=[],newRec=false,newRace=false,flash=null,best=0,
-  ti=clamp(+store.get('track',0)||0,0,DEFS.length-1),nOpp=[0,1,3,9].includes(store.get('opp',9))?store.get('opp',9):9;
+  ti=clamp(+store.get('track',0)||0,0,DEFS.length-1),pick=ti,nOpp=[0,1,3,9].includes(store.get('opp',9))?store.get('opp',9):9;
 function setOpp(){OPP=CPUS.slice(0,nOpp);ALL=[me,...OPP];for(const c of OPP)c.pow=c.pow0*DIFF[diff].pow}setOpp();
 const cam={x:0,y:0},TD={auto:false,sc:false,cam:null};
 function camUpd(dt,snap){if(TD.cam){cam.x=TD.cam[0];cam.y=TD.cam[1];return}let lx=me.vx*.45,ly=me.vy*.45;const l=Math.hypot(lx,ly);if(l>50){lx*=50/l;ly*=50/l}
   const tx=me.x+lx-VW/2,ty=me.y-carH(me)+OY+ly-VH/2;if(snap){cam.x=tx;cam.y=ty}else{const k=Math.min(1,4*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}
   cam.x=clamp(cam.x,0,IW-VW);cam.y=clamp(cam.y,0,IH-VH)}
-function useTrack(i){ti=i;store.set('track',i);buildTrack(DEFS[i]);best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
+function useTrack(i){ti=i;buildTrack(DEFS[i]);best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){if(T.dbr)T.dbr.t0=clock+3;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
 function toMenu(){cup={on:false};grid();st='menu';show('s-menu')}
