@@ -459,7 +459,7 @@ function buildTrack(def){
   for(let j=0;j<N;j++){let d=ang((j+6)%N)-ang((j-6+N)%N);while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;TURN[j]=d}
   for(let j=0;j<N;j++){let m=0;for(let k=-9;k<=9;k++){const v=TURN[(j+k+N)%N];if(Math.abs(v)>Math.abs(m))m=v}KS[j]=m}
   t.KS=KS;const KR=new Float32Array(N);for(let j=0;j<N;j++){let m=0;for(let k=-16;k<=16;k++)m+=TURN[(j+k+N)%N]*(1-Math.abs(k)/17);KR[j]=m/17}t.KR=KR;
-  const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*55,0,22):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
+  const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
   const P=t.P,arena=def.style==='arena',snow=def.theme==='snow',street=def.style==='street',sandy=def.theme==='sand',lavaT=def.theme==='lava';
   S.fill(0);HF.fill(0);COL.fill(0);FC.fill(0);LYR.fill(0);SCP.fill(0);const area=GW*GH/307200;
   let sd=7+def.id.length*13;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
@@ -501,12 +501,12 @@ function buildTrack(def){
         for(const p of patches){const e=((x-p.x)/p.rx)**2+((y-p.y)/p.ry)**2+(h%7)*.012;if(e<1){ty=p.w?6:p.t;hh-=arena?1.4*Math.min(1,(1-e)*3):0;break}}
         S[i]=ty;HF[i]=hh;
         if(bi<=1&&ty===1)COL[i]=(((x>>1)+(y>>1))&1)?WH:BK;
-        else if(ty===1&&street){const r=P.road;COL[i]=(d<1.3&&((bi>>3)&1))?WH:d>HW-1.5?r[3]:h%7===0?r[1]:h%11===0?r[2]:r[0]}
+        else if(ty===1&&street){const r=P.road;COL[i]=(d<1.3&&((bi>>3)&1))?WH:d>HW-1.5&&roX(bi,side)<1.5?r[3]:h%7===0?r[1]:h%11===0?r[2]:r[0]}
         else if(ty===1){const r=P.road;COL[i]=arena?(h%37===0?r[3]:h%5===0?r[1]:h%11===0?r[2]:(d>4.5&&d<7.5&&h%3!==0)?r[4]:r[0]):(d>HW-1.5?r[3]:h%7===0?r[1]:h%11===0?r[2]:r[0])}
         else if(ty===5)COL[i]=h%13===0?P.mud[2]:h%3===0?P.mud[1]:P.mud[0];
         else if(arena)COL[i]=h%41===0?P.wat[2]:(y%4===0&&(x+(y>>2)*5)%11<4)?P.wat[1]:P.wat[0];
         else COL[i]=h%23===0?P.ice[3]:h%5===0?P.ice[1]:((x+2*y)%19===0)?P.ice[2]:P.ice[0]}
-      else if(street&&roX(bi,side)>0&&d<HW+roX(bi,side)){S[i]=2;EX[i]=roX(bi,side);const r=P.road,e=d-HW;COL[i]=e<2.5?((bi>>1)&1?hx('#d82828'):hx('#f2f2f2')):(((x+y)>>2)&3)===0?mul(r[0],1.12):h%7===0?r[1]:mul(r[0],1.06)}
+      else if(street&&roX(bi,side)>0&&d<HW+roX(bi,side)){const ex=roX(bi,side),r=P.road;S[i]=1;EX[i]=ex;COL[i]=d>HW+ex-1.5?r[3]:h%7===0?r[1]:h%11===0?r[2]:r[0]}
       else if(t.walled[bi]&&d<HW+WALL+(street?roX(bi,side):0)){S[i]=3;if(street)EX[i]=roX(bi,side);if(t.canyon[bi]){HF[i]=prof(bi+bt)+18+(h%4);COL[i]=rockC(x,y,h);FC[i]=P.rock[3]}else{HF[i]=prof(bi+bt)+(arena?7:5);const a=(arena||street)?(bi>>2)&1:0;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
       else if(t.canyon[bi]){S[i]=3;HF[i]=prof(bi+bt)+19+hash(x>>2,y>>2)%4;COL[i]=rockC(x,y,h);FC[i]=P.rock[3]}
       else if(arena||street){S[i]=3;if(street){COL[i]=pave(x,y,h);PV[i]=1;EX[i]=roX(bi,side)}else COL[i]=h%6===0?P.off[1]:h%17===0?P.off[2]:P.off[0]}
@@ -660,6 +660,11 @@ const DPER=8,dbrPh=tm=>(((tm-T.dbr.t0)%DPER)+DPER)%DPER;
 function dbrTh(tm){const p=dbrPh(tm),TH=1.25,e=q=>q*q*(3-2*q);return p<3.2?0:p<4.4?TH*e((p-3.2)/1.2):p<6.2?TH:p<7.4?TH*(1-e((p-6.2)/1.2)):0}
 /* what the bridge will be like dt seconds from now: 0 down, 1 part-way up (jump it), 2 up (take the detour) */
 const dbrState=dt=>{const th=dbrTh(clock+dt);return th<.08?0:th<1?1:2};
+/* the sign before the bridge, judged from the player's own speed: green you get over easily,
+   yellow it will be close (or a jump), red the bridge will be up when you get there */
+function dbrLight(){const d=T.dbr,ahead=me.sc<0&&me.x<d.x0&&Math.abs(me.y-d.y)<60,eta=ahead?(d.x0-me.x)/Math.max(80,Math.hypot(me.vx,me.vy)):2;
+  const a=dbrTh(clock+eta),b=dbrTh(clock+eta+.5),c=dbrTh(clock+eta+1.2);return a>=1||b>=1?2:a>.04||b>.04||c>.04?1:0}
+const DIG=['###,#.#,#.#,#.#,###','.#.,##.,.#.,.#.,###','###,..#,###,#..,###','###,..#,.##,..#,###','#.#,#.#,###,..#,..#','###,#..,###,..#,###','###,#..,###,#.#,###','###,..#,..#,.#.,.#.','###,#.#,###,#.#,###','###,#.#,###,..#,###'].map(q=>q.split(','));
 function leafAt(x,y){const b=T.dbr;if(!b||x<b.x0||x>=b.x1||y<b.y0||y>b.y1)return null;const sL=x-b.x0+.5,sR=b.x1-x-.5,s=sL<b.L?sL:sR,proj=b.L*Math.cos(b.th);
   return s<=proj?{h:s*Math.tan(b.th),solid:b.th>1}:{water:1}}
 /* the volcano's lava flow, which runs across the shortcut now and then */
@@ -874,7 +879,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.14';
+const VER='0.15';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -886,7 +891,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   help:'← → styr · X/↑ gas · Z/↓ broms och back · Enter paus · Shift ljud',
   track:'BANA: ',vs:'MOT: ',opp:n=>n===0?'INGEN':n+(n===1?' DATOR':' DATORER'),lapsL:n=>n+' VARV',ord:n=>n+(n<3?':A':':E'),placeN:(n,m)=>n===1?'1:A PLATS!':'PLATS '+n+' AV '+m,
   lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
-  lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',sizzle:'FRÄS!',brGo:'BRON NERE: KÖR',brJump:'BRON GÅR UPP: HOPPA',brDet:'BRON UPPE: TA OMVÄGEN',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
+  lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
   single:'ENKELT LOPP',cupMode:n=>'CUP '+n+' BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: SLUMPAS',nextT:n=>'NÄSTA: '+n,you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',lapTag:n=>'V'+n,
@@ -898,7 +903,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   help:'← → steer · X/↑ gas · Z/↓ brake and reverse · Enter pause · Shift sound',
   track:'TRACK: ',vs:'VS: ',opp:n=>n===0?'NOBODY':n+(n===1?' CAR':' CARS'),lapsL:n=>n+(n===1?' LAP':' LAPS'),ord:n=>n+(n%10===1&&n!==11?'ST':n%10===2&&n!==12?'ND':n%10===3&&n!==13?'RD':'TH'),placeN:(n,m)=>n===1?'1ST PLACE!':tr('ord',n)+' OF '+m,
   lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
-  lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',sizzle:'SIZZLE!',brGo:'BRIDGE DOWN: GO',brJump:'BRIDGE RISING: JUMP',brDet:'BRIDGE UP: DETOUR',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
+  lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
   single:'SINGLE RACE',cupMode:n=>n+'-TRACK CUP',cup:'CUP',diffs:['EASY CPUS','NORMAL CPUS','HARD CPUS','PRO CPUS'],allTracks:'TRACKS: RANDOM',nextT:n=>'NEXT: '+n,you:'YOU',leader:n=>'LEADER '+n,leading:'LEADING',lead:n=>'LEAD '+n,lappedN:n=>'+'+n+(n===1?' LAP':' LAPS'),lapShort:n=>'LAP '+n+'  ',lapTag:n=>'L'+n,
@@ -1188,11 +1193,12 @@ function render(cx,cy,cs){
         for(let k=0;k<span;k++)put(gx-cx,sy+k,k?mul(col,.8):col,gy)}
       const sy=db.y1-hh+OY-cy;for(let k=1;k<=hh+2;k++)put(gx-cx,sy+span-1+k,0xff3a3a44,db.y1)}
     if(db.warn&&(blink*4|0)%2)for(const[lx,ly]of[[db.x0-5,db.y0-7],[db.x1+4,db.y0-7],[db.x0-5,db.y1+2],[db.x1+4,db.y1+2]]){const sx=lx-cx,sy=ly-18+OY-cy;put(sx,sy,0xff2a2aff,ly+9);put(sx+1,sy,0xff2a2aff,ly+9)}}
-  const sg=T.dbr&&T.def.sign;if(sg&&Math.abs(sg.x-cx-VW/2)<VW){const y0=db.y0-3,y1=db.y1+3,H2=26,st2=dbrState(2),bl=(blink*4|0)%2;
+  const sg=T.dbr&&T.def.sign;if(sg&&Math.abs(sg.x-cx-VW/2)<VW){const y0=db.y0-3,y1=db.y1+3,H2=26,lt2=dbrLight(),bl=(blink*4|0)%2;
     for(const gy of[y0,y1])for(let k=0;k<=H2;k++){put(sg.x-cx,gy-k+OY-cy,0xff5a5a64,gy);put(sg.x+1-cx,gy-k+OY-cy,0xff3a3a44,gy)}
     for(let gy=y0;gy<=y1;gy++){put(sg.x-cx,gy-H2+OY-cy,0xff6a6a74,y1+2);put(sg.x+1-cx,gy-H2+OY-cy,0xff4a4a54,y1+2);put(sg.x-cx,gy-H2+1+OY-cy,0xff3a3a44,y1+2)}
-    const pc=st2===0?0xff40e050:st2===1?0xff20d0ff:0xff2a2aff,PAT=st2===0?['...#...','....#..','#######','....#..','...#...']:st2===1?['...#...','...#...','...#...','.......','...#...']:['...#...','..###..','.#.#.#.','...#...','...#...'];
-    for(let py=-2;py<=11;py++)for(let px=-9;px<=9;px++){const qx=(px+7)>>1,qy=(py-0)>>1,on=px>=-7&&px<=6&&py>=0&&py<=9&&PAT[qy][qx]==='#';put(sg.x+px-cx,db.y-H2-12+py+OY-cy,py<-1||py>10||Math.abs(px)>8?0xff6a6a74:on&&(st2!==1||bl)?pc:0xff141418,y1+3)}}
+    const ph=dbrPh(clock),left=Math.max(1,Math.ceil(ph<3.2?3.2-ph:ph<7.4?7.4-ph:DPER-ph+3.2)),pc=lt2===0?0xff40e050:lt2===1?0xff20d0ff:0xff3030ff,DG=DIG[left%10];
+    for(let py=-2;py<=11;py++)for(let px=-12;px<=12;px++){const fr=py<-1||py>10||Math.abs(px)>11,lq=(px+6)**2+(py-4.5)**2,dx=px-2,dy=py,dg=dx>=0&&dx<6&&dy>=0&&dy<10&&DG[dy>>1][dx>>1]==='#';
+      put(sg.x+px-cx,db.y-H2-12+py+OY-cy,fr?0xff6a6a74:lq<16?(lq<5?mul(pc,1.25):pc):lq<22?0xff2a2a30:dg?0xffe8e8f0:0xff141418,y1+3)}}
   const lf=T.lf;if(lf&&(lf.cur>0||lf.warn)&&Math.abs(lf.x-cx-VW/2)<VW&&Math.abs(lf.y-cy-VH/2)<VH){const ca=Math.cos(lf.a),sa=Math.sin(lf.a),L=lf.warn&&lf.cur<=0?8:lf.len*lf.cur,W=lf.warn&&lf.cur<=0?2:lf.w,C=T.P.lava;
     for(let u=0;u<=L;u+=.7)for(let v=-W;v<=W;v+=.7){const uu=u-lf.len/2,gx=Math.round(lf.x+ca*uu-sa*v),gy=Math.round(lf.y+sa*uu+ca*v),k=((u*.5-clock*9+Math.abs(v)*.8)|0)&7;
       put(gx-cx,gy-Math.round(HF[gy*GW+gx])+OY-cy,Math.abs(v)>W-1.2?C[3]:k<2?C[2]:k<4?C[1]:C[0],gy)}}
@@ -1237,8 +1243,6 @@ function draw(){
   else if(st==='race'&&go>0){lights(3,true);ctxt(tr('go'),48,'logo',2)}
   if(split&&split.tm>0&&!cur){const w=Math.max(tw(split.l1),tw(split.l2))+10,x=(VW-w)>>1,h=split.l2?24:14;g.fillStyle='rgba(12,10,24,.72)';g.fillRect(x,16,w,h);ctxt(split.l1,19,split.c1);if(split.l2)ctxt(split.l2,29,split.c2)}
   else if(flash&&!cur)ctxt(flash.s,20,flash.rec?'#ffe040':'#ffffff');
-  if(T.dbr&&!cur&&st==='race'&&go<=0&&me.sc<0){const sc=T.sc.find(q=>q.detour),rel=((sc.jA-me.idx)%T.N+T.N)%T.N;if(rel>0&&rel<190){const sp=Math.max(80,Math.hypot(me.vx,me.vy)),st2=dbrState((T.dbr.x0-me.x)/sp),m=[tr('brGo'),tr('brJump'),tr('brDet')][st2];
-    g.fillStyle='rgba(12,10,24,.72)';g.fillRect((VW-tw(m)-10)>>1,42,tw(m)+10,13);ctxt(m,44,['#60f070','#ffe040','#ff6060'][st2])}}
   for(const el of BTN){const k=el.dataset.k;el.classList.toggle('on',!!TK[k])}
   $('led').classList.toggle('on',racing&&!mute);
   if(AC&&eg){const on=!mute&&engVol>0&&(st==='race'||st==='done'||st==='count')&&!cur;eg.gain.setTargetAtTime(on?.018*engVol/6:0,AC.currentTime,.05);eng.frequency.setTargetAtTime((38+Math.hypot(me.vx,me.vy)*1.05)*(me.air?1.35:1),AC.currentTime,.05)}
