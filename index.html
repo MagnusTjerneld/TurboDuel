@@ -432,7 +432,8 @@ function nightBuild(t,def){const{N}=t,pb=t.pb,L=[],seat=hx('#2a2a36'),seatF=hx('
   t.towers=[];for(const[x,y]of def.night.towers){if(near(x,y)<HW+WALL+8)continue;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const i=(y+dy)*GW+x+dx;S[i]=3;HF[i]=(Math.abs(dx)===3||Math.abs(dy)===3)?26:24;COL[i]=(dx+dy)&1?hx('#6a6a74'):hx('#9a9aa4');FC[i]=((dy+(x>>1))&1)?hx('#4a4a54'):hx('#2a2a32')}t.towers.push({x,y});t.lights.push({x,y,r:60,I:.35})}}
 const lightAt=(x,y)=>{let l=0;for(const q of T.lights){const dx=x-q.x,dy=y-q.y,d2=dx*dx+dy*dy,r2=q.r*q.r;if(d2<r2){const f=1-d2/r2;l+=q.I*f*f}}return Math.min(1.15,l)};
 const nightCol=(c,l)=>{const r=c&255,g=(c>>8)&255,b=(c>>16)&255;return rgb(Math.min(255,r*(.14+l*.88))|0,Math.min(255,g*(.18+l*.82))|0,Math.min(255,b*(.32+l*.7))|0)};
-function nightBake(t){const prev=T;T=t;for(let p=0;p<IW*IH;p++){const gy=WD[p],gx=p%IW;WI[p]=gy<0?nightCol(WI[p],0):nightCol(WI[p],lightAt(gx,gy))}T=prev}
+function nightBake(t){const prev=T;T=t;const W=(GW>>2)+2,H=(GH>>2)+2,G=new Float32Array(W*H);for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)G[cy*W+cx]=lightAt(cx*4,cy*4);
+  for(let p=0;p<IW*IH;p++){const gy=WD[p];if(gy<0){WI[p]=nightCol(WI[p],0);continue}const gx=p%IW,fx=gx/4,fy=gy/4,ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,c=iy*W+ix,l=(G[c]*(1-ax)+G[c+1]*ax)*(1-ay)+(G[c+W]*(1-ax)+G[c+W+1]*ax)*ay;WI[p]=nightCol(WI[p],l)}T=prev}
 let FWK=[],fwT=0,fwOn=0;
 function drawNight(cx,cy){const tm=clock,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   const lit=(p,f)=>{const c=FB[p];FB[p]=rgb(Math.min(255,(c&255)*f)|0,Math.min(255,((c>>8)&255)*f)|0,Math.min(255,((c>>16)&255)*f*.94)|0)};
@@ -554,7 +555,7 @@ function buildTrack(def,C){
   const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
   const P=t.P,arena=def.style==='arena',snow=def.theme==='snow',street=def.style==='street',sandy=def.theme==='sand',lavaT=def.theme==='lava';
   if(C){/* from the device cache: the finished maps and what the passes put on the track */
-    S.set(C.S);HF.set(C.HF);WI.set(C.WI);WD.set(C.WD);t.noSafe.set(C.noSafe);t.poles=C.poles.map(q=>({...q}));t.cross=C.cross.map(q=>({...q}));t.dbr=C.dbr?{...C.dbr}:null}
+    S.set(C.S);HF.set(C.HF);WI.set(C.WI);WD.set(C.WD);t.noSafe.set(C.noSafe);t.poles=C.poles.map(q=>({...q}));t.cross=C.cross.map(q=>({...q}));t.dbr=C.dbr?{...C.dbr}:null;if(C.lights){t.lights=C.lights;t.flags=C.flags;t.towers=C.towers;t.arch=C.arch}}
   else{
   S.fill(0);HF.fill(0);COL.fill(0);FC.fill(0);LYR.fill(0);SCP.fill(0);const area=GW*GH/307200;
   let sd=7+def.id.length*13;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
@@ -1167,7 +1168,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.57';
+const VER='0.58';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1408,7 +1409,7 @@ async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noS
     const blob=gz?await new Response(blob0.stream().pipeThrough(new CompressionStream('gzip'))).blob():blob0,db=await idb();
     db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
-  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
+  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}if(T.par){const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
   const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);FWK=[];fwOn=0;fwT=0;raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
@@ -1700,7 +1701,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={fit:fitBtns,get split(){return split},get train(){return T.train},get flood(){return T.flood},get T2(){return T},get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={fit:fitBtns,get cup(){return cup},elField:()=>elField(),raceOn:i=>raceOn(i),get split(){return split},get train(){return T.train},get flood(){return T.flood},get T2(){return T},get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 
 /* Updates: an installed app is often only resumed, never reloaded. So look for a new version every
    time the player moves between menu screens (at most every 5 s) and every 30 s while they stay there, when the app comes
