@@ -60,6 +60,10 @@ Bluetooth- eller USB-handkontroller fungerar via webbläsarens Gamepad-stöd (st
 
 Vissa kontroller rapporterar A och B efter etikett i stället för plats. Välj då KNAPPAR: OMVÄNDA A/B under INSTÄLLNINGAR. I menyerna flyttar upp och ned mellan raderna (runt från sista till första) och behåller kolumnen; vänster och höger flyttar inom en rad. Vyn HANDKONTROLL är gjord för kontroller som täcker telefonens nedre halva: skärmen ligger i övre halvan och inga knappar ritas.
 
+## Banorna byggs på enheten
+
+Banorna ritas fram pixel för pixel när de laddas första gången (ungefär en sekund på en dator). Den färdiga banan sparas sedan komprimerad i webbläsarens IndexedDB, 0,5 till 4,6 MB per bana, och laddas därefter på under en tiondels sekund. Sparade banor byggs om automatiskt när banbyggarens kod eller banans definition ändras.
+
 ## Publicera
 
 Allt är statiska filer. Kräver HTTPS för att kunna installeras som app.

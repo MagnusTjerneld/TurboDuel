@@ -420,7 +420,7 @@ function filletPath(V,r,closed,out){const n=V.length,seg=[];
   for(let i=1;i<=(closed?n:n-1);i++){const j=i%n,f=tp(j);if(!f){line(cur,V[j]);cur=V[j].slice();continue}line(cur,f.p1);
     const a0=Math.atan2(f.p1[1]-f.cy,f.p1[0]-f.cx),m=Math.max(2,Math.ceil(f.rr*f.th));for(let k=0;k<m;k++){const a=a0+f.cw*f.th*k/m;push(f.cx+Math.cos(a)*f.rr,f.cy+Math.sin(a)*f.rr)}cur=f.p2}
   if(!closed)push(cur[0],cur[1])}
-function buildTrack(def){
+function buildTrack(def,C){
   GW=def.w;GH=def.h;IW=GW;IH=GH+OY;HW=def.hw;
   if(!S||S.length!==GW*GH){S=new Uint8Array(GW*GH);HF=new Float32Array(GW*GH);COL=new Uint32Array(GW*GH);FC=new Uint32Array(GW*GH);LYR=new Uint8Array(GW*GH);DD=new Float32Array(GW*GH);SCP=new Uint8Array(GW*GH);WI=new Uint32Array(IW*IH);WD=new Int16Array(IW*IH)}
   const t={def,name:def.name,id:def.id,style:def.style,P:PAL[def.theme],SURF:SURFS[def.theme],theme:def.theme};T=t;
@@ -461,6 +461,9 @@ function buildTrack(def){
   t.KS=KS;const KR=new Float32Array(N);for(let j=0;j<N;j++){let m=0;for(let k=-16;k<=16;k++)m+=TURN[(j+k+N)%N]*(1-Math.abs(k)/17);KR[j]=m/17}t.KR=KR;
   const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
   const P=t.P,arena=def.style==='arena',snow=def.theme==='snow',street=def.style==='street',sandy=def.theme==='sand',lavaT=def.theme==='lava';
+  if(C){/* from the device cache: the finished maps and what the passes put on the track */
+    S.set(C.S);HF.set(C.HF);WI.set(C.WI);WD.set(C.WD);t.noSafe.set(C.noSafe);t.poles=C.poles.map(q=>({...q}));t.cross=C.cross.map(q=>({...q}));t.dbr=C.dbr?{...C.dbr}:null}
+  else{
   S.fill(0);HF.fill(0);COL.fill(0);FC.fill(0);LYR.fill(0);SCP.fill(0);const area=GW*GH/307200;
   let sd=7+def.id.length*13;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
   const HILL=[];for(let k=0;k<(arena?55:snow?40:sandy?70:lavaT?30:0)*area;k++)HILL.push(sandy?{x:rnd()*GW,y:40+rnd()*(GH-40),r:30+rnd()*50,a:4+rnd()*9}:{x:rnd()*GW,y:40+rnd()*(GH-40),r:12+rnd()*22,a:arena?2+rnd()*5:1+rnd()*3});
@@ -477,23 +480,38 @@ function buildTrack(def){
   for(let j=0;j<N;j++){const k=(j+1)%N;bins[(((TY[j]+TY[k])/2/CS)|0)*GX+(((TX[j]+TX[k])/2/CS)|0)].push(j)}
   const sbins=Array.from({length:GX*GY},()=>[]);t.sc.forEach((sc,q)=>{for(let k=0;k<sc.M-1;k++)sbins[(((sc.SY[k]+sc.SY[k+1])/2/CS)|0)*GX+(((sc.SX[k]+sc.SX[k+1])/2/CS)|0)].push([q,k])});
   const patches=def.patch||[];
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
-    const px=x+.5,py=y+.5,cx=(px/CS)|0,cy=(py/CS)|0,i=y*GW+x,h=hash(x,y);let best=1e9,bi=-1,bt=0,side=0,bU=1e9,ui=-1,ut=0;
-    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const bx=cx+ox,by=cy+oy;if(bx<0||by<0||bx>=GX||by>=GY)continue;
-      for(const j of bins[by*GX+bx]){const k=(j+1)%N,ax=TX[j],ay=TY[j],dx=TX[k]-ax,dy=TY[k]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py,d2=ex*ex+ey*ey;
-        if(d2<best){best=d2;bi=j;bt=u;side=dx*(py-ay)-dy*(px-ax)}if(t.upper[j]&&d2<bU){bU=d2;ui=j;ut=u}}}
+  /* Nearest road segment per pixel. Each 4x4 block first measures every segment in the 3x3 bins
+     around it from its centre and keeps only those that can be nearest to one of its pixels
+     (within the block's best distance plus its diagonal); the pixels then test just those.
+     Blocks never straddle a 44 px bin, so the answer is exactly the full search's. */
+  const BWk=Math.ceil(GW/4),RB=Math.SQRT2*4,FARD=HW+WALL+100,FARS=60,FD=new Float32Array(BWk),segD2=(j,px,py)=>{const k=(j+1)%N,ax=TX[j],ay=TY[j],dx=TX[k]-ax,dy=TY[k]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py;return ex*ex+ey*ey},
+    scD2=(q,k,px,py)=>{const sc=t.sc[q],ax=sc.SX[k],ay=sc.SY[k],dx=sc.SX[k+1]-ax,dy=sc.SY[k+1]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py;return ex*ex+ey*ey};
+  /* kept out of the pixel loop so the loop itself stays small enough to be fully optimised */
+  const offCol=(x,y,h)=>{const o=P.off;if(lavaT)return h%9===0?o[2]:h%31===0?o[3]:((x*3+y*5)>>3)%7===0?o[1]:o[0];return h%17===0?o[2]:(o[3]&&h%41===0)?o[3]:(((x+y)>>4)&1)?o[0]:o[1]};
+  const blockRow=y=>{const CJ=new Array(BWk),CS2=new Array(BWk);const qy=y+2,cyb=(qy/CS)|0;
+    for(let b=0;b<BWk;b++){const qx=b*4+2,cxb=(qx/CS)|0,LJ=[],LD=[],LS=[],LSD=[];let m=1e9,mU=1e9,mS=1e9;
+      for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const bx=cxb+ox,by=cyb+oy;if(bx<0||by<0||bx>=GX||by>=GY)continue;
+        for(const j of bins[by*GX+bx]){const d2=segD2(j,qx,qy);LJ.push(j);LD.push(d2);if(d2<m)m=d2;if(t.upper[j]&&d2<mU)mU=d2}
+        for(const e of sbins[by*GX+bx]){const d2=scD2(e[0],e[1],qx,qy);LS.push(e);LSD.push(d2);if(d2<mS)mS=d2}}
+      const lim=(Math.sqrt(m)+RB)**2,limU=(Math.sqrt(mU)+RB)**2,limS=(Math.sqrt(mS)+RB)**2,C=[],CS3=[];
+      const far=Math.sqrt(m)-RB>FARD;if(!far)for(let k=0;k<LJ.length;k++)if(LD[k]<=lim||(t.upper[LJ[k]]&&LD[k]<=limU))C.push(LJ[k]);if(Math.sqrt(mS)-RB<=FARS)for(let k=0;k<LS.length;k++)if(LSD[k]<=limS)CS3.push(LS[k]);CJ[b]=C;CS2[b]=CS3;FD[b]=far?Math.sqrt(m)-RB:0}return[CJ,CS2]};
+  let CJ=[],CS2=[];
+  for(let y=0;y<GH;y++){
+   if((y&3)===0){const r=blockRow(y);CJ=r[0];CS2=r[1]}
+   for(let x=0;x<GW;x++){
+    const px=x+.5,py=y+.5,i=y*GW+x,h=hash(x,y);let best=1e9,bi=-1,bt=0,side=0,bU=1e9,ui=-1,ut=0;
+    for(const j of CJ[x>>2]){const k=(j+1)%N,ax=TX[j],ay=TY[j],dx=TX[k]-ax,dy=TY[k]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py,d2=ex*ex+ey*ey;
+        if(d2<best){best=d2;bi=j;bt=u;side=dx*(py-ay)-dy*(px-ax)}if(t.upper[j]&&d2<bU){bU=d2;ui=j;ut=u}}
     if(ui>=0&&((ut<=0&&!t.upper[(ui-1+N)%N])||(ut>=1&&!t.upper[(ui+1)%N])))ui=-1;
     let bS=1e9,sq=-1,sk=0,su=0;
-    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const bx=cx+ox,by=cy+oy;if(bx<0||by<0||bx>=GX||by>=GY)continue;
-      for(const[q,k]of sbins[by*GX+bx]){const sc=t.sc[q],ax=sc.SX[k],ay=sc.SY[k],dx=sc.SX[k+1]-ax,dy=sc.SY[k+1]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py,d2=ex*ex+ey*ey;if(d2<bS){bS=d2;sq=q;sk=k;su=u}}}
-    const d=Math.sqrt(best),dU=Math.sqrt(bU);DD[i]=d;
-    const offC=()=>{const o=P.off;if(lavaT)return h%9===0?o[2]:h%31===0?o[3]:((x*3+y*5)>>3)%7===0?o[1]:o[0];return h%17===0?o[2]:(o[3]&&h%41===0)?o[3]:(((x+y)>>4)&1)?o[0]:o[1]};
+    for(const[q,k]of CS2[x>>2]){const sc=t.sc[q],ax=sc.SX[k],ay=sc.SY[k],dx=sc.SX[k+1]-ax,dy=sc.SY[k+1]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py,d2=ex*ex+ey*ey;if(d2<bS){bS=d2;sq=q;sk=k;su=u}}
+    const d=FD[x>>2]||Math.sqrt(best),dU=Math.sqrt(bU);DD[i]=d;
     const lowerRoad=bi>=0&&!t.upper[bi]&&d<HW+WALL;
     if(ui>=0&&dU<HW+WALL){/* bridge deck and its barriers */
       LYR[i]=2;const hp=prof(ui+ut);if(dU<HW){S[i]=1;HF[i]=hp;COL[i]=dU>HW-1.5?P.road[3]:h%7===0?P.road[1]:h%11===0?P.road[2]:P.road[0]}else{S[i]=3;HF[i]=hp+5;COL[i]=P.wallT[0];FC[i]=P.wallF[0]}}
     else if(false){/* (no embankment: the bridge has concrete sides) */
-      LYR[i]=2;S[i]=3;HF[i]=prof(ui+ut)*(1-(dU-HW-WALL)/10);COL[i]=offC()}
-    else if(bi<0||d>=HW+WALL+40){S[i]=(arena||street)?3:0;COL[i]=street?pave(x,y,h):arena?P.off[h%6===0?1:0]:offC();if(street)PV[i]=1;
+      LYR[i]=2;S[i]=3;HF[i]=prof(ui+ut)*(1-(dU-HW-WALL)/10);COL[i]=offCol(x,y,h)}
+    else if(bi<0||d>=HW+WALL+40){S[i]=(arena||street)?3:0;COL[i]=street?pave(x,y,h):arena?P.off[h%6===0?1:0]:offCol(x,y,h);if(street)PV[i]=1;
       if(bi>=0&&t.canyon[bi]&&d<HW+WALL+72){const q=(d-HW-WALL-40)/32;HF[i]=20*(1-q)*(1-q);if(q<.4)COL[i]=rockC(x,y,h)}}
     else{
       if(t.tunnel[bi]&&d<HW+WALL)LYR[i]=1;
@@ -514,7 +532,7 @@ function buildTrack(def){
       else{const k=KS[bi],ak=Math.abs(k),out=k*side<0,e=d-HW-4;
         if(!t.walled[bi]&&out&&ak>.32&&e<(ak>.55?11:7)+(h%3)-1){S[i]=4;COL[i]=h%5===0?P.trap[1]:h%19===0?P.trap[2]:P.trap[0];if(snow)HF[i]=1.5}
         else if(!t.walled[bi]&&out&&ak>.55&&e>=11&&e<15){S[i]=3;const v=e-11,ring=((bi>>1)%4===0),c=P.tyre;HF[i]=snow?5:4;COL[i]=snow?(v<1?c[1]:c[0]):(v<.8||v>3.2?c[0]:ring?c[2]:((bi&1)?c[1]:c[0]));FC[i]=snow?P.wallF[0]:c[0]}
-        else{S[i]=e<14?2:0;COL[i]=offC()}}
+        else{S[i]=e<14?2:0;COL[i]=offCol(x,y,h)}}
     }
     if((def.shoulder||def.field)&&d>=HW&&LYR[i]===0&&!(bi>=0&&t.canyon[bi])&&(S[i]===0||S[i]===2||S[i]===4||(S[i]===3&&def.field))){const base=def.field?fieldAt(x,y):0,rh=bi>=0?prof(bi+bt):base,k=clamp((d-HW-2)/(def.field?34:26),0,1);HF[i]+=rh+(base-rh)*k}
     if(S[i]===0||(arena&&S[i]===3&&d>=HW+WALL&&LYR[i]===0)){let hh=0;for(const q of HB[((y>>6)*HBX)+(x>>6)]){const r2=((x-q.x)**2+(y-q.y)**2)/(q.r*q.r);if(r2<1)hh+=q.a*(1-r2)**2}HF[i]+=hh*clamp((d-HW-WALL-(arena?0:8))/10,0,1)}
@@ -530,7 +548,7 @@ function buildTrack(def){
       else if(sc.walled&&dS<sc.hw+WALL&&d>=HW){S[i]=3;PV[i]=0;HF[i]=7+profSc(sc,sk+su);const a=(sk>>2)&1;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
     if(y<34){S[i]=3;HF[i]=34-y;LYR[i]=0;const row=34-y;COL[i]=row%3===0?SEAT:(h%4===0?SEAT:CROWD[h%CROWD.length]);FC[i]=SEATF}
     if(x<6||x>=GW-6||y>=GH-6){S[i]=3;if(y>=34){HF[i]=10;COL[i]=CONC;FC[i]=CONCF;LYR[i]=0}}
-  }
+  }}
   /* pond: water (solid) or frozen (ice you can drive on) */
   if(def.pond){const{x:cx,y:cy,rx,ry,ice}=def.pond;for(let y=cy-ry-8;y<cy+ry+8;y++)for(let x=cx-rx-8;x<cx+rx+8;x++){const i=y*GW+x;if(S[i]!==0)continue;const e=((x-cx)/rx)**2+((y-cy)/ry)**2,h=hash(x,y);
     if(e<1){HF[i]=0;if(ice){S[i]=6;const c=P.ice;COL[i]=h%23===0?c[3]:((x+2*y)%23===0||(x-y)%29===0)?c[2]:h%4===0?c[1]:c[0]}else{S[i]=7;HF[i]=-1;const c=P.wat;COL[i]=e>.86?c[1]:((y%5===0&&(x+(y>>2)*7)%13<4)||h%53===0)?c[2]:c[0]}}
@@ -633,6 +651,7 @@ function buildTrack(def){
     if(FT[i]){const E=FT[i];for(let k=1;k<=hi-hn;k++){const yy=iy+k;if(yy<0||yy>=IH)continue;const r=hi-hn-k,hw2=hash(gx>>2,(r/5|0)+gy);
         WI[yy*IW+gx]=r<4&&gx%23>=9&&gx%23<12?hx('#5a3a2a'):r<E-1&&r%5>=2&&r%5<=3&&gx%5>=1&&gx%5<=2?(hw2%5===0?hx('#ffe08a'):hx('#3a4a66')):mul(fc,r>=E?.9:1-.012*k);WD[yy*IW+gx]=gy}continue}
     for(let k=1;k<=hi-hn;k++){const yy=iy+k;if(yy>=0&&yy<IH){WI[yy*IW+gx]=fc===TUN?(k<=3?(k===3?CONCF:CONC):mul(P.road[0],k===hi-hn?.55:.4)):mul(fc,1-.025*k);WD[yy*IW+gx]=gy}}
+  }
   }
   WI0=WI.slice();
   /* minimap */
@@ -879,7 +898,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.16';
+const VER='0.17';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1063,6 +1082,7 @@ $('bMenu').onclick=toMenu;
 
 /* ---------- game state ---------- */
 let hud=null,split=null,boardT=0,cup={on:false};
+let loadReq=false,loadC=null;
 let clock=0,pend=0,loadReady=false,afterLoad='title',st='loading',t=0,cd=0,go=0,doneT=0,blink=0,order=[],newRec=false,newRace=false,flash=null,best=0,
   ti=clamp(+store.get('track',0)||0,0,DEFS.length-1),pick=ti,nOpp=[0,1,3,9].includes(store.get('opp',9))?store.get('opp',9):9;
 function setOpp(){OPP=CPUS.slice(0,nOpp);ALL=[me,...OPP];for(const c of OPP)c.pow=c.pow0*DIFF[diff].pow}setOpp();
@@ -1070,7 +1090,22 @@ const cam={x:0,y:0},TD={auto:false,sc:false,cam:null};
 function camUpd(dt,snap){if(TD.cam){cam.x=TD.cam[0];cam.y=TD.cam[1];return}let lx=me.vx*.45,ly=me.vy*.45;const l=Math.hypot(lx,ly);if(l>50){lx*=50/l;ly*=50/l}
   const tx=me.x+lx-VW/2,ty=me.y-carH(me)+OY+ly-VH/2;if(snap){cam.x=tx;cam.y=ty}else{const k=Math.min(1,4*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}
   cam.x=clamp(cam.x,0,IW-VW);cam.y=clamp(cam.y,0,IH-VH)}
-function useTrack(i){ti=i;buildTrack(DEFS[i]);best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
+/* Built tracks are kept on the device (IndexedDB, gzip-compressed), so each track is only built
+   once per version of the track builder. The key is a fingerprint of the builder's own code and the
+   track's definition, so a change to either rebuilds it. */
+const hstr=q=>{let h=2166136261;for(let i=0;i<q.length;i++){h^=q.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+let BKEY=null;const trackKey=d=>{BKEY=BKEY||hstr(buildTrack.toString()+filletPath.toString()+prof.toString()+hash.toString()+mul.toString()+H.toString());return BKEY+':'+hstr(JSON.stringify(d)+JSON.stringify(PAL[d.theme]))};
+let idbP=null;const idb=()=>idbP=idbP||new Promise((ok,no)=>{try{const r=indexedDB.open('turboduel',1);r.onupgradeneeded=()=>r.result.createObjectStore('tracks');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const gz=typeof CompressionStream!=='undefined';
+async function cacheGet(i){try{const d=DEFS[i],db=await idb(),v=await new Promise((ok,no)=>{const r=db.transaction('tracks').objectStore('tracks').get(d.id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+    if(!v||v.key!==trackKey(d))return null;const buf=v.gz?await new Response(v.blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await v.blob.arrayBuffer();
+    const n=d.w*d.h,ni=d.w*(d.h+OY);let o=0;const take=(T2,len)=>{const a=new T2(buf.slice(o,o+len*T2.BYTES_PER_ELEMENT));o+=len*T2.BYTES_PER_ELEMENT;return a};
+    const C={HF:take(Float32Array,n),WI:take(Uint32Array,ni),WD:take(Int16Array,ni),S:take(Uint8Array,n)};C.noSafe=take(Uint8Array,v.N);Object.assign(C,v.meta);return C}catch(e){return null}}
+async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noSafe],blob0=new Blob(parts.map(a=>a.buffer));
+    const blob=gz?await new Response(blob0.stream().pipeThrough(new CompressionStream('gzip'))).blob():blob0,db=await idb();
+    db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr}},d.id)}catch(e){}}
+function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
+  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){if(T.dbr)T.dbr.t0=clock+3;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
 function toMenu(){cup={on:false};grid();st='menu';show('s-menu')}
@@ -1145,13 +1180,14 @@ function drawPodium(){const tm=clock-POD.t0;g.fillStyle='#14102a';g.fillRect(0,0
     g.imageSmoothingEnabled=false;g.drawImage(podSpr(c,k),mid-FW,tp-2*FH+8,FW*2,FH*2)});
   /* confetti */
   const CF=['#ff5050','#ffd23a','#50d0ff','#80ff80','#ff80e0','#ffffff'];for(let i=0;i<46;i++){const sp=22+(i*13)%30,x=((i*53+Math.sin(tm*1.7+i)*10)%VW+VW)%VW,y=((i*37+tm*sp)%170)-8;g.fillStyle=CF[i%6];g.fillRect(x|0,y|0,(i&1)+1,2-(i&1))}}
-function raceOn(i){if(i===ti&&T){show(null);startRace();return}show(null);pend=i;st='loading';loadReady=false;afterLoad='race'}
+function raceOn(i){if(i===ti&&T){show(null);startRace();return}show(null);pend=i;st='loading';loadReady=false;loadReq=false;afterLoad='race'}
 function startCup(){POD=null;const L=DEFS.map((_,i)=>i);for(let i=L.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[L[i],L[k]]=[L[k],L[i]]}
   cup={on:true,race:0,list:L.slice(0,cupN),scored:false,pts:new Map(ALL.map(c=>[c,0])),last:new Map(),place:new Map()};raceOn(cup.list[0])}
 
 function update(dt){
   poll();musicTick();blink+=dt;
-  if(st==='loading'){if(loadReady){useTrack(pend);st=afterLoad;if(st==='menu'&&!cur)show('s-menu');if(st==='race')startRace()}else loadReady=true;return}
+  if(st==='loading'){if(!loadReq){loadReq=true;const want=pend;cacheGet(want).then(c=>{if(pend===want){loadC=c;loadReady=true}},()=>{loadReady=true});return}
+    if(loadReady){loadReq=false;loadReady=false;const c=loadC;loadC=null;useTrack(pend,c);st=afterLoad;if(st==='menu'&&!cur)show('s-menu');if(st==='race')startRace()}return}
   if(st!=='pause'){clock+=dt;obsUpdate(clock)}bumpT-=dt;if(flash&&(flash.tm-=dt)<=0)flash=null;if(split&&st!=='pause'&&(split.tm-=dt)<=0&&!split.wait)split=null;
   if(cur){menuInput();E={}}
   if(st==='title'){
@@ -1266,7 +1302,7 @@ let wake=null;setInterval(()=>{const want=(st==='race'||st==='count')&&!document
   else if(!want&&wake){wake.release().catch(()=>{});wake=null}},1000);
 
 setView(store.get('view','hand'));setLook(look);applyLang();fit();
-pend=ti;st='loading';loadReady=false;afterLoad='title';
+pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
