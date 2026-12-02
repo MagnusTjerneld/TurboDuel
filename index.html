@@ -363,7 +363,7 @@ const DEFS=[
   sc:[{pts:[[400,322],[340,350],[270,385],[205,440],[150,500],[120,560]],hw:9,kind:'sand',ai:.4}],
   obs:[{k:'twister',wp:[[760,80],[900,250],[1040,110],[860,70]],sp:36},{k:'twister',wp:[[560,770],[760,915],[980,790],[760,760]],sp:30},
     {k:'caravan',a:[738,330],b:[792,96],n:4,sp:14,rest:6}]},
- {id:'harbour',name:'HARBOUR CITY',style:'street',theme:'city',w:1280,h:960,hw:22,
+ {id:'harbour',name:'HARBOUR CITY',style:'street',theme:'city',w:1280,h:960,hw:22,dusk:1,
   poly:[[600,850],[1100,850],[1100,600],[860,600],[860,380],[1170,380],[1170,130],[650,130],[650,350],[250,350],[250,130],[70,130],[70,850]],rad:54,
   sea:890,dbr:{x0:800,x1:840,y:850,ytop:700},sign:{x:470},
   sc:[{pts:[[628,850],[690,788],[690,668],[950,668],[950,788],[1012,850]],poly:1,rad:30,hw:11,kind:'asphalt',walled:1,detour:1}],
@@ -431,22 +431,29 @@ function nightBuild(t,def){const{N}=t,pb=t.pb,L=[],seat=hx('#2a2a36'),seatF=hx('
     for(const sd of[-1,1])for(let dy=-8;dy<=8;dy++)for(let dx=-14;dx<=14;dx++){if((dx/14)**2+(dy/8)**2>1)continue;const gx=Math.round(x-ty*sd*(t.arch.R+t.arch.Ri)/2+dx),gy=Math.round(y+tx*sd*(t.arch.R+t.arch.Ri)/2+dy),i=gy*GW+gx;if(near(gx,gy)<HW+WALL+1)continue;S[i]=3;HF[i]=2;COL[i]=hx('#1a1a1e');FC[i]=hx('#0e0e10')}}
   t.towers=[];for(const[x,y]of def.night.towers){if(near(x,y)<HW+WALL+8)continue;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const i=(y+dy)*GW+x+dx;S[i]=3;HF[i]=(Math.abs(dx)===3||Math.abs(dy)===3)?26:24;COL[i]=(dx+dy)&1?hx('#6a6a74'):hx('#9a9aa4');FC[i]=((dy+(x>>1))&1)?hx('#4a4a54'):hx('#2a2a32')}t.towers.push({x,y});t.lights.push({x,y,r:60,I:.35})}}
 const lightAt=(x,y)=>{let l=0;for(const q of T.lights){const dx=x-q.x,dy=y-q.y,d2=dx*dx+dy*dy,r2=q.r*q.r;if(d2<r2){const f=1-d2/r2;l+=q.I*f*f}}return Math.min(1.15,l)};
+const mixC=(a,b,k)=>rgb(((a&255)*(1-k)+(b&255)*k)|0,(((a>>8)&255)*(1-k)+((b>>8)&255)*k)|0,(((a>>16)&255)*(1-k)+((b>>16)&255)*k)|0);
 const nightCol=(c,l)=>{const r=c&255,g=(c>>8)&255,b=(c>>16)&255;return rgb(Math.min(255,r*(.14+l*.88))|0,Math.min(255,g*(.18+l*.82))|0,Math.min(255,b*(.32+l*.7))|0)};
+/* the night copy of a city: dark streets in lamplight, and most windows lit (the lit ones stay bright) */
+function duskBake(t){const prev=T;T=t;const W=(GW>>2)+2,H=(GH>>2)+2,G=new Float32Array(W*H),out=new Uint32Array(IW*IH),win=hx('#3a4a66'),lit=hx('#ffe08a'),warm=hx('#ffcc70');
+  for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)G[cy*W+cx]=lightAt(cx*4,cy*4);
+  for(let p=0;p<IW*IH;p++){const c=WI[p],gy=WD[p];if(c===lit){out[p]=c;continue}if(c===win){out[p]=hash(p%IW>>1,(p/IW|0)>>2)%5<3?warm:nightCol(c,0);continue}if(gy<0){out[p]=nightCol(c,0);continue}
+    const gx=p%IW,fx=gx/4,fy=gy/4,ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,k=iy*W+ix,l=(G[k]*(1-ax)+G[k+1]*ax)*(1-ay)+(G[k+W]*(1-ax)+G[k+W+1]*ax)*ay;out[p]=nightCol(c,l)}T=prev;return out}
 function nightBake(t){const prev=T;T=t;const W=(GW>>2)+2,H=(GH>>2)+2,G=new Float32Array(W*H);for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)G[cy*W+cx]=lightAt(cx*4,cy*4);
   for(let p=0;p<IW*IH;p++){const gy=WD[p];if(gy<0){WI[p]=nightCol(WI[p],0);continue}const gx=p%IW,fx=gx/4,fy=gy/4,ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,c=iy*W+ix,l=(G[c]*(1-ax)+G[c+1]*ax)*(1-ay)+(G[c+W]*(1-ax)+G[c+W+1]*ax)*ay;WI[p]=nightCol(WI[p],l)}T=prev}
 let FWK=[],fwT=0,fwOn=0,fwHiss=0;
 function drawNight(cx,cy){const tm=clock,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   const lit=(p,f)=>{const c=FB[p];FB[p]=rgb(Math.min(255,(c&255)*f)|0,Math.min(255,((c>>8)&255)*f)|0,Math.min(255,((c>>16)&255)*f*.94)|0)};
+  const kd=T.dark??1;if(kd<.05)return;
   /* two searchlights sweeping across the ice */
-  for(let k=0;k<2;k++){const lx=640+470*Math.sin(tm*.23+k*2.6),ly=560+300*Math.sin(tm*.31+k*1.3),sx0=Math.round(lx-cx),sy0=Math.round(ly+OY-cy);if(sx0<-80||sx0>VW+80||sy0<-80||sy0>VH+80)continue;
+  if(T.def.night)for(let k=0;k<2;k++){const lx=640+470*Math.sin(tm*.23+k*2.6),ly=560+300*Math.sin(tm*.31+k*1.3),sx0=Math.round(lx-cx),sy0=Math.round(ly+OY-cy);if(sx0<-80||sx0>VW+80||sy0<-80||sy0>VH+80)continue;
     for(let sy=Math.max(0,sy0-50);sy<Math.min(VH,sy0+50);sy++)for(let sx=Math.max(0,sx0-70);sx<Math.min(VW,sx0+70);sx++){const p=sy*VW+sx,gy=ZB[p];if(gy<0)continue;const e=((sx+cx-lx)/66)**2+((gy-ly)/44)**2;if(e<1)lit(p,1+.9*(1-e))}}
   /* headlights */
   for(const c of ALL){const fx=Math.sin(c.a),fy=-Math.cos(c.a),x0=Math.round(c.x-cx),y0=Math.round(c.y+OY-cy-c.alt);if(x0<-90||x0>VW+90||y0<-90||y0>VH+90)continue;
-    for(let sy=Math.max(0,y0-80);sy<Math.min(VH,y0+80);sy++)for(let sx=Math.max(0,x0-80);sx<Math.min(VW,x0+80);sx++){const p=sy*VW+sx,gy=ZB[p];if(gy<0)continue;const dx=sx+cx-c.x,dy=gy-c.y,al=dx*fx+dy*fy;if(al<5||al>78)continue;const lt=Math.abs(dx*fy-dy*fx);if(lt>al*.36+2)continue;lit(p,1+1.1*(1-al/78)*(1-lt/(al*.36+2)))}}
+    for(let sy=Math.max(0,y0-80);sy<Math.min(VH,y0+80);sy++)for(let sx=Math.max(0,x0-80);sx<Math.min(VW,x0+80);sx++){const p=sy*VW+sx,gy=ZB[p];if(gy<0)continue;const dx=sx+cx-c.x,dy=gy-c.y,al=dx*fx+dy*fy;if(al<5||al>78)continue;const lt=Math.abs(dx*fy-dy*fx);if(lt>al*.36+2)continue;lit(p,1+1.1*kd*(1-al/78)*(1-lt/(al*.36+2)))}}
   /* lamp heads, blinking tower lights, flags in the wind */
-  for(const q of T.lights)if(q.mx!==undefined){const gx=Math.round(q.mx),gy=Math.round(q.my),hg=Math.round(HF[gy*GW+gx]);for(let dx=-2;dx<=2;dx++)for(let dy=0;dy<2;dy++)put(gx+dx-cx,gy-hg-1-dy+OY-cy,dy?0xffd8f8ff:0xffffffff,gy+1)}
-  for(const q of T.towers)if((tm*2|0)%2)put(q.x-cx,q.y-27+OY-cy,0xff2828ff,q.y+4);
-  for(const f of T.flags){const sx=f.x-cx,base=f.y+OY-cy;if(sx<-10||sx>VW+10||base<-30||base>VH+10)continue;for(let k=0;k<14;k++)put(sx,base-k,0xff9a9aa0,f.y);
+  for(const q of T.lights)if(q.mx!==undefined&&kd>=(q.on??0)){const gx=Math.round(q.mx),gy=Math.round(q.my),hg=Math.round(HF[gy*GW+gx]);for(let dx=-2;dx<=2;dx++)for(let dy=0;dy<2;dy++)put(gx+dx-cx,gy-hg-1-dy+OY-cy,dy?0xffd8f8ff:0xffffffff,gy+1)}
+  for(const q of T.towers||[])if((tm*2|0)%2)put(q.x-cx,q.y-27+OY-cy,0xff2828ff,q.y+4);
+  for(const f of T.flags||[]){const sx=f.x-cx,base=f.y+OY-cy;if(sx<-10||sx>VW+10||base<-30||base>VH+10)continue;for(let k=0;k<14;k++)put(sx,base-k,0xff9a9aa0,f.y);
     for(let u=0;u<8;u++)for(let v=0;v<5;v++){const w=Math.round(Math.sin(tm*6+u*.8+f.x)*1.2*(u/8)),col=f.k===0?(u===2||v===2?0xff20c8f8:0xffb45a1c):f.k===1?(((u>>1)+(v>>1))&1?0xff181818:0xfff2f2f2):(v<2?0xff3030e0:v<3?0xfff2f2f2:0xff3030e0);put(sx+1+u,base-14+v+w,nightCol(col,.9),f.y)}}}
 function drawArch(cx,cy){const A=T.arch;if(!A)return null;const R=A.R,Ri=A.Ri,D=7;if(Math.abs(A.x-cx-VW/2)>VW/2+R+10||A.y-cy<-20||A.y-R-cy>VH+80)return null;
   const P=(u,z,w)=>[Math.round(A.x+A.nx*u+A.tx*w-cx),Math.round(A.y+A.ny*u+A.ty*w-z)+OY-cy],nc=c=>T.lights?nightCol(c,.95):c,set=(q,c)=>{if(q[0]>=0&&q[1]>=0&&q[0]<VW&&q[1]<VH)FB[q[1]*VW+q[0]]=c};
@@ -770,6 +777,12 @@ function buildTrack(def,C){
     for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const q=dx*dx+dy*dy;if(q>9)continue;const i=(y+dy)*GW+x+dx;HF[i]+=4;COL[i]=q<2?BK:hx(dx+dy<0?'#4a4a54':'#1c1c22');FC[i]=hx('#1c1c22')}}
   })();
   if(def.night)nightBuild(t,def);
+  /* Harbour City: street lamps on the pavement along both barriers, one every 70 px */
+  if(def.dusk){const L=[];for(let j=0;j<N;j+=23)for(const sd of[-1,1]){const a=(j+1)%N,b=(j-1+N)%N,l=Math.hypot(TX[a]-TX[b],TY[a]-TY[b])||1,nx=-(TY[a]-TY[b])/l,ny=(TX[a]-TX[b])/l;let o=HW+roX(j,sd)+WALL+3,mx=0,my=0,okp=false;
+      for(let e=0;e<10&&!okp;e+=2){mx=Math.round(TX[j]+nx*sd*(o+e));my=Math.round(TY[j]+ny*sd*(o+e));if(mx<8||my<40||mx>GW-8||my>GH-8)break;const i=my*GW+mx;if(PV[i]&&S[i]!==3&&DD[i]>=HW+WALL+1){okp=true;o+=e}}
+      if(!okp){L.push({x:TX[j]+nx*sd*(HW-4),y:TY[j]+ny*sd*(HW-4),r:80,I:.85});continue}
+      for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const q=(my+dy)*GW+mx+dx;S[q]=3;HF[q]=19;COL[q]=hx('#5a5a66');FC[q]=hx('#3a3a44')}
+      L.push({x:TX[j]+nx*sd*(o-16),y:TY[j]+ny*sd*(o-16),r:92,I:1,mx,my,on:.25+.55*((hash(j,sd+5)%100)/100)})}for(let j=0;j<N;j+=14)L.push({x:TX[j],y:TY[j],r:58,I:.42});t.lights=L}
   /* grid boxes */
   for(const[back,lane,s0]of t.par?[[8,0,0],[8,0,t.parB]]:SLOTS){const j=((s0||0)-back+N)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty),fx=tx/l,fy=ty/l,nx=-fy,ny=fx;
     const pt=(o,f)=>{const x=Math.round(TX[j]+nx*o+fx*f),y=Math.round(TY[j]+ny*o+fy*f);if(S[y*GW+x]===1)COL[y*GW+x]=WH};
@@ -793,6 +806,7 @@ function buildTrack(def,C){
   })();
   }
   if(def.night&&!C)nightBake(t);
+  if(def.dusk&&!C)t.WIN=duskBake(t);else if(def.dusk&&C)t.WIN=C.WIN;
   WI0=WI.slice();
   /* minimap */
   const MS=60/GW,mm=document.createElement('canvas');mm.width=62;mm.height=Math.ceil(GH*MS)+2;
@@ -1174,7 +1188,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.62';
+const VER='0.63';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1419,12 +1433,12 @@ const gz=typeof CompressionStream!=='undefined';
 async function cacheGet(i){try{const d=DEFS[i],db=await idb(),v=await new Promise((ok,no)=>{const r=db.transaction('tracks').objectStore('tracks').get(d.id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
     if(!v||v.key!==trackKey(d))return null;const buf=v.gz?await new Response(v.blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await v.blob.arrayBuffer();
     const n=d.w*d.h,ni=d.w*(d.h+OY);let o=0;const take=(T2,len)=>{const a=new T2(buf.slice(o,o+len*T2.BYTES_PER_ELEMENT));o+=len*T2.BYTES_PER_ELEMENT;return a};
-    const C={HF:take(Float32Array,n),WI:take(Uint32Array,ni),WD:take(Int16Array,ni),S:take(Uint8Array,n)};C.noSafe=take(Uint8Array,v.N);Object.assign(C,v.meta);return C}catch(e){return null}}
-async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noSafe],blob0=new Blob(parts.map(a=>a.buffer));
+    const C={HF:take(Float32Array,n),WI:take(Uint32Array,ni),WD:take(Int16Array,ni),S:take(Uint8Array,n)};C.noSafe=take(Uint8Array,v.N);if(o<buf.byteLength)C.WIN=take(Uint32Array,ni);Object.assign(C,v.meta);return C}catch(e){return null}}
+async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noSafe].concat(C.WIN?[C.WIN]:[]),blob0=new Blob(parts.map(a=>a.buffer));
     const blob=gz?await new Response(blob0.stream().pipeThrough(new CompressionStream('gzip'))).blob():blob0,db=await idb();
     db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr,lights:C.lights,flags:C.flags,towers:C.towers,arch:C.arch}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
-  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
+  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null,WIN:T.WIN||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}for(const c of OPP)c.duelBrk=0;if(T.par){for(const c of OPP){c.pow=me.pow*[.94,.97,.99,1][diff];c.duelBrk=[-18,-11,-5,0][diff]}const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
   const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);FWK=[];fwOn=0;fwT=0;raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
@@ -1557,8 +1571,11 @@ function update(dt){
 /* ---------- frame: copy the world, then depth-tested shadows, particles and cars ---------- */
 const img=g.createImageData(VW,VH),FB=new Uint32Array(img.data.buffer),ZB=new Int16Array(VW*VH);
 const fi=c=>((Math.round(c.a/(2*Math.PI/NF))%NF)+NF)%NF;
-function render(cx,cy,cs){
-  for(let r=0;r<VH;r++){const o=(cy+r)*IW+cx;FB.set(WI.subarray(o,o+VW),r*VW);ZB.set(WD.subarray(o,o+VW),r*VW)}
+function duskK(){if(!T.WIN)return T.def.night?1:0;if(st!=='race'&&st!=='done'&&st!=='pause')return .12;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);const p=m/(LAPS*T.LN),v=clamp((p-.12)/.62,0,1);return .12+.88*v*v*(3-2*v)}
+function render(cx,cy,cs){T.dark=duskK();const kd=T.WIN?T.dark:0;
+  for(let r=0;r<VH;r++){const o=(cy+r)*IW+cx;ZB.set(WD.subarray(o,o+VW),r*VW);if(kd<=.002){FB.set(WI.subarray(o,o+VW),r*VW);continue}if(kd>=.998){FB.set(T.WIN.subarray(o,o+VW),r*VW);continue}
+    const a=1-kd,b=kd,du=Math.sin(Math.PI*kd)*.22;for(let x=0;x<VW;x++){const c0=WI[o+x],c1=T.WIN[o+x],R=(c0&255)*a+(c1&255)*b,G2=((c0>>8)&255)*a+((c1>>8)&255)*b,B=((c0>>16)&255)*a+((c1>>16)&255)*b;
+      FB[r*VW+x]=rgb(Math.min(255,R+(255-R)*du*.35)|0,Math.min(255,G2*(1-du*.25))|0,Math.min(255,B*(1-du*.1)+du*18)|0)}}
   if(T.dunes)drawDunes(cx,cy);if(T.rain)drawRainGround(cx,cy);if(T.lights)drawNight(cx,cy);
   for(const c of cs){const k=fi(c),M=c.sm[k],MD=c.sdp[k],hg=carH(c),ox=Math.round(c.x)-cx-10+1,oy=Math.round(c.y-hg)+OY-cy-10+1,cy0=Math.round(c.y);
     for(let j=0;j<FW;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){if(!M[j*FW+i])continue;const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;if(ZB[p]<=cy0+MD[j*FW+i]+1)FB[p]=mul(FB[p],.55)}}}
@@ -1566,11 +1583,11 @@ function render(cx,cy,cs){
     for(let j=0;j<s;j++)for(let i=0;i<s;i++){const x=sx+i,y=sy+j;if(x<0||y<0||x>=VW||y>=VH)continue;const p=y*VW+x;if(ZB[p]<=q.y+1)FB[p]=col}}
   for(const b of T.obs)if(b.x>-500)(b.k==='rock'?drawRock:b.k==='camel'?drawCamel:drawBox)(b,cx,cy);
   const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
-  const db=T.dbr;if(db&&db.x1>cx-4&&db.x0<cx+VW+4){const tn=Math.tan(db.th),proj=db.L*Math.cos(db.th),span=Math.max(1,Math.ceil(tn)),R=T.P.road;
+  const db=T.dbr;if(db&&db.x1>cx-4&&db.x0<cx+VW+4){const tn=Math.tan(db.th),proj=db.L*Math.cos(db.th),span=Math.max(1,Math.ceil(tn)),R=T.P.road,kd=T.WIN?T.dark:0,bl0=kd?lightAt((db.x0+db.x1)/2,db.y):0,dk=c=>kd<.01?c:mixC(c,nightCol(c,bl0),kd);
     for(let gx=db.x0;gx<db.x1;gx++){const sL=gx-db.x0+.5,sd=sL<db.L?sL:db.x1-gx-.5;if(sd>proj)continue;const hh=Math.round(sd*tn),tip=sd>proj-2.5;
       for(let gy=db.y0;gy<=db.y1;gy++){const edge=gy<db.y0+3||gy>db.y1-3,col=tip||edge?(((gx+gy)>>1)&1?0xff20c8f0:0xff202024):(gy===db.y&&(gx&4)?0xfff4f4f4:(hash(gx,gy)%7?R[0]:R[1])),sy=gy-hh+OY-cy;
-        for(let k=0;k<span;k++)put(gx-cx,sy+k,k?mul(col,.8):col,gy)}
-      const sy=db.y1-hh+OY-cy;for(let k=1;k<=hh+2;k++)put(gx-cx,sy+span-1+k,0xff3a3a44,db.y1)}
+        for(let k=0;k<span;k++)put(gx-cx,sy+k,dk(k?mul(col,.8):col),gy)}
+      const sy=db.y1-hh+OY-cy;for(let k=1;k<=hh+2;k++)put(gx-cx,sy+span-1+k,dk(0xff3a3a44),db.y1)}
     if(db.warn&&(blink*4|0)%2)for(const[lx,ly]of[[db.x0-5,db.y0-7],[db.x1+4,db.y0-7],[db.x0-5,db.y1+2],[db.x1+4,db.y1+2]]){const sx=lx-cx,sy=ly-18+OY-cy;put(sx,sy,0xff2a2aff,ly+9);put(sx+1,sy,0xff2a2aff,ly+9)}}
   const sg=T.dbr&&T.def.sign;if(sg&&Math.abs(sg.x-cx-VW/2)<VW){const y0=db.y0-3,y1=db.y1+3,H2=26,lt2=dbrLight(),bl=(blink*4|0)%2;
     for(const gy of[y0,y1])for(let k=0;k<=H2;k++){put(sg.x-cx,gy-k+OY-cy,0xff5a5a64,gy);put(sg.x+1-cx,gy-k+OY-cy,0xff3a3a44,gy)}
@@ -1594,9 +1611,9 @@ function render(cx,cy,cs){
     else for(let k=0;k<7;k++){const gx=Math.round(p.x+Math.cos(p.ang)*k),gy=Math.round(p.y+Math.sin(p.ang)*k);put(gx-cx,gy-hg+OY-cy,(k>>1)%2?0xff1a7aff:0xfff4f4f4,gy)}}
   if(T.theme==='sand')drawHeat(cx,cy);
   /* cars; pixels hidden behind scenery show as a dark silhouette so you never lose your car */
-  for(const c of cs){const k=fi(c),F=c.fr[k],D=c.fd[k],ox=Math.round(c.x)-cx-10,oy=Math.round(c.y-c.alt)+OY-cy-15,cy0=Math.round(c.y),nl=T.lights?Math.min(1,.42+lightAt(c.x,c.y)):1;
+  for(const c of cs){const k=fi(c),F=c.fr[k],D=c.fd[k],ox=Math.round(c.x)-cx-10,oy=Math.round(c.y-c.alt)+OY-cy-15,cy0=Math.round(c.y),nl=T.lights?1-(T.dark??1)*(1-Math.min(1,.42+lightAt(c.x,c.y))):1;
     for(let j=0;j<FH;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){let col=F[j*FW+i];if(!col)continue;if(nl<1)col=nightCol(col,nl);const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;FB[p]=ZB[p]<=cy0+D[j*FW+i]+1?col:mul(FB[p],.62)}}}
-  const archTop=drawArch(cx,cy);if(T.lights)drawFireworks(cx,cy,1/60);
+  const archTop=drawArch(cx,cy);if(T.def.night)drawFireworks(cx,cy,1/60);
   g.putImageData(img,0,0);
   if(archTop){const a=archTop,word='YEARGOOD',n=word.length,span=1.65;g.save();g.imageSmoothingEnabled=false;
     const c0=a.P(0,0,7),flip=a.P(a.mid,0,7)[0]>a.P(-a.mid,0,7)[0];
