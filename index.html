@@ -343,7 +343,7 @@ const DEFS=[
   bridge:{x:660,y:500},feat:[{k:'hump',x:100,y:400,len:18,h:7},{k:'hump',x:1200,y:640,len:16,h:6}],
   pond:{x:280,y:500,rx:60,ry:104},trees:260,
   sc:[{pts:[[350,190],[318,200],[296,228],[284,280],[278,380],[280,500],[278,620],[284,700],[296,752],[318,780],[360,790]],hw:10,kind:'plank',railing:1}],
-  rail:{y:300,jump:1},obs:[{k:'train'}]},
+  rail:{y:300},obs:[{k:'train'}]},
  {id:'frost',evolve:'snow',name:'FROST VALLEY',style:'circuit',theme:'snow',w:1280,h:960,hw:23,
   cp:GBT.map(p=>[p[0]*2.5+20,p[1]*2.5+20]),
   feat:[{k:'kick',x:760,y:905,len:7,h:11},{k:'wash',x:128,y:520,len:36,amp:2.2,per:4},{k:'hump',x:680,y:614,len:16,h:7},{k:'kick',x:1193,y:660,len:6,h:9}],
@@ -456,13 +456,7 @@ function buildTrack(def,C){
     t.feat.push({k:'bridge',j:jU,F,R,h:14});for(let k=-R-4;k<=R+4;k++){const j=(jU+k+N)%N;t.walled[j]=t.upper[j]=1}
     for(let k=-14;k<=14;k++){const j=(jL+k+N)%N;t.walled[j]=t.tunnel[j]=1}}
   /* shortcuts: their own centre line, mapped onto main-track progress so they count, but are only shorter */
-  /* beside each level crossing a short dirt bypass with a kicker before the rails: a small detour, but
-     with enough speed you fly over the train instead of waiting for it */
-  const jumpSc=[];if(def.rail&&def.rail.jump)for(let j=0;j<N;j++){const k=(j+1)%N,ry=def.rail.y;if((TY[j]-ry)*(TY[k]-ry)>0)continue;
-    const P=o=>{const q=(j+o+N)%N;return[TX[q],TY[q]]},l=Math.hypot(TX[k]-TX[j],TY[k]-TY[j])||1,nx=-(TY[k]-TY[j])/l,ny=(TX[k]-TX[j])/l,off=HW+24;
-    let best=-1,side=1;for(const sd of[1,-1]){const qx=TX[j]+nx*sd*off,qy=TY[j]+ny*sd*off;if(qx<40||qy<60||qx>GW-40||qy>GH-40)continue;let m=1e9;for(let q=0;q<N;q+=2){if(Math.abs(((q-j)%N+N+N/2)%N-N/2)<45)continue;m=Math.min(m,(TX[q]-qx)**2+(TY[q]-qy)**2)}if(m>best){best=m;side=sd}}
-    const sh=(p,o)=>[p[0]+nx*side*o,p[1]+ny*side*o];jumpSc.push({pts:[P(-34),sh(P(-15),off),sh(P(15),off),P(34)],poly:1,rad:14,hw:9,kind:'dirt',railKick:1,ai:.2})}
-  t.sc=(def.sc||[]).concat(jumpSc).map(sd=>{const jA=near(sd.pts[0][0],sd.pts[0][1]),jB=near(sd.pts[sd.pts.length-1][0],sd.pts[sd.pts.length-1][1]),pts=sd.pts.map(p=>p.slice());
+  t.sc=(def.sc||[]).map(sd=>{const jA=near(sd.pts[0][0],sd.pts[0][1]),jB=near(sd.pts[sd.pts.length-1][0],sd.pts[sd.pts.length-1][1]),pts=sd.pts.map(p=>p.slice());
     pts[0]=[TX[jA],TY[jA]];pts[pts.length-1]=[TX[jB],TY[jB]];const n=pts.length,dn=[];
     if(sd.poly)filletPath(pts,sd.rad,false,dn);
     else{for(let i=0;i<n-1;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],d=pts[Math.min(n-1,i+2)];for(let k=0;k<30;k++){const u=k/30;dn.push([cr(a[0],b[0],c[0],d[0],u),cr(a[1],b[1],c[1],d[1],u)])}}
@@ -473,7 +467,6 @@ function buildTrack(def,C){
     /* a boardwalk starts where it leaves the road, and rises onto its planks from there in a short ramp
        (starting the ramp at the mouth hid it under the road and left a step that threw cars off) */
     if(sd.kind==='plank'){const off=k=>{let b=1e9;for(let j=0;j<N;j+=2)b=Math.min(b,(TX[j]-SX[k])**2+(TY[j]-SY[k])**2);return b>(HW+4)**2};sc.k0=0;while(sc.k0<M-1&&!off(sc.k0))sc.k0++;sc.k1=M-1;while(sc.k1>0&&!off(sc.k1))sc.k1--}
-    if(sd.railKick){const ry=def.rail.y;let kc=0;for(let k=0;k<M-1;k++)if((SY[k]-ry)*(SY[k+1]-ry)<=0){kc=k;break}const sn=Math.abs(SY[kc+1]-SY[kc])/(Math.hypot(SX[kc+1]-SX[kc],SY[kc+1]-SY[kc])||1)||1,lip=kc-Math.ceil(13/sn/3);sc.kickF={a:lip-6,b:lip,h:9}}
     if(sd.pit){let b=1e9,kp=0;for(let k=0;k<M;k++){const d=(SX[k]-sd.pit.x)**2+(SY[k]-sd.pit.y)**2;if(d<b){b=d;kp=k}}const lip=kp-Math.ceil((sd.pit.r+3)/3);sc.kickF={a:lip-sd.kick.len,b:lip,h:sd.kick.h}}
     return sc});
   /* signed, smoothed turn per sample, for sand traps and tyre walls */
@@ -1017,7 +1010,7 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
     const j=(c.idx+la)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1;if(!scT){tx0+=-ty/l*c.lane;ty0+=tx/l*c.lane}}
   const dx=tx0-c.x,dy=ty0-c.y,an=Math.atan2(fx*dy-fy*dx,fx*dx+fy*dy);
   c.steer=clamp(an*2.5,-1,1);c.gas=Math.abs(an)<1||sp<25;c.brk=Math.abs(an)>.7&&sp>(T.theme==='snow'?50:T.rain&&snowRate()>.5?56:(c.brkSp||62))+(c===me?0:DIFF[diff].brk);
-  c.trWait=false;const tr=T.train;if(tr&&tr.head>-9000){const dy=tr.y-c.y,fy=-Math.cos(c.a);if(Math.abs(dy)<80&&Math.abs(dy)>5&&dy*fy>0&&!(c.sc>=0&&T.sc[c.sc].railKick&&sp>95)){
+  c.trWait=false;const tr=T.train;if(tr&&tr.head>-9000){const dy=tr.y-c.y,fy=-Math.cos(c.a);if(Math.abs(dy)<80&&Math.abs(dy)>5&&dy*fy>0){
     const tR=Math.abs(dy)/Math.max(Math.abs(fy)*sp,30),h2=tr.head+tr.dir*tr.sp*tR,lo=Math.min(tr.head,tr.tail,h2)-28,hi=Math.max(tr.head,tr.tail,h2)+28;
     if(c.x>lo&&c.x<hi&&(c.x-tr.tail)*tr.dir>-28){c.trWait=true;c.gas=false;c.brk=sp>6}}}
   if(sp<6&&c.gas&&!c.air){c.stuck+=dt;if(c.stuck>1){c.stuck=0;c.rev=.7;c.rs=c.steer}}else c.stuck=0}
@@ -1079,7 +1072,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.45';
+const VER='0.46';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
