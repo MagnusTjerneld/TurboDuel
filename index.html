@@ -786,7 +786,7 @@ function buildTrack(def,C){
   }
   })();
   }
-  if(def.night)nightBake(t);
+  if(def.night&&!C)nightBake(t);
   WI0=WI.slice();
   /* minimap */
   const MS=60/GW,mm=document.createElement('canvas');mm.width=62;mm.height=Math.ceil(GH*MS)+2;
@@ -1168,7 +1168,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.58';
+const VER='0.59';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1407,7 +1407,7 @@ async function cacheGet(i){try{const d=DEFS[i],db=await idb(),v=await new Promis
     const C={HF:take(Float32Array,n),WI:take(Uint32Array,ni),WD:take(Int16Array,ni),S:take(Uint8Array,n)};C.noSafe=take(Uint8Array,v.N);Object.assign(C,v.meta);return C}catch(e){return null}}
 async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noSafe],blob0=new Blob(parts.map(a=>a.buffer));
     const blob=gz?await new Response(blob0.stream().pipeThrough(new CompressionStream('gzip'))).blob():blob0,db=await idb();
-    db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr}},d.id)}catch(e){}}
+    db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr,lights:C.lights,flags:C.flags,towers:C.towers,arch:C.arch}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
   if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}if(T.par){const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
@@ -1701,7 +1701,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={fit:fitBtns,get cup(){return cup},elField:()=>elField(),raceOn:i=>raceOn(i),get split(){return split},get train(){return T.train},get flood(){return T.flood},get T2(){return T},get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={fit:fitBtns,cacheGet:i=>cacheGet(i),useTrackC:(i,c)=>useTrack(i,c),get cup(){return cup},elField:()=>elField(),raceOn:i=>raceOn(i),get split(){return split},get train(){return T.train},get flood(){return T.flood},get T2(){return T},get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 
 /* Updates: an installed app is often only resumed, never reloaded. So look for a new version every
    time the player moves between menu screens (at most every 5 s) and every 30 s while they stay there, when the app comes
