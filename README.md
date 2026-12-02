@@ -11,7 +11,7 @@ Racingspel i retrostil, sett snett ovanifrån, med en handkonsol på skärmen. S
 | Frost | Snö och is | Frusen sjö med isvakar, isgenväg med markeringspinnar som lossnar, snöplog |
 | Dune Run | Sand | Sanddyner på raksträckan där bilen lättar över krönen, lös sand vid sidan av vägen, ravin mellan röda klippor, genväg över oasen, två virvelvindar som knuffar bilarna |
 | Harbour City | Asfalt | Gatubana med raka gator och runda 90-graderskurvor som är lite bredare på utsidan, så att de förlåter en liten avåkning. Klaffbron över kanalen går upp var åttonde sekund: halvöppen blir den ett hopp, helt öppen stänger den vägen och man tar omvägen runt kanalen. Skylten över rakan före bron lyser grönt (du hinner över), gult (det blir på gränsen, eller ett hopp) eller rött (bron är uppe när du kommer fram), räknat på din fart, och visar sekunderna kvar till nästa ändring. Truck på kajen, kvarter med hus, kontorshus och containrar |
-| Volcano Pass | Grus och aska | Serpentiner upp på en platå, hopp över en lavaflod (för långsamt och bilen hamnar i lavan), genväg över ett lavafält där en lavaström skär av vägen med jämna mellanrum, stenras i serpentinerna |
+| Volcano Pass | Grus och aska | Serpentiner upp på en platå runt en vulkan med stor, oregelbunden krater, hopp över lavafloden (för långsamt och bilen hamnar i lavan), genväg över ett lavafält där en lavaström rinner genom en sotig fåra och stänger genvägen med jämna mellanrum, en lavasjö mellan vägen och genvägen, och glödande lavabomber som vulkanen kastar ut över serpentinerna (skuggan visar var de landar, sedan svalnar de och smulas sönder) |
 
 Genvägar räknas bara när man kör hela vägen igenom dem. Datorbilarna väljer själva om de tar en genväg, en gång per varv.
 
@@ -44,14 +44,17 @@ Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätn
 
 På skärmen: vänster och höger på styrkorset styr (hela vänstra delen av konsolen är träffyta under lopp), A gasar och B bromsar eller backar (upp och ned på styrkorset gör samma sak med tangentbord och handkontroll). START pausar, LJUD slår av och på ljudet.
 
-Tangentbord: piltangenterna styr, X eller mellanslag gasar, Z bromsar, Enter pausar, Esc backar i menyerna.
+Tangentbord: piltangenterna styr, X eller mellanslag gasar, Z bromsar, R sätter tillbaka bilen på banan, Enter pausar, Esc backar i menyerna.
+
+Har bilen fastnat (mot ett träd, en mur) sätter Y på handkontrollen, R på tangentbordet eller TILLBAKA PÅ BANAN i pausmenyn tillbaka den på vägen där den senast var, i rätt riktning.
 
 Bluetooth- eller USB-handkontroller fungerar via webbläsarens Gamepad-stöd (standardlayout), efter knapparnas placering:
 
 | Knapp | I spelet | I menyn |
 |---|---|---|
 | Styrkors vänster/höger, vänster spak | Styr (spaken steglöst) | Flytta markören |
-| Höger knapp (A), övre knapp, R1 | Gas | Välj |
+| Höger knapp (A), R1 | Gas | Välj |
+| Övre knapp (Y) | Tillbaka på banan | |
 | Nedre knapp (B), vänster knapp, L1 | Broms och back | Tillbaka |
 | Höger avtryckare (R2), styrkors upp | Gas | |
 | Vänster avtryckare (L2), styrkors ned | Broms och back | |

@@ -241,6 +241,7 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
         <div class="ov" id="s-pause">
           <h1 data-i="pause">PAUS</h1>
           <div class="row"><button class="p" id="bCont" data-i="cont">FORTSÄTT</button><button id="bQuit" data-i="menu">MENY</button></div>
+          <button id="bReset" data-i="resetBtn">TILLBAKA PÅ BANAN</button>
           <button id="bRestart" data-i="restart">OMSTART</button>
         </div>
         <div class="ov" id="s-res">
@@ -365,8 +366,9 @@ const DEFS=[
   cp:[[560,880],[800,885],[1020,872],[1150,830],[1185,750],[1130,695],[960,684],[830,655],[795,595],[850,548],[1010,532],[1145,492],[1182,415],[1135,352],[975,338],[870,300],[860,230],[880,160],[800,110],[640,100],[480,100],[330,110],[220,160],[140,250],[110,400],[150,560],[110,710],[170,830],[330,880]],
   feat:[{k:'elev',pts:[[560,880,0],[1150,830,0],[1130,695,8],[830,655,16],[850,548,22],[1145,492,28],[1135,352,36],[870,300,40],[860,230,44],[800,110,46],[330,110,46],[220,160,40],[110,400,24],[150,560,16],[110,710,8],[170,830,0]]},
     {k:'kick',x:617,y:100,len:8,h:10},{k:'hump',x:1000,y:878,len:18,h:6}],
-  gap:{x0:545,x1:575,y0:40,y1:820},cone:{x:560,y:440,r:230,h:78},
-  pools:[{x:560,y:430,rx:44,ry:28,t:9},{x:182,y:722,rx:32,ry:22,t:9},{x:302,y:700,rx:40,ry:26,t:9},{x:236,y:822,rx:24,ry:15,t:9},{x:700,y:470,rx:60,ry:36,t:9},{x:420,y:300,rx:70,ry:44,t:9}],
+  gap:{x0:545,x1:575,y0:40,y1:820},cone:{x:560,y:440,r:250,h:80,cr:.42,ox:10,oy:-8},
+  fill:{poly:[[150,566],[100,700],[160,830],[330,880],[300,830],[250,740],[200,650]],m:8},
+  pools:[{x:566,y:426,rx:84,ry:56,t:9,wob:.22},{x:182,y:722,rx:32,ry:22,t:9},{x:302,y:700,rx:40,ry:26,t:9},{x:700,y:470,rx:60,ry:36,t:9},{x:420,y:300,rx:70,ry:44,t:9}],
   sc:[{pts:[[150,560],[205,650],[255,745],[300,830],[330,880]],hw:10,kind:'rock',ai:.45}],
   obs:[{k:'rockfall',a:[1130,695],b:[1145,492],n:3},{k:'lavaflow',x:238,y:708,a:2.98,len:110,w:9,per:8,on:3}]}];
 
@@ -420,6 +422,7 @@ function filletPath(V,r,closed,out){const n=V.length,seg=[];
   for(let i=1;i<=(closed?n:n-1);i++){const j=i%n,f=tp(j);if(!f){line(cur,V[j]);cur=V[j].slice();continue}line(cur,f.p1);
     const a0=Math.atan2(f.p1[1]-f.cy,f.p1[0]-f.cx),m=Math.max(2,Math.ceil(f.rr*f.th));for(let k=0;k<m;k++){const a=a0+f.cw*f.th*k/m;push(f.cx+Math.cos(a)*f.rr,f.cy+Math.sin(a)*f.rr)}cur=f.p2}
   if(!closed)push(cur[0],cur[1])}
+const flowW=(w,u)=>w+2*Math.sin(u*.21)+1.3*Math.sin(u*.53+1);
 function buildTrack(def,C){
   GW=def.w;GH=def.h;IW=GW;IH=GH+OY;HW=def.hw;
   if(!S||S.length!==GW*GH){S=new Uint8Array(GW*GH);HF=new Float32Array(GW*GH);COL=new Uint32Array(GW*GH);FC=new Uint32Array(GW*GH);LYR=new Uint8Array(GW*GH);DD=new Float32Array(GW*GH);SCP=new Uint8Array(GW*GH);WI=new Uint32Array(IW*IH);WD=new Int16Array(IW*IH)}
@@ -471,7 +474,7 @@ function buildTrack(def,C){
   /* volcano: the mountain is a smooth height field spread out from the road's own heights */
   let fieldAt=()=>0;
   if(def.field){const FC2=16,FX=Math.ceil(GW/FC2)+1,FY=Math.ceil(GH/FC2)+1,FLD=new Float32Array(FX*FY),hs=[];for(let j=0;j<N;j+=3)hs.push([TX[j],TY[j],prof(j)]);
-    for(let gy=0;gy<FY;gy++)for(let gx=0;gx<FX;gx++){let sw=0,sh=0;const x=gx*FC2,y=gy*FC2;for(const[hx0,hy0,hh]of hs){const w=1/((x-hx0)**2+(y-hy0)**2+900);sw+=w;sh+=w*hh}FLD[gy*FX+gx]=sh/sw;const cn=def.cone;if(cn){const q=Math.hypot(x-cn.x,y-cn.y)/cn.r;if(q<1)FLD[gy*FX+gx]+=cn.h*(1-q)**1.35-(q<.22?cn.h*.5*(1-q/.22)**2:0)}}
+    for(let gy=0;gy<FY;gy++)for(let gx=0;gx<FX;gx++){let sw=0,sh=0;const x=gx*FC2,y=gy*FC2;for(const[hx0,hy0,hh]of hs){const w=1/((x-hx0)**2+(y-hy0)**2+900);sw+=w;sh+=w*hh}FLD[gy*FX+gx]=sh/sw;const cn=def.cone;if(cn){const q=Math.hypot(x-cn.x,y-cn.y)/cn.r;if(q<1){const ang=Math.atan2(y-cn.y,x-cn.x),cq=Math.hypot(x-cn.x-(cn.ox||0),y-cn.y-(cn.oy||0))/cn.r/(1+.18*Math.sin(3*ang+1.3)+.1*Math.sin(5*ang+.4)),cr=cn.cr||.22;FLD[gy*FX+gx]+=cn.h*(1-q)**1.35-(cq<cr?cn.h*.5*(1-cq/cr)**2:0)}}}
     fieldAt=(x,y)=>{const fx=x/FC2,fy=y/FC2,ix=Math.min(FX-2,fx|0),iy=Math.min(FY-2,fy|0),u=fx-ix,v=fy-iy,a=FLD[iy*FX+ix],b=FLD[iy*FX+ix+1],c=FLD[(iy+1)*FX+ix],d=FLD[(iy+1)*FX+ix+1];return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v}}
   const PV=new Uint8Array(GW*GH);
   const pave=(x,y,h)=>h%23===0?P.off[2]:(((x>>3)+(y>>3))&1)?P.off[0]:P.off[1];
@@ -484,6 +487,7 @@ function buildTrack(def,C){
      around it from its centre and keeps only those that can be nearest to one of its pixels
      (within the block's best distance plus its diagonal); the pixels then test just those.
      Blocks never straddle a 44 px bin, so the answer is exactly the full search's. */
+  const DSC=def.fill?new Float32Array(GW*GH):null;
   const BWk=Math.ceil(GW/4),RB=Math.SQRT2*4,FARD=HW+WALL+100,FARS=60,FD=new Float32Array(BWk),segD2=(j,px,py)=>{const k=(j+1)%N,ax=TX[j],ay=TY[j],dx=TX[k]-ax,dy=TY[k]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py;return ex*ex+ey*ey},
     scD2=(q,k,px,py)=>{const sc=t.sc[q],ax=sc.SX[k],ay=sc.SY[k],dx=sc.SX[k+1]-ax,dy=sc.SY[k+1]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py;return ex*ex+ey*ey};
   /* kept out of the pixel loop so the loop itself stays small enough to be fully optimised */
@@ -505,7 +509,7 @@ function buildTrack(def,C){
     if(ui>=0&&((ut<=0&&!t.upper[(ui-1+N)%N])||(ut>=1&&!t.upper[(ui+1)%N])))ui=-1;
     let bS=1e9,sq=-1,sk=0,su=0;
     for(const[q,k]of CS2[x>>2]){const sc=t.sc[q],ax=sc.SX[k],ay=sc.SY[k],dx=sc.SX[k+1]-ax,dy=sc.SY[k+1]-ay;let u=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const ex=ax+dx*u-px,ey=ay+dy*u-py,d2=ex*ex+ey*ey;if(d2<bS){bS=d2;sq=q;sk=k;su=u}}
-    const d=FD[x>>2]||Math.sqrt(best),dU=Math.sqrt(bU);DD[i]=d;
+    const d=FD[x>>2]||Math.sqrt(best),dU=Math.sqrt(bU);DD[i]=d;if(DSC)DSC[i]=bS<1e8?Math.sqrt(bS)-(sq>=0?t.sc[sq].hw:0):1e4;
     const lowerRoad=bi>=0&&!t.upper[bi]&&d<HW+WALL;
     if(ui>=0&&dU<HW+WALL){/* bridge deck and its barriers */
       LYR[i]=2;const hp=prof(ui+ut);if(dU<HW){S[i]=1;HF[i]=hp;COL[i]=dU>HW-1.5?P.road[3]:h%7===0?P.road[1]:h%11===0?P.road[2]:P.road[0]}else{S[i]=3;HF[i]=hp+5;COL[i]=P.wallT[0];FC[i]=P.wallF[0]}}
@@ -549,6 +553,9 @@ function buildTrack(def,C){
     if(y<34){S[i]=3;HF[i]=34-y;LYR[i]=0;const row=34-y;COL[i]=row%3===0?SEAT:(h%4===0?SEAT:CROWD[h%CROWD.length]);FC[i]=SEATF}
     if(x<6||x>=GW-6||y>=GH-6){S[i]=3;if(y>=34){HF[i]=10;COL[i]=CONC;FC[i]=CONCF;LYR[i]=0}}
   }}
+  /* the passes after the pixel loop live in their own function: it keeps buildTrack small enough for
+     the JavaScript engine to fully optimise its pixel loop (past a size limit it silently stops doing so) */
+  (()=>{
   /* pond: water (solid) or frozen (ice you can drive on) */
   if(def.pond){const{x:cx,y:cy,rx,ry,ice}=def.pond;for(let y=cy-ry-8;y<cy+ry+8;y++)for(let x=cx-rx-8;x<cx+rx+8;x++){const i=y*GW+x;if(S[i]!==0)continue;const e=((x-cx)/rx)**2+((y-cy)/ry)**2,h=hash(x,y);
     if(e<1){HF[i]=0;if(ice){S[i]=6;const c=P.ice;COL[i]=h%23===0?c[3]:((x+2*y)%23===0||(x-y)%29===0)?c[2]:h%4===0?c[1]:c[0]}else{S[i]=7;HF[i]=-1;const c=P.wat;COL[i]=e>.86?c[1]:((y%5===0&&(x+(y>>2)*7)%13<4)||h%53===0)?c[2]:c[0]}}
@@ -557,9 +564,18 @@ function buildTrack(def,C){
     for(const[hx0,hy0]of HO){const r=6+rnd()*4;
       for(let y=hy0-r-2|0;y<=hy0+r+2;y++)for(let x=hx0-r-2|0;x<=hx0+r+2;x++){const i=y*GW+x,q=Math.hypot(x-hx0,y-hy0)+(hash(x,y)%3)*.4;if(q<r){S[i]=7;HF[i]=-1.5;COL[i]=q>r-1.5?HOLE[2]:hash(x,y)%9===0?HOLE[1]:HOLE[0]}else if(q<r+2&&S[i]===6)COL[i]=P.ice[2]}}}
   /* more pools: water in the desert, lava on the volcano */
-  for(const pl of def.pools||[]){const{x:cx,y:cy,rx,ry}=pl,lv=pl.t===9;for(let y=cy-ry-8|0;y<cy+ry+8;y++)for(let x=cx-rx-8|0;x<cx+rx+8;x++){const i=y*GW+x;if(!(S[i]===0||S[i]===2||S[i]===4)||SCP[i])continue;const e=((x-cx)/rx)**2+((y-cy)/ry)**2,h=hash(x,y);
+  /* a lava lake that fills a whole area (inside a polygon, keeping off both roads), then the ordinary pools */
+  if(def.fill){const F=def.fill,pg=F.poly,inPoly=(x,y)=>{let c=false;for(let a=0,b=pg.length-1;a<pg.length;b=a++){const[xa,ya]=pg[a],[xb,yb]=pg[b];if((ya>y)!==(yb>y)&&x<(xb-xa)*(y-ya)/(yb-ya)+xa)c=!c}return c};
+    let x0=1e9,y0=1e9,x1=0,y1=0;for(const[x,y]of pg){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}const L=P.lava;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*GW+x;if(!inPoly(x,y)||!(S[i]===0||S[i]===2||S[i]===4)||SCP[i])continue;const e=Math.min(DD[i]-HW-F.m,DSC[i]-F.m),h=hash(x,y);if(e<0)continue;
+      if(e<3){COL[i]=h%3?L[4]:mul(COL[i],.7);continue}S[i]=9;HF[i]-=3;COL[i]=e<5?(h%3?L[3]:L[4]):((x*2+y+(h%5))%11<2)?L[2]:h%4===0?L[1]:L[0]}}
+  for(const pl of def.pools||[]){const{x:cx,y:cy,rx,ry}=pl,lv=pl.t===9,wb=pl.wob||0,R=1+wb*1.9;for(let y=cy-ry*R-8|0;y<cy+ry*R+8;y++)for(let x=cx-rx*R-8|0;x<cx+rx*R+8;x++){const i=y*GW+x;if(!(S[i]===0||S[i]===2||S[i]===4)||SCP[i])continue;
+    const nx=(x-cx)/rx,ny=(y-cy)/ry,an=Math.atan2(ny,nx),k=1+wb*(.55*Math.sin(3*an+1.3)+.45*Math.sin(5*an+.4)+.3*Math.sin(2*an+2.2)),e=(nx*nx+ny*ny)/(k*k),h=hash(x,y);
     if(e<1){S[i]=pl.t;HF[i]-=lv?3:1;if(!lv)HF[i]=-1;const c=lv?P.lava:P.wat;COL[i]=lv?(e>.8?(h%3?c[3]:c[4]):((x*2+y+(h%5))%11<2)?c[2]:h%4===0?c[1]:c[0]):(e>.86?c[1]:((y%5===0&&(x+(y>>2)*7)%13<4)||h%53===0)?c[2]:c[0])}
     else if(e<1.18)COL[i]=lv?(h%3?P.lava[4]:mul(COL[i],.7)):P.shore[h%4===0?1:0]}}
+  /* the dry channel the lava flow runs in: soot and cooled crust, the road through it scorched */
+  for(const o of def.obs||[])if(o.k==='lavaflow'){const ca=Math.cos(o.a),sa=Math.sin(o.a),seen=new Set();for(let u=-o.len/2-2;u<=o.len/2+2;u+=.5){const W=flowW(o.w,u)+2;for(let v=-W;v<=W;v+=.5){const x=Math.round(o.x+ca*u-sa*v),y=Math.round(o.y+sa*u+ca*v),i=y*GW+x,h=hash(x,y),ed=Math.abs(v)>W-2.2;
+      if(seen.has(i))continue;seen.add(i);if(S[i]===9)continue;if(S[i]===1||S[i]===2){COL[i]=mul(COL[i],ed?.8:.55);continue}if(S[i]!==0)continue;HF[i]-=ed?.5:1.5;COL[i]=ed?hx('#5a4840'):h%9===0?hx('#9a3a14'):h%13===0?hx('#6a2a14'):h%3?hx('#46362e'):hx('#52403a')}}}
   /* the lava river across the volcano's plateau: you jump it */
   if(def.gap){const g0=def.gap;for(let y=g0.y0;y<g0.y1;y++){const w=Math.round(6*Math.sin(y/37));for(let x=g0.x0+w-3;x<g0.x1+w+3;x++){const i=y*GW+x,h=hash(x,y),e=Math.min(x-(g0.x0+w),g0.x1+w-1-x);
       if(e<0){if(S[i]!==3)COL[i]=h%3?P.lava[4]:mul(COL[i],.6);continue}S[i]=9;HF[i]-=12;LYR[i]=0;COL[i]=e<2?(h%2?P.lava[3]:P.lava[4]):((y+x*3+(h%4))%13<2)?P.lava[2]:h%5===0?P.lava[1]:P.lava[0]}}
@@ -633,12 +649,14 @@ function buildTrack(def,C){
       S[i]=rr<.8?3:S[i]}}
   else for(let k=0,n=0;k<12000&&n<16*area;k++){const x=10+rnd()*(GW-20)|0,y=44+rnd()*(GH-54)|0;if(DD[y*GW+x]<HW+WALL+9||S[y*GW+x]!==3)continue;n++;
     for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const q=dx*dx+dy*dy;if(q>9)continue;const i=(y+dy)*GW+x+dx;HF[i]+=4;COL[i]=q<2?BK:hx(dx+dy<0?'#4a4a54':'#1c1c22');FC[i]=hx('#1c1c22')}}
+  })();
   /* grid boxes */
   for(const[back,lane]of SLOTS){const j=(N-back)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty),fx=tx/l,fy=ty/l,nx=-fy,ny=fx;
     const pt=(o,f)=>{const x=Math.round(TX[j]+nx*o+fx*f),y=Math.round(TY[j]+ny*o+fy*f);if(S[y*GW+x]===1)COL[y*GW+x]=WH};
     for(let s=-6;s<=6;s++)pt(lane+s,9);for(const sd2 of[-6,6])for(let s=0;s<7;s++)pt(lane+sd2,9-s)}
   /* tunnel mouths: faces of the bridge right above the lower road */
   for(let i=0;i<GW*(GH-1);i++)if(LYR[i]===2&&LYR[i+GW]===1)FC[i]=TUN;
+  (()=>{
   /* render the ground map into the oblique world image */
   WI.fill(SKY);WD.fill(-1);
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
@@ -652,6 +670,7 @@ function buildTrack(def,C){
         WI[yy*IW+gx]=r<4&&gx%23>=9&&gx%23<12?hx('#5a3a2a'):r<E-1&&r%5>=2&&r%5<=3&&gx%5>=1&&gx%5<=2?(hw2%5===0?hx('#ffe08a'):hx('#3a4a66')):mul(fc,r>=E?.9:1-.012*k);WD[yy*IW+gx]=gy}continue}
     for(let k=1;k<=hi-hn;k++){const yy=iy+k;if(yy>=0&&yy<IH){WI[yy*IW+gx]=fc===TUN?(k<=3?(k===3?CONCF:CONC):mul(P.road[0],k===hi-hn?.55:.4)):mul(fc,1-.025*k);WD[yy*IW+gx]=gy}}
   }
+  })();
   }
   WI0=WI.slice();
   /* minimap */
@@ -666,7 +685,7 @@ function buildTrack(def,C){
     if(o.k==='plow')t.obs.push({...o,hx:6,hy:9,h:9,a:0,x:o.x,y:o.y0,vx:0,vy:0,dir:1,top:function(lx,ly){const f=ly*this.dir;return f<-7?((((lx+6)>>1)&1)?hx('#ffd23a'):hx('#202024')):f<-2?hx('#2a2a30'):f<-1?hx('#9ad4ff'):Math.abs(lx)>5?hx('#b85a10'):hx('#f08a1a')}});
     if(o.k==='twister'){let L=0;const seg=o.wp.map((p,k)=>{const q=o.wp[(k+1)%o.wp.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);L+=l;return l});t.obs.push({...o,nobox:1,seg,L,x:o.wp[0][0],y:o.wp[0][1],vx:0,vy:0})}
     if(o.k==='shuttle')t.obs.push({...o,a:Math.atan2(o.y1-o.y0,o.x1-o.x0),x:o.x0,y:o.y0,vx:0,vy:0,dir:1,top:function(lx,ly){const f=lx*this.dir;return Math.abs(ly)>4.2?hx('#202024'):f>6?(f>9&&Math.abs(ly)<3?hx('#9ad4ff'):hx('#f0c020')):((lx|0)%3===0?hx('#a82a1e'):hx('#d83a2a'))}});
-    if(o.k==='rockfall'){const ja=near(...o.a),jb=near(...o.b);for(let k=0;k<o.n;k++)t.obs.push({k:'rock',ja,jb,ph:k*2.2,cyc:-1,hx:6,hy:6,h:9,a:0,z:0,x:-9999,y:0,vx:0,vy:0,ghost:1,boxOff:1,
+    if(o.k==='rockfall'){const ja=near(...o.a),jb=near(...o.b);for(let k=0;k<o.n;k++)t.obs.push({k:'rock',ja,jb,ph:k*2.2,cyc:-1,hx:5,hy:5,h:9,a:0,z:0,x:-9999,y:0,vx:0,vy:0,ghost:1,boxOff:1,
       top:(lx,ly)=>Math.abs(lx-ly*.5)<.8||Math.abs(ly+lx*.4-2)<.7?hx('#ff7a1a'):lx+ly<-4?hx('#a89490'):lx+ly>5?hx('#3e3434'):hx('#6e5e5a')})}
     if(o.k==='lavaflow')t.lf={...o,cur:0,warn:0};
     if(o.k==='train'){t.train={y:def.rail.y,per:20,sp:220,horn:-1};const car=(i,hx0)=>({k:'train',i,hx:hx0,hy:5,h:11,a:0,x:-999,y:def.rail.y,vx:0,vy:0,dir:1,
@@ -687,7 +706,7 @@ const DIG=['###,#.#,#.#,#.#,###','.#.,##.,.#.,.#.,###','###,..#,###,#..,###','##
 function leafAt(x,y){const b=T.dbr;if(!b||x<b.x0||x>=b.x1||y<b.y0||y>b.y1)return null;const sL=x-b.x0+.5,sR=b.x1-x-.5,s=sL<b.L?sL:sR,proj=b.L*Math.cos(b.th);
   return s<=proj?{h:s*Math.tan(b.th),solid:b.th>1}:{water:1}}
 /* the volcano's lava flow, which runs across the shortcut now and then */
-function inFlow(x,y){const f=T.lf;if(!f||f.cur<=0)return false;const dx=x-f.x,dy=y-f.y,ca=Math.cos(f.a),sa=Math.sin(f.a),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;return Math.abs(v)<f.w&&u>=-f.len/2&&u<=-f.len/2+f.len*f.cur}
+function inFlow(x,y){const f=T.lf;if(!f||f.cur<=0)return false;const dx=x-f.x,dy=y-f.y,ca=Math.cos(f.a),sa=Math.sin(f.a),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;return Math.abs(v)<flowW(f.w,u)&&u>=-f.len/2&&u<=-f.len/2+f.len*f.cur+2*Math.sin(v*.7)}
 const surfAt=(x,y)=>{const ix=x|0,iy=y|0;if(ix<0||iy<0||ix>=GW||iy>=GH)return 3;
   if(T.dbr){const l=leafAt(ix,iy);if(l)return l.water?7:l.solid?3:1}
   if(T.lf&&T.lf.cur>0&&inFlow(x,y))return 9;return S[iy*GW+ix]};
@@ -817,7 +836,9 @@ function stepCar(c,dt){
 }
 let RESP=[];function respawn(c,sr){RESP.push([c===me?'me':c.name,T.id,c.idx,sr]);const{N,TX,TY}=T,j=(c.safe-3+N)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b];let dl=j-c.idx;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;c.total+=dl;
   c.idx=j;c.x=TX[j];c.y=TY[j];c.a=Math.atan2(tx,-ty);c.vx=c.vy=0;c.sc=-1;c.want=-1;c.hw=HW;c.d=0;c.sink=0;c.air=false;c.va=0;c.alt=hPix(c.x,c.y);c.wall=T.walled[j];
-  if(c===me){flash={s:tr(sr===9?'sizzle':'splash'),tm:1.4,rec:false};beep(180,.15,.07);beep(120,.25,.07,.15)}}
+  if(c===me){flash={s:tr(sr==='reset'?'resetCar':sr===9?'sizzle':'splash'),tm:1.4,rec:false};beep(180,.15,.07);beep(120,.25,.07,.15)}}
+/* Y / R / pause menu: back on the road at the last spot the car was on it, facing the right way */
+let resetT=-9;function resetCar(){if(st!=='race'||me.fin||clock-resetT<1.2)return;resetT=clock;respawn(me,'reset')}
 /* tyre tracks, dust, spray: what the ground looks like it does under the wheels */
 function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)>26||(c.brk&&vf>55),th=T.theme,R=Math.random,j=()=>R()*6-3;
   const marks=f=>{for(const r of[3,-3])mark(rX+rx*r,rY+ry*r,f)};
@@ -879,13 +900,16 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
     else if(b.k==='plow'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2;b.y=b.y0+(b.y1-b.y0)*tri;b.dir=p<.5?-1:1}
     else if(b.k==='twister'){let q=(tm*b.sp)%b.L,k=0;while(q>b.seg[k]){q-=b.seg[k];k++}const a=b.wp[k],c2=b.wp[(k+1)%b.wp.length],u=q/b.seg[k];b.x=a[0]+(c2[0]-a[0])*u;b.y=a[1]+(c2[1]-a[1])*u}
     else if(b.k==='shuttle'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2,e=tri*tri*(3-2*tri);b.x=b.x0+(b.x1-b.x0)*e;b.y=b.y0+(b.y1-b.y0)*e;b.dir=p<.5?1:-1}
-    else if(b.k==='rock'){const P2=6.5,u=(tm+b.ph)%P2,cyc=Math.floor((tm+b.ph)/P2);
+    else if(b.k==='rock'){const P2=6.5,FL=1.7,u=(tm+b.ph)%P2,cyc=Math.floor((tm+b.ph)/P2),cn=T.def.cone||{x:b.sx,y:b.sy};
       if(cyc!==b.cyc){b.cyc=cyc;const{N,TX,TY}=T,span=((b.jb-b.ja)%N+N)%N,j=(b.ja+hash(cyc,b.ph*10|0)%span)%N,a=(j+1)%N,bb=(j-1+N)%N,tx=TX[a]-TX[bb],ty=TY[a]-TY[bb],l=Math.hypot(tx,ty)||1,lat=hash(b.ph*7|0,cyc)%25-12;
         b.sx=TX[j]-ty/l*lat;b.sy=TY[j]+tx/l*lat;b.a=(hash(cyc,3)%100)/100*Math.PI}
-      const was=b.ghost;b.x=b.sx;b.y=b.sy;
-      if(u<1.2){b.ghost=1;b.boxOff=1;b.z=0}else if(u<1.6){const q=(u-1.2)/.4;b.ghost=1;b.boxOff=0;b.z=90*(1-q*q)}else if(u<6){b.ghost=0;b.boxOff=0;b.z=0}else{b.x=-9999;b.ghost=1}
+      const was=b.ghost;b.cool=0;b.fq=0;
+      if(u<FL){const q=u/FL,Hc=hPix(cn.x,cn.y)+6,Ht=hPix(b.sx,b.sy);b.fq=q;b.ghost=1;b.x=cn.x+(b.sx-cn.x)*q;b.y=cn.y+(b.sy-cn.y)*q;const A=Hc+(Ht-Hc)*q+380*q*(1-q);b.z=A-hPix(b.x,b.y);
+        if(PT.length<250&&Math.abs(b.x-cam.x-VW/2)<VW&&Math.abs(b.y-A-cam.y-VH/2)<VH){PT.push({x:b.x,y:b.y,alt:A+2,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14,va:-10,l:.25+Math.random()*.2,col:Math.random()<.5?0xff1a8aff:0xff40e0ff,gr:.02});
+          if(Math.random()<.6)PT.push({x:b.x,y:b.y,alt:A+3,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,va:6,l:.6+Math.random()*.4,col:Math.random()<.5?0xff4a4a52:0xff34343a,gr:.01})}}
+      else if(u<6){b.x=b.sx;b.y=b.sy;b.ghost=0;b.z=0;b.cool=(u-FL)/(6-FL);if(PT.length<240&&Math.random()<.25*(1-b.cool)&&Math.abs(b.x-cam.x-VW/2)<VW)PT.push({x:b.x+(Math.random()-.5)*6,y:b.y,alt:hPix(b.x,b.y)+8,vx:(Math.random()-.5)*4,vy:0,va:10+Math.random()*8,l:.8+Math.random()*.5,col:Math.random()<.3?0xff1a8aff:0xff4a4a52,gr:.01})}else{if(b.x>-500)puff(b.x,b.y,hPix(b.x,b.y)+2,'#4a3c38',6,40,30,1);b.x=-9999;b.ghost=1}
       if(was&&!b.ghost){for(const c of ALL){const dx=c.x-b.x,dy=c.y-b.y,dd=Math.hypot(dx,dy);if(dd<11){const k=(11-dd)/(dd||1);c.x+=dx*k;c.y+=dy*k;c.vx*=.35;c.vy*=.35;bump(c,60)}}
-        if(Math.abs(me.x-b.x)<160&&Math.abs(me.y-b.y)<130&&st!=='title')beep(70,.18,.07);puff(b.x,b.y,hPix(b.x,b.y)+3,'#6a5a58',8,70,40,1)}
+        if(Math.abs(me.x-b.x)<160&&Math.abs(me.y-b.y)<130&&st!=='title'){beep(60,.25,.08);beep(110,.12,.05,.03)}const hg=hPix(b.x,b.y);puff(b.x,b.y,hg+3,'#ffa020',8,80,50,1);puff(b.x,b.y,hg+3,'#ffe060',5,60,60,1);puff(b.x,b.y,hg+4,'#4a3c38',8,50,30,1)}
       b.vx=b.vy=0;continue}
     else if(b.k==='train'){b.dir=dir;b.x=head<-9000?-9999:head-dir*[0,24,46][b.i];b.y=tr.y}
     b.vx=(b.x-ox)/DT;b.vy=(b.y-oy)/DT;if(Math.abs(b.vx)>600||Math.abs(b.vy)>600)b.vx=b.vy=0}}
@@ -898,7 +922,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.18';
+const VER='0.21';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -910,7 +934,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   help:'← → styr · X/↑ gas · Z/↓ broms och back · Enter paus · Shift ljud',
   track:'BANA: ',vs:'MOT: ',opp:n=>n===0?'INGEN':n+(n===1?' DATOR':' DATORER'),lapsL:n=>n+' VARV',ord:n=>n+(n<3?':A':':E'),placeN:(n,m)=>n===1?'1:A PLATS!':'PLATS '+n+' AV '+m,
   lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
-  lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
+  lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',resetCar:'TILLBAKA PÅ BANAN',resetBtn:'TILLBAKA PÅ BANAN',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
   single:'ENKELT LOPP',cupMode:n=>'CUP '+n+' BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: SLUMPAS',nextT:n=>'NÄSTA: '+n,you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',lapTag:n=>'V'+n,
@@ -922,7 +946,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   help:'← → steer · X/↑ gas · Z/↓ brake and reverse · Enter pause · Shift sound',
   track:'TRACK: ',vs:'VS: ',opp:n=>n===0?'NOBODY':n+(n===1?' CAR':' CARS'),lapsL:n=>n+(n===1?' LAP':' LAPS'),ord:n=>n+(n%10===1&&n!==11?'ST':n%10===2&&n!==12?'ND':n%10===3&&n!==13?'RD':'TH'),placeN:(n,m)=>n===1?'1ST PLACE!':tr('ord',n)+' OF '+m,
   lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
-  lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
+  lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',resetCar:'BACK ON TRACK',resetBtn:'BACK ON TRACK',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
   single:'SINGLE RACE',cupMode:n=>n+'-TRACK CUP',cup:'CUP',diffs:['EASY CPUS','NORMAL CPUS','HARD CPUS','PRO CPUS'],allTracks:'TRACKS: RANDOM',nextT:n=>'NEXT: '+n,you:'YOU',leader:n=>'LEADER '+n,leading:'LEADING',lead:n=>'LEAD '+n,lappedN:n=>'+'+n+(n===1?' LAP':' LAPS'),lapShort:n=>'LAP '+n+'  ',lapTag:n=>'L'+n,
@@ -956,7 +980,7 @@ function toggleSound(){mute=!mute;store.set('mute',mute);if(!mute)beep(660,.08);
 /* ---------- input: keys, touch (slide between buttons), game controllers ----------
    Virtual keys: L R U D (D-pad), A (gas), B (brake), START, SEL (the LJUD button).
    In the menus the D-pad moves a cursor, A presses, B goes back and START presses the main button. */
-const K={},KP={},KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',x:'A',X:'A',' ':'A',z:'B',Z:'B',Enter:'ENT',Escape:'ESC',Backspace:'ESC',Shift:'SEL'};
+const K={},KP={},KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',x:'A',X:'A',' ':'A',z:'B',Z:'B',Enter:'ENT',Escape:'ESC',Backspace:'ESC',Shift:'SEL',r:'RST',R:'RST'};
 addEventListener('keydown',e=>{const k=KM[e.key];if(!k)return;e.preventDefault();if(!e.repeat||'LRUD'.includes(k)){K[k]=1;KP[k]=1}});
 addEventListener('keyup',e=>{const k=KM[e.key];if(k)K[k]=0});
 addEventListener('blur',()=>{for(const k in K)K[k]=0});
@@ -982,7 +1006,7 @@ document.getElementById('lcd').addEventListener('pointerdown',e=>{if(view==='pad
    face button = A (gas), bottom = B (brake), top = gas, left = brake, R1/R2 gas, L1/L2 brake (the
    triggers are analogue), Start = START, Select/Back = LJUD. D-pad or left stick steers; the stick
    is analogue. KNAPPAR: OMVÄNDA A/B swaps A and B for controllers that report them by label. */
-const GP_MAP={0:'B',1:'A',2:'B',3:'A',4:'B',5:'A',8:'SEL',9:'START',12:'U',13:'D',14:'L',15:'R'};
+const GP_MAP={0:'B',1:'A',2:'B',3:'RST',4:'B',5:'A',8:'SEL',9:'START',12:'U',13:'D',14:'L',15:'R'};
 const gpKey=i=>padSwap&&(i==0||i==1)?GP_MAP[i==0?1:0]:GP_MAP[i];
 /* a held button keeps the meaning it had when pressed, so switching A/B with A held does not turn it into a B press */
 const gpHeld={};
@@ -993,7 +1017,7 @@ function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;de
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
-  E={};for(const k of['A','B','START','SEL','L','R','U','D','ENT','ESC','sL','sR','sU','sD'])E[k]=!!q[k]&&!prev[k];prev=q;I=q}
+  E={};for(const k of['A','B','START','SEL','RST','L','R','U','D','ENT','ESC','sL','sR','sU','sD'])E[k]=!!q[k]&&!prev[k];prev=q;I=q}
 const BTN=[...document.querySelectorAll('[data-k]')];
 
 /* ---------- menus: HTML screens over the game, driven by touch or by the device's buttons ---------- */
@@ -1077,6 +1101,7 @@ $('bQuit').onclick=toMenu;
 $('bAgain').onclick=()=>{if(cup.on){showCup();return}show(null);startRace()};
 $('bNext').onclick=()=>{if(cup.race+1>=cup.list.length){startCup();return}cup.race++;cup.scored=false;raceOn(cup.list[cup.race])};
 $('bCupQuit').onclick=toMenu;
+$('bReset').onclick=()=>{show(null);st='race';resetCar()};
 $('bPodNew').onclick=()=>startCup();$('bPodMenu').onclick=toMenu;$('bPodTab').onclick=()=>show('s-cup');
 $('bMenu').onclick=toMenu;
 
@@ -1207,7 +1232,7 @@ function update(dt){
     if(cd<=0){st='race';go=.9;beep(880,.35)}else if(Math.ceil(cd)!==was)beep(440);
   }else if(st==='race'){
     if(E.START||E.ENT||E.ESC){st='pause';show('s-pause');return}
-    if(E.SEL)toggleSound();
+    if(E.SEL)toggleSound();if(E.RST)resetCar();
     t+=dt;go-=dt;me.assist=!TD.auto;if(TD.auto)ai(me,dt);else ctl(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of ALL)laps(c);
     if(me.fin){st='done';doneT=0;boardT=0;const br=+store.get(raceKey(T.id),0);if(!br||me.finT<br){store.set(raceKey(T.id),me.finT);newRace=true}
       beep(523,.1);beep(659,.1,.06,.12);beep(784,.3,.06,.24)}
@@ -1228,7 +1253,7 @@ function render(cx,cy,cs){
     for(let j=0;j<FW;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){if(!M[j*FW+i])continue;const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;if(ZB[p]<=cy0+MD[j*FW+i]+1)FB[p]=mul(FB[p],.55)}}}
   for(const q of PT){const sx=Math.round(q.x)-cx,sy=Math.round(q.y-q.alt)+OY-cy,s=q.l>.35?2:1,col=q.col;
     for(let j=0;j<s;j++)for(let i=0;i<s;i++){const x=sx+i,y=sy+j;if(x<0||y<0||x>=VW||y>=VH)continue;const p=y*VW+x;if(ZB[p]<=q.y+1)FB[p]=col}}
-  for(const b of T.obs)if(b.x>-500)drawBox(b,cx,cy);
+  for(const b of T.obs)if(b.x>-500)(b.k==='rock'?drawRock:drawBox)(b,cx,cy);
   const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   const db=T.dbr;if(db&&db.x1>cx-4&&db.x0<cx+VW+4){const tn=Math.tan(db.th),proj=db.L*Math.cos(db.th),span=Math.max(1,Math.ceil(tn)),R=T.P.road;
     for(let gx=db.x0;gx<db.x1;gx++){const sL=gx-db.x0+.5,sd=sL<db.L?sL:db.x1-gx-.5;if(sd>proj)continue;const hh=Math.round(sd*tn),tip=sd>proj-2.5;
@@ -1242,9 +1267,11 @@ function render(cx,cy,cs){
     const ph=dbrPh(clock),left=Math.max(1,Math.ceil(ph<3.2?3.2-ph:ph<7.4?7.4-ph:DPER-ph+3.2)),pc=lt2===0?0xff40e050:lt2===1?0xff20d0ff:0xff3030ff,DG=DIG[left%10];
     for(let py=-2;py<=11;py++)for(let px=-12;px<=12;px++){const fr=py<-1||py>10||Math.abs(px)>11,lq=(px+6)**2+(py-4.5)**2,dx=px-2,dy=py,dg=dx>=0&&dx<6&&dy>=0&&dy<10&&DG[dy>>1][dx>>1]==='#';
       put(sg.x+px-cx,db.y-H2-12+py+OY-cy,fr?0xff6a6a74:lq<16?(lq<5?mul(pc,1.25):pc):lq<22?0xff2a2a30:dg?0xffe8e8f0:0xff141418,y1+3)}}
-  const lf=T.lf;if(lf&&(lf.cur>0||lf.warn)&&Math.abs(lf.x-cx-VW/2)<VW&&Math.abs(lf.y-cy-VH/2)<VH){const ca=Math.cos(lf.a),sa=Math.sin(lf.a),L=lf.warn&&lf.cur<=0?8:lf.len*lf.cur,W=lf.warn&&lf.cur<=0?2:lf.w,C=T.P.lava;
-    for(let u=0;u<=L;u+=.7)for(let v=-W;v<=W;v+=.7){const uu=u-lf.len/2,gx=Math.round(lf.x+ca*uu-sa*v),gy=Math.round(lf.y+sa*uu+ca*v),k=((u*.5-clock*9+Math.abs(v)*.8)|0)&7;
-      put(gx-cx,gy-Math.round(HF[gy*GW+gx])+OY-cy,Math.abs(v)>W-1.2?C[3]:k<2?C[2]:k<4?C[1]:C[0],gy)}}
+  const lf=T.lf;if(lf&&(lf.cur>0||lf.warn)&&Math.abs(lf.x-cx-VW/2)<VW&&Math.abs(lf.y-cy-VH/2)<VH){const ca=Math.cos(lf.a),sa=Math.sin(lf.a),C=T.P.lava,dry=lf.cur<=0,L=dry?6+3*Math.sin(clock*6):lf.len*lf.cur;
+    for(let u=0;u<=L+3;u+=.6){const uu=u-lf.len/2,W=dry?1.5:flowW(lf.w,uu);for(let v=-W;v<=W;v+=.6){const fr=L+2*Math.sin(v*.7+clock*3);if(u>fr)continue;
+      const gx=Math.round(lf.x+ca*uu-sa*v),gy=Math.round(lf.y+sa*uu+ca*v),av=Math.abs(v),fl=Math.sin(u*.31-clock*4)*.6+Math.sin(v*.9+u*.11+clock*2)*.5+Math.sin((u+v)*.23-clock*5)*.4,front=fr-u<2.5;
+      const col=av>W-1.1?(hash(gx,gy)%3?C[3]:C[4]):front?C[2]:fl>.95?C[2]:fl>.35?C[1]:fl>-.85?C[0]:C[3];put(gx-cx,gy-Math.round(HF[gy*GW+gx])+OY-cy,col,gy)}}
+    if(!dry&&PT.length<230&&Math.random()<.6){const uu=Math.random()*L-lf.len/2,v=(Math.random()-.5)*lf.w*1.6,x=lf.x+ca*uu-sa*v,y=lf.y+sa*uu+ca*v;PT.push({x,y,alt:hPix(x,y),vx:0,vy:0,va:14+Math.random()*16,l:.5+Math.random()*.4,col:Math.random()<.5?0xff1a7aff:0xff3a3a46,gr:.02})}}
   for(const p of T.poles||[]){const px=Math.round(p.x),py=Math.round(p.y),hg=Math.round(hPix(p.x,p.y));if(px<cx-10||px>cx+VW+10||py<cy-OY-12||py>cy+VH+12)continue;
     const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
     if(!p.down)for(let k=0;k<9;k++)put(px-cx,py-hg-k+OY-cy,(k>>1)%2?0xff1a7aff:0xfff4f4f4,py);
@@ -1254,6 +1281,19 @@ function render(cx,cy,cs){
     for(let j=0;j<FH;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){const col=F[j*FW+i];if(!col)continue;const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;FB[p]=ZB[p]<=cy0+D[j*FW+i]+1?col:mul(FB[p],.62)}}}
   g.putImageData(img,0,0);
 }
+/* a lava bomb: a glowing, crusted ball. In flight it is drawn above everything and its landing spot is
+   marked by a growing shadow with a blinking rim; on the ground it cools from orange to dark basalt. */
+function drawRock(b,cx,cy){const R=6,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const p=sy*VW+sx;if(ZB[p]<=dep){FB[p]=col;ZB[p]=dep}};
+  if(b.fq>0){const r=2+6*Math.max(0,(b.fq-.3)/.7),hg=Math.round(hPix(b.sx,b.sy)),on=(blink*6|0)%2;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const q=dx*dx+dy*dy;if(q>r*r)continue;const gx=Math.round(b.sx)+dx,gy=Math.round(b.sy)+dy,sx=gx-cx,sy=gy-hg+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;if(ZB[p]<=gy+2)FB[p]=q>(r-1.2)**2&&on?0xff1a7aff:mul(FB[p],.45)}}
+  const hg=hPix(b.x,b.y),base=Math.round(hg+(b.z||0)),fly=b.fq>0,heat=fly?1:1-b.cool,fr=(clock*12)|0,x0=Math.round(b.x),y0=Math.round(b.y);
+  if(!fly&&heat>.15){const G=R+4;for(let dy=-G;dy<=G;dy++)for(let dx=-G;dx<=G;dx++){const q=dx*dx+dy*dy;if(q>G*G||q<=R*R)continue;const gx=x0+dx,gy=y0+dy,sx=gx-cx,sy=gy-Math.round(hPix(gx,gy))+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;
+    if(ZB[p]<=gy+1){const f=heat*(1-(Math.sqrt(q)-R)/4)*(.8+.2*Math.sin(clock*9+dx));const c=FB[p];FB[p]=rgb(Math.min(255,(c&255)+150*f)|0,Math.min(255,((c>>8)&255)+60*f)|0,(c>>16)&255)}}}
+  if(fly){const A=Math.round(hg+(b.z||0));for(let dy=-R-3;dy<=R+3;dy++)for(let dx=-R-3;dx<=R+3;dx++){const q=dx*dx+dy*dy;if(q>(R+3)**2||q<=R*R)continue;const sx=x0+dx-cx,sy=y0+dy-A-R+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx,f=.55*(1-(Math.sqrt(q)-R)/3),c=FB[p];FB[p]=rgb(Math.min(255,(c&255)+200*f)|0,Math.min(255,((c>>8)&255)+90*f)|0,(c>>16)&255);ZB[p]=30000}}
+  if(!fly)for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R+2;dx++)if(dx*dx+dy*dy<=R*R){const gx=x0+dx+2,gy=y0+dy+2,sx=gx-cx,sy=gy-Math.round(hg)+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;if(ZB[p]<=gy)FB[p]=mul(FB[p],.6)}
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const q=dx*dx+dy*dy;if(q>R*R)continue;const dome=Math.sqrt(R*R-q),top=Math.round(base+dome),gy=y0+dy,dep=fly?30000:gy,sx=x0+dx-cx;
+    const hsh=hash(dx*7+fr*(heat>.5?1:0),dy*13+b.cyc),crack=hsh%5===0||(dx+dy+((fr>>1)&3))%6===0,lit=dx+dy<-3;
+    let col=crack?(heat>.66?(hsh&1?0xff40e0ff:0xff1a8aff):heat>.33?0xff1a50d8:0xff201a3a):lit?0xff6a5e66:0xff241c1a;if(!crack&&heat>.5&&hsh%7===0)col=0xff1a5ac8;
+    put(sx,gy-top+OY-cy,col,dep);for(let k=1;k<=Math.min(Math.round(dome),6);k++)put(sx,gy-top+k+OY-cy,crack&&heat>.5?0xff1050b0:mul(0xff241c1a,1-.06*k),dep)}}
 function drawBox(b,cx,cy){if(b.nobox)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),R=Math.ceil(Math.hypot(b.hx,b.hy))+1,hg=Math.round(hPix(b.x,b.y)),z=Math.round(b.z||0);
   if(b.x+R<cx||b.x-R>cx+VW||b.y+R<cy-OY||b.y-R-b.h>cy+VH)return;
   const ins=(gx,gy)=>{const dx=gx+.5-b.x,dy=gy+.5-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;return Math.abs(lx)<=b.hx&&Math.abs(ly)<=b.hy?[lx,ly]:null};
