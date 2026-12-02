@@ -62,7 +62,7 @@ Vissa kontroller rapporterar A och B efter etikett i stället för plats. Välj 
 
 ## Banorna byggs på enheten
 
-Banorna ritas fram pixel för pixel när de laddas första gången (ungefär en sekund på en dator). Den färdiga banan sparas sedan komprimerad i webbläsarens IndexedDB, 0,5 till 4,6 MB per bana, och laddas därefter på under en tiondels sekund. Sparade banor byggs om automatiskt när banbyggarens kod eller banans definition ändras.
+Banorna ritas fram pixel för pixel när de laddas första gången (ungefär en sekund på en dator). Den färdiga banan sparas sedan komprimerad i webbläsarens IndexedDB, 0,5 till 4,6 MB per bana, och laddas därefter på under en tiondels sekund. Nyckeln är ett fingeravtryck av all kod som banbyggaren beror på (allt i skriptet från början till och med `buildTrack`: bandefinitioner, paletter, hjälpfunktioner och själva byggaren). Ändras något av det byggs banorna om när de används nästa gång, och inaktuella sparade banor raderas när appen startar. Appen ber också webbläsaren om beständig lagring (`navigator.storage.persist()`), så att rekord, inställningar och banor inte rensas när disken blir full.
 
 ## Publicera
 

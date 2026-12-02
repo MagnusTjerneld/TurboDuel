@@ -898,7 +898,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.17';
+const VER='0.18';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1091,10 +1091,17 @@ function camUpd(dt,snap){if(TD.cam){cam.x=TD.cam[0];cam.y=TD.cam[1];return}let l
   const tx=me.x+lx-VW/2,ty=me.y-carH(me)+OY+ly-VH/2;if(snap){cam.x=tx;cam.y=ty}else{const k=Math.min(1,4*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}
   cam.x=clamp(cam.x,0,IW-VW);cam.y=clamp(cam.y,0,IH-VH)}
 /* Built tracks are kept on the device (IndexedDB, gzip-compressed), so each track is only built
-   once per version of the track builder. The key is a fingerprint of the builder's own code and the
-   track's definition, so a change to either rebuilds it. */
+   once. The key is a fingerprint of all the code the builder depends on: everything in this script
+   from the top down to the end of buildTrack (the track definitions, palettes, helpers and the builder
+   itself). Change any of it and every saved track is stale: it is rebuilt when next used, and stale
+   entries are deleted at start-up. */
 const hstr=q=>{let h=2166136261;for(let i=0;i<q.length;i++){h^=q.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
-let BKEY=null;const trackKey=d=>{BKEY=BKEY||hstr(buildTrack.toString()+filletPath.toString()+prof.toString()+hash.toString()+mul.toString()+H.toString());return BKEY+':'+hstr(JSON.stringify(d)+JSON.stringify(PAL[d.theme]))};
+let BKEY=null;const builderSrc=()=>{for(const sc of document.scripts){const q=sc.textContent,a=q.indexOf('function buildTrack(');if(a>=0)return q.slice(0,q.indexOf('\n  return t}',a)+12)}return buildTrack.toString()};
+const trackKey=d=>{BKEY=BKEY||hstr(builderSrc());return BKEY+':'+d.id};
+function cachePrune(){idb().then(db=>{const os=db.transaction('tracks','readwrite').objectStore('tracks'),r=os.openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return;const d=DEFS.find(q=>q.id===c.key);if(!d||c.value.key!==trackKey(d))c.delete();c.continue()}}).catch(()=>{})}
+/* ask the browser to keep our data (best times, settings, saved tracks) even when the disk fills up */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
+setTimeout(cachePrune,3000);
 let idbP=null;const idb=()=>idbP=idbP||new Promise((ok,no)=>{try{const r=indexedDB.open('turboduel',1);r.onupgradeneeded=()=>r.result.createObjectStore('tracks');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 const gz=typeof CompressionStream!=='undefined';
 async function cacheGet(i){try{const d=DEFS[i],db=await idb(),v=await new Promise((ok,no)=>{const r=db.transaction('tracks').objectStore('tracks').get(d.id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -1306,7 +1313,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get bkey(){return BKEY},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 }
 
 /* Updates: an installed app is often only resumed, never reloaded, so look for a new version
