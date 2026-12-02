@@ -349,15 +349,18 @@ const DEFS=[
   pond:{x:880,y:230,rx:170,ry:90,ice:1,holes:9},trees:300,
   sc:[{pts:[[1196,560],[1165,420],[1080,300],[930,240],[760,236],[600,250],[470,262]],hw:9,kind:'ice'}],
   obs:[{k:'plow',x:120,y0:330,y1:630,per:16}]},
- {id:'dune',name:'DUNE RUN',style:'circuit',theme:'sand',w:1280,h:960,hw:24,noCurb:1,shoulder:1,evolve:'sand',
+ {id:'dune',name:'DUNE RUN',style:'circuit',theme:'sand',w:1280,h:960,hw:20,noCurb:1,shoulder:1,evolve:'sand',
   cp:[[640,860],[900,870],[1080,840],[1180,740],[1200,600],[1190,440],[1170,300],[1100,170],[960,120],[800,150],[700,240],[620,330],[520,360],[400,322],[300,200],[180,160],[100,260],[90,420],[120,560],[200,640],[300,700],[360,800],[460,860]],
-  feat:[{k:'hump',x:715,y:865,len:38,h:5},{k:'hump',x:840,y:869,len:38,h:5.5},{k:'hump',x:965,y:861,len:36,h:5},
+  feat:[{k:'table',x:745,y:866,up:5,flat:1,down:10,h:10},{k:'table',x:905,y:866,up:5,flat:1,down:10,h:11},
     {k:'wash',x:94,y:330,len:60,amp:2,per:5},{k:'hump',x:1050,y:140,len:30,h:5}],
+  dunes:[{x:905,y:127,s:1,ph:0,h:8,g:3},{x:1160,y:250,s:-1,ph:2,h:5,g:2},{x:250,y:670,s:-1,ph:4,h:5,g:2}],
+  mirage:[{x:1080,y:842},{x:92,y:470}],
   canyon:{a:[1199,655],b:[1176,320]},
   pond:{x:238,y:410,rx:70,ry:40},pools:[{x:176,y:474,rx:30,ry:20,t:7},{x:935,y:640,rx:52,ry:30,t:7,wob:.15}],palms:[{x:225,y:440,r:135,n:30},{x:935,y:640,r:90,n:18}],
   pyramids:[{x:640,y:610,r:72,h:46},{x:800,y:500,r:44,h:28},{x:500,y:560,r:34,h:22}],
   sc:[{pts:[[400,322],[340,350],[270,385],[205,440],[150,500],[120,560]],hw:9,kind:'sand',ai:.4}],
-  obs:[{k:'twister',wp:[[760,80],[900,250],[1040,110],[860,70]],sp:36},{k:'twister',wp:[[560,770],[760,915],[980,790],[760,760]],sp:30}]},
+  obs:[{k:'twister',wp:[[760,80],[900,250],[1040,110],[860,70]],sp:36},{k:'twister',wp:[[560,770],[760,915],[980,790],[760,760]],sp:30},
+    {k:'caravan',a:[738,330],b:[792,96],n:4,sp:14,rest:6}]},
  {id:'harbour',name:'HARBOUR CITY',style:'street',theme:'city',w:1280,h:960,hw:22,
   poly:[[600,850],[1100,850],[1100,600],[860,600],[860,380],[1170,380],[1170,130],[650,130],[650,350],[250,350],[250,130],[70,130],[70,850]],rad:54,
   sea:890,dbr:{x0:800,x1:840,y:850,ytop:700},sign:{x:470},
@@ -708,6 +711,9 @@ function buildTrack(def,C){
     if(o.k==='shuttle')t.obs.push({...o,a:Math.atan2(o.y1-o.y0,o.x1-o.x0),x:o.x0,y:o.y0,vx:0,vy:0,dir:1,top:function(lx,ly){const f=lx*this.dir;return Math.abs(ly)>4.2?hx('#202024'):f>6?(f>9&&Math.abs(ly)<3?hx('#9ad4ff'):hx('#f0c020')):((lx|0)%3===0?hx('#a82a1e'):hx('#d83a2a'))}});
     if(o.k==='rockfall'){const ja=near(...o.a),jb=near(...o.b);for(let k=0;k<o.n;k++)t.obs.push({k:'rock',i:k,ja,jb,ph:[0,3.3,6.6,1.65,4.95,8.25,.8][k%7],cyc:-1,hx:5,hy:5,h:9,a:0,z:0,x:-9999,y:0,vx:0,vy:0,ghost:1,boxOff:1,
       top:(lx,ly)=>Math.abs(lx-ly*.5)<.8||Math.abs(ly+lx*.4-2)<.7?hx('#ff7a1a'):lx+ly<-4?hx('#a89490'):lx+ly>5?hx('#3e3434'):hx('#6e5e5a')})}
+    if(o.k==='caravan'){const dx=o.b[0]-o.a[0],dy=o.b[1]-o.a[1],l=Math.hypot(dx,dy),ox=-dy/l*9,oy=dx/l*9,P=[[o.a[0]+ox,o.a[1]+oy],[o.b[0]+ox,o.b[1]+oy],[o.b[0]-ox,o.b[1]-oy],[o.a[0]-ox,o.a[1]-oy]];
+      const seg=P.map((p,k)=>{const q=P[(k+1)%4];return Math.hypot(q[0]-p[0],q[1]-p[1])}),L=seg.reduce((a,b)=>a+b,0);t.car={...o,P,seg,L,s1:seg[0]+seg[1]/2,D:17};
+      for(let i=0;i<o.n;i++)t.obs.push({k:'camel',i,hx:6.5,hy:2.6,h:11,a:0,x:-9999,y:0,vx:0,vy:0,off:0,ov:0,grT:0})}
     if(o.k==='lavaflow')t.lf={...o,cur:0,warn:0};
     if(o.k==='train'){t.train={y:def.rail.y,per:20,sp:220,horn:-1};const car=(i,hx0)=>({k:'train',i,hx:hx0,hy:5,h:11,a:0,x:-999,y:def.rail.y,vx:0,vy:0,dir:1,
       top:i===0?function(lx,ly){const f=lx*this.dir;return Math.abs(ly)>3.8?hx('#ffd23a'):f>5?(Math.abs(ly)<2?hx('#9ad4ff'):hx('#2a2a30')):hx('#d02a2a')}:function(lx,ly){return Math.abs(ly)>3.8?hx('#1c2c70'):((lx|0)%3===0)?hx('#2a44a8'):hx('#3a5ad8')}});
@@ -733,9 +739,23 @@ const surfAt=(x,y)=>{const ix=x|0,iy=y|0;if(ix<0||iy<0||ix>=GW||iy>=GH)return 3;
   if(T.lf&&T.lf.cur>0&&inFlow(x,y))return T.lf.cool<.55?9:10;
   if(T.k>0&&T.def.gap){const g0=T.def.gap;if(iy>=g0.y0&&iy<g0.y1){const w=Math.round(6*Math.sin(iy/37));if(ix>=g0.x0+w-Math.round(7*T.k)&&ix<g0.x1+w+Math.round(4*T.k))return 9}}
   if(T.crust)for(const q of T.crust)if((x-q.x)**2+(y-q.y)**2<q.r2)return 10;
+  if(T.dunes&&duneAll(x,y)>1.2&&dnPk(x,y)<.5)return 13;
   const s0=S[iy*GW+ix];if(T.snowD&&(s0===1||s0===2)){const v=T.snowD[(iy>>2)*(GW>>2)+(ix>>2)];if(v>=SNOW_B)return 14;if(v>=SNOW_A)return 13}
   return s0};
-const hPix=(x,y)=>{if(T.dbr){const l=leafAt(x|0,y|0);if(l)return l.water?-2:l.h}return HF[clamp(y|0,0,GH-1)*GW+clamp(x|0,0,GW-1)]};
+const hPix=(x,y)=>{if(T.dbr){const l=leafAt(x|0,y|0);if(l)return l.water?-2:l.h}const h=HF[clamp(y|0,0,GH-1)*GW+clamp(x|0,0,GW-1)];return T.dunes?h+duneAll(x,y):h};
+/* Dune Run: dunes that creep in from the desert over the race. Off the road on the first lap, right
+   across it on the last. A gentle windward slope and a steep slip face: hit one fast and you fly,
+   slower and you plough through soft sand. Every car that drives over a dune flattens it a little,
+   and the wind builds it up again, so the pack carves its own line through. */
+function duneSetup(){T.dunes=null;T.dnP=null;const D=T.def.dunes;if(!D)return;const{N,TX,TY}=T;T.dnP=new Float32Array((GW>>2)*(GH>>2));
+  T.dunes=D.map(d=>{let b=1e9,j=0;for(let k=0;k<N;k++){const q=(TX[k]-d.x)**2+(TY[k]-d.y)**2;if(q<b){b=q;j=k}}const a=(j+1)%N,c=(j-1+N)%N,l=Math.hypot(TX[a]-TX[c],TY[a]-TY[c])||1,tx=(TX[a]-TX[c])/l,ty=(TY[a]-TY[c])/l;
+    const nx=-ty*d.s,ny=tx*d.s,o={tx,ty,nx,ny,Ox:TX[j]-nx*(HW+34),Oy:TY[j]-ny*(HW+34),ph:d.ph,h:d.h,g:d.g,f:0,H:0};duneK(o,0);return o})}
+function duneK(o,k){o.f=26+k*(2*HW+30);o.H=o.h+o.g*k;const xs=[],ys=[];for(const u of[0,o.f+2])for(const v of[-36,18]){xs.push(o.Ox+o.nx*u+o.tx*v);ys.push(o.Oy+o.ny*u+o.ty*v)}
+  o.x0=Math.max(1,Math.min(...xs)|0);o.x1=Math.min(GW-3,Math.max(...xs)+1|0);o.y0=Math.max(1,Math.min(...ys)|0);o.y1=Math.min(GH-3,Math.max(...ys)+1|0)}
+const dnPk=(x,y)=>{const W=GW>>2,fx=x/4-.5,fy=y/4-.5,ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,P=T.dnP,c=iy*W+ix;return(P[c]*(1-ax)+P[c+1]*ax)*(1-ay)+(P[c+W]*(1-ax)+P[c+W+1]*ax)*ay};
+function duneH(o,x,y){const rx=x-o.Ox,ry=y-o.Oy,u=rx*o.nx+ry*o.ny;if(u<=0||u>=o.f)return 0;const v=rx*o.tx+ry*o.ty-5*Math.sin(u*.07+o.ph);if(v<=-28||v>=10)return 0;
+  const q=v<0?1+v/28:1-v/10,tp=Math.min(1,(o.f-u)/14,u/16);return o.H*q*q*(3-2*q)*tp*tp*(3-2*tp)*(1-.72*dnPk(x,y))}
+function duneAll(x,y){let m=0;for(const o of T.dunes){if(x<o.x0||x>o.x1||y<o.y0||y>o.y1)continue;const h=duneH(o,x,y);if(h>m)m=h}return m}
 /* a car in the tunnel stands on the lower road, not on the bridge drawn above it */
 const inTun=c=>c.sc<0&&T.tunnel[c.idx]&&c.d<HW+WALL;
 const carSurf=c=>inTun(c)?1:surfAt(c.x,c.y);
@@ -751,14 +771,17 @@ function snowPaint(c,stage){const W=GW>>2,cx=(c%W)*WC4,cy=(c/W|0)*WC4;for(let gy
     const wr=sand?(rip?226:246):h%7===0?236:250,wg=sand?(rip?190:216):h%7===0?242:252,wb=sand?(rip?132:160):255;WI[p]=rgb(r+(wr-r)*a|0,g2+(wg-g2)*a|0,b+(wb-b)*a|0)}}
 function sandDrop(x,y,dt){const D=T.snowD,W=GW>>2;for(let cy=(y-18)>>2;cy<=(y+18)>>2;cy++)for(let cx=(x-18)>>2;cx<=(x+18)>>2;cx++){if(cx<0||cy<0||cx>=W||cy>=(GH>>2))continue;const dd=Math.hypot(cx*4+2-x,cy*4+2-y);if(dd>18)continue;const c=cy*W+cx,v=D[c],n=Math.min(1.2,v+.9*dt*(1-dd/18));D[c]=n;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 const snowStage=v=>v>=SNOW_B?2:v>=SNOW_A?1:0;
-function snowSetup(){T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow'&&T.def.evolve!=='sand')return;const W=GW>>2,H2=GH>>2,D=new Float32Array(W*H2),C=[];
+function snowSetup(){duneSetup();T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow'&&T.def.evolve!=='sand')return;const W=GW>>2,H2=GH>>2,D=new Float32Array(W*H2),C=[];
   for(let cy=0;cy<H2;cy++)for(let cx=0;cx<W;cx++){let n=0;for(let y=cy*4;y<cy*4+4;y+=2)for(let x=cx*4;x<cx*4+4;x+=2){const q=S[y*GW+x];if(q===1||q===2)n++}if(n)C.push(cy*W+cx)}
   T.snowD=D;T.snowPk=new Uint8Array(W*H2);T.snowCells=Int32Array.from(C);T.snowJ=new Float32Array(W*H2).map((_,k)=>.85+.3*((hash(k,77)%100)/100));T.snowAcc=0}
 /* how hard it snows: light at the start, a blizzard by the end of the race */
 const snowRate=()=>{if(!T.snowD)return 0;if(st!=='race'&&st!=='done')return .15;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);return .15+.85*clamp(m/(LAPS*T.N),0,1)};
 function snowTick(dt){const D=T.snowD;if(!D)return;T.snowAcc+=dt;if(T.snowAcc<.1)return;const step=T.snowAcc;T.snowAcc=0;if(st!=='race'&&st!=='done')return;
+  if(T.dunes){let m=0;for(const c of ALL)m=Math.max(m,c.total||0);const k=TD.dk??clamp((m/(LAPS*T.N)-.12)/.75,0,1),W=GW>>2,P=T.dnP;
+    for(const o of T.dunes){duneK(o,k);for(let cy=o.y0>>2;cy<=o.y1>>2;cy++)for(let cx=o.x0>>2;cx<=o.x1>>2;cx++){const c=cy*W+cx;if(P[c]>0)P[c]=Math.max(0,P[c]-step*.025)}}}
   const add=step*.035*snowRate()**1.5,J=T.snowJ,PK=T.snowPk;for(const c of T.snowCells){const v=D[c];if(v>=1.2)continue;const n=v+add*J[c]*(PK[c]?.67:1);D[c]=n;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 function snowPress(x,y,sp){const D=T.snowD;if(!D||sp<6)return;const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const W=GW>>2;
+  if(T.dnP){const c=(gy>>2)*W+(gx>>2);if(T.dnP[c]<1)T.dnP[c]=Math.min(1,T.dnP[c]+.05*Math.min(1,sp/40))}
   for(const c of[(gy>>2)*W+(gx>>2)]){const v=D[c];if(v<=0){T.snowPk[c]=1;continue}const n=Math.max(0,v-.22*Math.min(1,sp/40));D[c]=n;if(n<.15)T.snowPk[c]=1;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 function mark(x,y,f){const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const i=gy*GW+gx;if(S[i]===3)return;const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)return;if((WI[p]&255)>(WI0[p]&255)*.72)WI[p]=mul(WI[p],f)}
 
@@ -923,7 +946,7 @@ const lfBad=()=>{const f=T.lf,p=(f.p+1.4)%f.P;return p<f.O+1.1||p>f.P-.5};
    which is where the cars before have driven; a small cost for moving over keeps the lines steady */
 function snowLane(c,la,lim,sk){const{N,TX,TY}=T,D=T.snowD,W=GW>>2,far=la+12+Math.round(24*sk);let best=c.lane,bc=1e9;
   for(let L=-lim;L<=lim;L+=3){let cost=Math.abs(L-c.lane)*.01+(1-sk)*Math.random()*1.2;for(let k=la;k<=far;k+=6){const j=(c.idx+k)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1,x=TX[j]-ty/l*L,y=TY[j]+tx/l*L;
-      const v=D[((y|0)>>2)*W+((x|0)>>2)]||0;cost+=Math.min(1.2,v)*(1+(k<la+18?.5:0))}
+      const v=(D[((y|0)>>2)*W+((x|0)>>2)]||0)+(T.dunes?duneAll(x,y)*.13:0);cost+=Math.min(1.6,v)*(1+(k<la+18?.5:0))}
     if(cost<bc){bc=cost;best=L}}return best}
 function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
   if(c.rev>0){c.rev-=dt;c.gas=false;c.brk=true;c.steer=-c.rs;return}
@@ -941,6 +964,7 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
         c.laneTo=Math.random()<sk?snowLane(c,la,lim,sk):Math.random()<.5?c.lane:(Math.random()*2-1)*lim;c.laneT=9}}
     else if(c.laneT<=0){c.laneTo=(Math.random()*2-1)*lim;c.laneT=2+Math.random()*3}
     for(const o of ALL){if(o===c)continue;const ox=o.x-c.x,oy=o.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>0&&ah<32&&Math.abs(lat)<9){c.laneTo=clamp(c.lane+(lat>0?-14:14),-lim,lim);c.laneT=1.2;break}}
+    if(T.car)for(const o of T.obs){if(o.k!=='camel')continue;const ox=o.x-c.x,oy=o.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>0&&ah<44&&Math.abs(lat)<11){c.laneTo=clamp(c.lane+(lat>0?-16:16),-lim,lim);c.laneT=1;break}}
     c.lane+=clamp(c.laneTo-c.lane,-(T.snowD?26:18)*dt,(T.snowD?26:18)*dt);
     const j=(c.idx+la)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1;if(!scT){tx0+=-ty/l*c.lane;ty0+=tx/l*c.lane}}
   const dx=tx0-c.x,dy=ty0-c.y,an=Math.atan2(fx*dy-fy*dx,fx*dx+fy*dy);
@@ -972,6 +996,12 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
       if(was&&!b.ghost){for(const c of ALL){const dx=c.x-b.x,dy=c.y-b.y,dd=Math.hypot(dx,dy);if(dd<11){const k=(11-dd)/(dd||1);c.x+=dx*k;c.y+=dy*k;c.vx*=.35;c.vy*=.35;bump(c,60)}}
         if(Math.abs(me.x-b.x)<160&&Math.abs(me.y-b.y)<130&&st!=='title'){beep(60,.25,.08);beep(110,.12,.05,.03)}const hg=hPix(b.x,b.y);puff(b.x,b.y,hg+3,'#ffa020',8,80,50,1);puff(b.x,b.y,hg+3,'#ffe060',5,60,60,1);puff(b.x,b.y,hg+4,'#4a3c38',8,50,30,1)}
       b.vx=b.vy=0;continue}
+    else if(b.k==='camel'){const cv=T.car,{P,seg,L,sp,rest,s1}=cv,T1=s1/sp,T2=(L-s1)/sp,Tc=T1+T2+2*rest,u=tm%Tc;
+      const hs=u<T1?u*sp:u<T1+rest?s1:u<T1+rest+T2?s1+(u-T1-rest)*sp:L;let q=((hs-b.i*cv.D)%L+L)%L,k=0;while(q>seg[k]){q-=seg[k];k++}
+      const a=P[k],c2=P[(k+1)%4],fx=(c2[0]-a[0])/seg[k],fy=(c2[1]-a[1])/seg[k],nx=-fy,ny=fx,bx=a[0]+fx*q,by=a[1]+fy*q;b.a=Math.atan2(fy,fx);
+      let th=false;for(const c of ALL){const dx=bx+nx*b.off-c.x,dy=by+ny*b.off-c.y;if(dx*dx+dy*dy<26*26&&Math.hypot(c.vx,c.vy)>20){th=true;b.ov=(Math.sign(dx*nx+dy*ny)||1)*48;
+          if(c===me&&b.grT<tm&&st!=='title'){b.grT=tm+2;beep(92,.16,.05);beep(70,.2,.04,.12)}}}
+      if(!th){b.ov=0;b.off-=b.off*Math.min(1,1.2*DT)}b.off=clamp(b.off+b.ov*DT,-13,13);b.x=bx+nx*b.off;b.y=by+ny*b.off}
     else if(b.k==='train'){b.dir=dir;b.x=head<-9000?-9999:head-dir*[0,24,46][b.i];b.y=tr.y}
     b.vx=(b.x-ox)/DT;b.vy=(b.y-oy)/DT;if(Math.abs(b.vx)>600||Math.abs(b.vy)>600)b.vx=b.vy=0}}
 /* car (a circle) against an obstacle (a box): push out, and the box shoves the car if it is moving */
@@ -983,7 +1013,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.35';
+const VER='0.36';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1241,7 +1271,7 @@ function poles(dt){for(const p of T.poles||[]){
   for(const c of ALL){const dx=p.x-c.x,dy=p.y-c.y;if(dx*dx+dy*dy>30||c.alt>hPix(p.x,p.y)+9)continue;
     p.down=1;p.vx=c.vx*.8+dx*6;p.vy=c.vy*.8+dy*6;p.ang=Math.atan2(p.vy,p.vx);c.vx*=.9;c.vy*=.9;if(c===me)beep(520,.04,.03);puff(p.x,p.y,hPix(p.x,p.y)+4,'#ffffff',3,30,25,1);break}}}
 function twist(dt){for(const b of T.obs){if(b.k!=='twister')continue;
-    for(const c of ALL){const dx=c.x-b.x,dy=c.y-b.y,d=Math.hypot(dx,dy);if(d>34||d<.5||c.alt>hPix(b.x,b.y)+24)continue;const f=1-d/34;c.vx+=(-dy/d*430+dx/d*90)*f*dt;c.vy+=(dx/d*430+dy/d*90)*f*dt;c.vx*=1-.9*f*dt;c.vy*=1-.9*f*dt;c.a+=4.5*f*dt;if(c===me&&Math.random()<.12)beep(80+Math.random()*60,.06,.03)}
+    for(const c of ALL){const dx=c.x-b.x,dy=c.y-b.y,d=Math.hypot(dx,dy);if(d>34||d<.5||c.alt>hPix(b.x,b.y)+24)continue;const f=1-d/34;if(d<9&&!c.air&&(c.twT||0)<clock){c.twT=clock+1.6;c.air=true;c.va=88;c.alt+=.5;if(c===me)beep(150,.3,.05)}c.vx+=(-dy/d*430+dx/d*90)*f*dt;c.vy+=(dx/d*430+dy/d*90)*f*dt;c.vx*=1-.9*f*dt;c.vy*=1-.9*f*dt;c.a+=4.5*f*dt;if(c===me&&Math.random()<.12)beep(80+Math.random()*60,.06,.03)}
     if(T.snowD&&(st==='race'||st==='done'))sandDrop(b.x,b.y,dt);
     if(Math.abs(b.x-cam.x-VW/2)<VW&&Math.abs(b.y-cam.y-VH/2)<VH)for(let k=0;k<9&&PT.length<260;k++){const a=Math.random()*6.283,r=2+Math.random()*(4+Math.random()*10),al=hPix(b.x,b.y)+Math.random()*24;
       PT.push({x:b.x+Math.cos(a)*r,y:b.y+Math.sin(a)*r*.6,alt:al,vx:-Math.sin(a)*60,vy:Math.cos(a)*36,va:30+Math.random()*30,l:.3+Math.random()*.3,col:Math.random()<.45?0xff2a5a8a:Math.random()<.5?0xffd8f0ff:0xff4a7ab0,gr:.05})}}
@@ -1337,11 +1367,12 @@ const img=g.createImageData(VW,VH),FB=new Uint32Array(img.data.buffer),ZB=new In
 const fi=c=>((Math.round(c.a/(2*Math.PI/NF))%NF)+NF)%NF;
 function render(cx,cy,cs){
   for(let r=0;r<VH;r++){const o=(cy+r)*IW+cx;FB.set(WI.subarray(o,o+VW),r*VW);ZB.set(WD.subarray(o,o+VW),r*VW)}
+  if(T.dunes)drawDunes(cx,cy);
   for(const c of cs){const k=fi(c),M=c.sm[k],MD=c.sdp[k],hg=carH(c),ox=Math.round(c.x)-cx-10+1,oy=Math.round(c.y-hg)+OY-cy-10+1,cy0=Math.round(c.y);
     for(let j=0;j<FW;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){if(!M[j*FW+i])continue;const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;if(ZB[p]<=cy0+MD[j*FW+i]+1)FB[p]=mul(FB[p],.55)}}}
   for(const q of PT){const sx=Math.round(q.x)-cx,sy=Math.round(q.y-q.alt)+OY-cy,s=q.l>.35?2:1,col=q.col;
     for(let j=0;j<s;j++)for(let i=0;i<s;i++){const x=sx+i,y=sy+j;if(x<0||y<0||x>=VW||y>=VH)continue;const p=y*VW+x;if(ZB[p]<=q.y+1)FB[p]=col}}
-  for(const b of T.obs)if(b.x>-500)(b.k==='rock'?drawRock:drawBox)(b,cx,cy);
+  for(const b of T.obs)if(b.x>-500)(b.k==='rock'?drawRock:b.k==='camel'?drawCamel:drawBox)(b,cx,cy);
   const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   const db=T.dbr;if(db&&db.x1>cx-4&&db.x0<cx+VW+4){const tn=Math.tan(db.th),proj=db.L*Math.cos(db.th),span=Math.max(1,Math.ceil(tn)),R=T.P.road;
     for(let gx=db.x0;gx<db.x1;gx++){const sL=gx-db.x0+.5,sd=sL<db.L?sL:db.x1-gx-.5;if(sd>proj)continue;const hh=Math.round(sd*tn),tip=sd>proj-2.5;
@@ -1369,6 +1400,7 @@ function render(cx,cy,cs){
     const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
     if(!p.down)for(let k=0;k<9;k++)put(px-cx,py-hg-k+OY-cy,(k>>1)%2?0xff1a7aff:0xfff4f4f4,py);
     else for(let k=0;k<7;k++){const gx=Math.round(p.x+Math.cos(p.ang)*k),gy=Math.round(p.y+Math.sin(p.ang)*k);put(gx-cx,gy-hg+OY-cy,(k>>1)%2?0xff1a7aff:0xfff4f4f4,gy)}}
+  if(T.theme==='sand')drawHeat(cx,cy);
   /* cars; pixels hidden behind scenery show as a dark silhouette so you never lose your car */
   for(const c of cs){const k=fi(c),F=c.fr[k],D=c.fd[k],ox=Math.round(c.x)-cx-10,oy=Math.round(c.y-c.alt)+OY-cy-15,cy0=Math.round(c.y);
     for(let j=0;j<FH;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){const col=F[j*FW+i];if(!col)continue;const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;FB[p]=ZB[p]<=cy0+D[j*FW+i]+1?col:mul(FB[p],.62)}}}
@@ -1387,6 +1419,33 @@ function drawRock(b,cx,cy){const R=6,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW
     const hsh=hash(dx*7+fr*(heat>.5?1:0),dy*13+b.cyc),crack=hsh%5===0||(dx+dy+((fr>>1)&3))%6===0,lit=dx+dy<-3;
     let col=crack?(heat>.66?(hsh&1?0xff40e0ff:0xff1a8aff):heat>.33?0xff1a50d8:0xff201a3a):lit?0xff6a5e66:0xff241c1a;if(!crack&&heat>.5&&hsh%7===0)col=0xff1a5ac8;
     put(sx,gy-top+OY-cy,col,dep);for(let k=1;k<=Math.min(Math.round(dome),6);k++)put(sx,gy-top+k+OY-cy,crack&&heat>.5?0xff1050b0:mul(0xff241c1a,1-.06*k),dep)}}
+function drawDunes(cx,cy){const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
+  for(const o of T.dunes){if(o.x1<cx-2||o.x0>cx+VW+2||o.y1<cy-OY-20||o.y0>cy+VH+20)continue;
+    for(let gy=Math.max(o.y0,cy-OY-20);gy<=Math.min(o.y1,cy+VH+20);gy++)for(let gx=Math.max(o.x0,cx-1);gx<=Math.min(o.x1,cx+VW);gx++){const x=gx+.5,y=gy+.5,h=duneH(o,x,y);if(h<.12)continue;
+      const b0=HF[gy*GW+gx],tp=Math.round(b0+h),sx=gx-cx,sy=gy-tp+OY-cy;if(sx<0||sx>=VW||sy>=VH)continue;
+      const sl=(duneH(o,x+1,y)-duneH(o,x-1,y)+duneH(o,x,y+1)-duneH(o,x,y-1))*.5,pk=dnPk(x,y),rip=Math.sin((x*o.tx+y*o.ty)*1.7+(x*o.nx+y*o.ny)*.2)>.82;
+      let col=mul(rgb(234,198,140),clamp(1+.2*sl,.62,1.28)*(rip?.95:1)*(1-.12*pk));
+      if(h<1.1&&sy>=0){const p=sy*VW+sx,a=h/1.1,c0=FB[p];col=rgb((c0&255)+((col&255)-(c0&255))*a|0,((c0>>8)&255)+(((col>>8)&255)-((c0>>8)&255))*a|0,((c0>>16)&255)+(((col>>16)&255)-((c0>>16)&255))*a|0)}
+      put(sx,sy,col,gy);const hn=duneH(o,x,y+1),gap=(gy+1-Math.round(HF[Math.min(GH-1,gy+1)*GW+gx]+hn))-(gy-tp)-1;for(let k=1;k<=gap;k++)put(sx,sy+k,mul(col,.8-.03*k),gy)}}}
+/* camels: a top view with a hump and a red saddle cloth, legs showing under the body */
+const camTop=(lx,ly)=>{const al=Math.abs(ly);if(lx>5&&lx<=7.2&&al<1.4)return lx>6.6?0xff203a5a:0xff528ac0;if(lx>3.2&&lx<=5&&al<1)return 0xff4a7eb0;
+  if(lx>=-5.5&&lx<=3.2&&al<=2.6-(lx<-4.4?(-4.4-lx)*1.3:0)){if((lx+1)**2/5+ly*ly/2.2<1)return 0xff6aa6d6;if(Math.abs(lx+1)<2.7&&al<2.5)return Math.abs(lx+1)>2.1?0xff40c0e8:0xff2a28a8;return al>2?0xff4274a8:0xff528ac0}
+  if(lx<-5.5&&lx>=-7&&al<.6)return 0xff2a4a6a;return 0};
+const camH=(lx,ly)=>lx>5?11:lx>3.2?10:lx<-5.5?7:(lx+1)**2/5+ly*ly/2.2<1?12.5:Math.abs(lx+1)<2.7?10.5:9;
+function drawCamel(b,cx,cy){const ca=Math.cos(b.a),sa=Math.sin(b.a),hg=Math.round(hPix(b.x,b.y));if(b.x+9<cx||b.x-9>cx+VW||b.y+9<cy-OY||b.y-24>cy+VH)return;
+  const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
+  const loc=(gx,gy)=>{const dx=gx+.5-b.x,dy=gy+.5-b.y;return[dx*ca+dy*sa,-dx*sa+dy*ca]},x0=Math.floor(b.x-8),x1=Math.ceil(b.x+8),y0=Math.floor(b.y-8),y1=Math.ceil(b.y+8);
+  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){const[lx,ly]=loc(gx-3,gy-2);if(!camTop(lx,ly))continue;const sx=gx-cx,sy=gy-hg+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;if(ZB[p]<=gy+2)FB[p]=mul(FB[p],.62)}
+  const leg=(lx,ly)=>{const al=Math.abs(ly);return(al>1.2&&((lx>-4.6&&lx<-3.2)||(lx>1.6&&lx<3)))||((lx<-3.3||lx>1.5)&&lx<3.3&&al>.7&&al<2.2)};
+  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){const[lx,ly]=loc(gx,gy),col=camTop(lx,ly);if(!col)continue;const hh=camH(lx,ly),sx=gx-cx,top=gy-hg-Math.round(hh)+OY-cy;put(sx,top,col,gy);
+    const[nx,ny]=loc(gx,gy+1),cn=camTop(nx,ny);if(cn){const gap=Math.round(hh)-Math.round(camH(nx,ny));for(let k=1;k<=gap;k++)put(sx,top+k,mul(col,.72),gy)}
+    else{const lg=leg(lx,ly);for(let k=1;k<=Math.round(hh);k++){const low=k>Math.round(hh)-5;if(low&&!lg)continue;put(sx,top+k,low?0xff3a6290:mul(col,.66),gy)}}}}
+/* heat: the road shimmers far ahead, and a lake shows up on the road that is gone when you get there */
+function drawHeat(cx,cy){const n=(VH*.42)|0,row=new Uint32Array(VW);for(let r=0;r<n;r++){const off=Math.round(Math.sin((r+cy)*.55+clock*5)*1.2*(1-r/n));if(!off)continue;row.set(FB.subarray(r*VW,r*VW+VW));
+    for(let x=2;x<VW-2;x++){const p=r*VW+x,gy=ZB[p],s0=gy>=0&&gy<GH?S[gy*GW+x+cx]:0;if(s0===1||s0===2)FB[p]=row[x+off]}}
+  for(const m of T.def.mirage||[]){const d=Math.hypot(m.x-me.x,m.y-me.y),a=clamp((d-45)/35,0,1)*clamp((150-d)/30,0,1);if(a<=0)continue;const hg=Math.round(HF[m.y*GW+m.x]);
+    for(let dy=-8;dy<=8;dy++)for(let dx=-26;dx<=26;dx++){const q=(dx/26)**2+(dy/8)**2;if(q>1)continue;const gx=m.x+dx,gy=m.y+dy,sx=gx-cx,sy=gy-hg+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;if(ZB[p]>gy+1)continue;
+      const w=Math.sin(gy*1.3+clock*6+Math.sin(gx*.3+clock*2))>.3,f=a*(1-q*q)*.8,tc=w?0xffffe8c8:0xfff0c88c,c0=FB[p];FB[p]=rgb((c0&255)+((tc&255)-(c0&255))*f|0,((c0>>8)&255)+(((tc>>8)&255)-((c0>>8)&255))*f|0,((c0>>16)&255)+(((tc>>16)&255)-((c0>>16)&255))*f|0)}}}
 function drawBox(b,cx,cy){if(b.nobox)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),R=Math.ceil(Math.hypot(b.hx,b.hy))+1,hg=Math.round(hPix(b.x,b.y)),z=Math.round(b.z||0);
   if(b.x+R<cx||b.x-R>cx+VW||b.y+R<cy-OY||b.y-R-b.h>cy+VH)return;
   const ins=(gx,gy)=>{const dx=gx+.5-b.x,dy=gy+.5-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;return Math.abs(lx)<=b.hx&&Math.abs(ly)<=b.hy?[lx,ly]:null};
@@ -1459,7 +1518,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 
 /* Updates: an installed app is often only resumed, never reloaded. So look for a new version every
    time the player moves between menu screens (at most every 5 s) and every 30 s while they stay there, when the app comes
