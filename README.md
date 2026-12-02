@@ -42,7 +42,7 @@ Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätn
 
 ## Kontroller
 
-På skärmen: vänster och höger på styrkorset styr (hela vänstra delen av konsolen är träffyta under lopp), A gasar och B bromsar eller backar (upp och ned på styrkorset gör samma sak med tangentbord och handkontroll). START pausar, LJUD slår av och på ljudet.
+På skärmen: vänster och höger på styrkorset styr (hela vänstra delen av konsolen är träffyta under lopp), A gasar och B bromsar eller backar (upp och ned på styrkorset gör samma sak med tangentbord och handkontroll). START pausar, MUSIK slår av och på musiken (effekter och motorljud styrs med volymerna under INSTÄLLNINGAR).
 
 Tangentbord: piltangenterna styr, X eller mellanslag gasar, Z bromsar, R sätter tillbaka bilen på banan, Enter pausar, Esc backar i menyerna.
 
@@ -59,7 +59,7 @@ Bluetooth- eller USB-handkontroller fungerar via webbläsarens Gamepad-stöd (st
 | Höger avtryckare (R2), styrkors upp | Gas | |
 | Vänster avtryckare (L2), styrkors ned | Broms och back | |
 | Start | Paus | Huvudknappen |
-| Select / Back | Ljud på/av | Ljud på/av |
+| Select / Back | Musik på/av | Musik på/av |
 
 Vissa kontroller rapporterar A och B efter etikett i stället för plats. Välj då KNAPPAR: OMVÄNDA A/B under INSTÄLLNINGAR. I menyerna flyttar upp och ned mellan raderna (runt från sista till första) och behåller kolumnen; vänster och höger flyttar inom en rad. Vyn HANDKONTROLL är gjord för kontroller som täcker telefonens nedre halva: skärmen ligger i övre halvan och inga knappar ritas.
 
