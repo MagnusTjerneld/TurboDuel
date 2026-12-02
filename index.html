@@ -203,6 +203,7 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
 .board li span:last-child{text-align:right}
 .board li i{width:1em;height:1em;border:2px solid var(--l3);box-sizing:border-box}
 .board li.me{background:var(--l1)}
+.board .out{color:#ff5a4a}.board li.gone{opacity:.6}
 :root[data-look=color] .board li.me{background:#f8c820;color:#1c2244}
 .ov button:disabled{opacity:.55;cursor:default}
 #s-menu .mpanel .cyc{font-size:max(3.1cqw,11px)}
@@ -1013,11 +1014,11 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.37';
+const VER='0.38';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
-const DIFF=[{pow:.94,brk:-6},{pow:1,brk:0},{pow:1.04,brk:5},{pow:1.08,brk:9}];let diff=[0,1,2,3].includes(store.get('diff',1))?store.get('diff',1):1;const CUPS=[0,3,6];let cupN=CUPS.includes(store.get('cupN',null))?store.get('cupN'):store.get('cupMode',false)===true?3:0;
+const DIFF=[{pow:.94,brk:-6},{pow:1,brk:0},{pow:1.04,brk:5},{pow:1.08,brk:9}];let diff=[0,1,2,3].includes(store.get('diff',1))?store.get('diff',1):1;const CUPS=[0,3,'wc','el'];let cupN=store.get('cupN',null)===6?'wc':CUPS.includes(store.get('cupN',null))?store.get('cupN'):store.get('cupMode',false)===true?3:0;
 const TX={
 sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄLLNINGAR',music:'MUSIK',engine:'MOTOR',sound:'LJUD',soundBtn:'MUSIK-knappen: musik på/av',done:'KLAR',
   pause:'PAUS',cont:'FORTSÄTT',restart:'OMSTART',menu:'MENY',again:'IGEN',back:'TILLBAKA',
@@ -1029,7 +1030,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
   single:'ENKELT LOPP',cupMode:n=>'CUP '+n+' BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: SLUMPAS',nextT:n=>'NÄSTA: '+n,you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',lapTag:n=>'V'+n,
-  standings:'STÄLLNING',nextTrack:'NÄSTA BANA',newCup:'NY CUP',cupAfter:(n,m)=>'EFTER LOPP '+n+' AV '+m,cupWin:'CUPVINNARE!',cupPlace:n=>n+(n<3?':A':':E')+' I CUPEN',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUPRESULTAT',podWin:'GRATTIS, DU VANN CUPEN!',podTop:n=>'DU KOM '+n+':A I CUPEN!',podYou:(n,p)=>'DIN PLATS: '+n+(n<3?':A':':E')+'  ('+p+' P)',
+  standings:'STÄLLNING',nextTrack:'NÄSTA BANA',newCup:'NY CUP',cupAfter:(n,m)=>'EFTER LOPP '+n+' AV '+m,cupWin:'CUPVINNARE!',cupPlace:n=>n+(n<3?':A':':E')+' I CUPEN',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUPRESULTAT',worldCup:'WORLD CUP',wcRace:(n,m)=>'WORLD CUP '+n+'/'+m,wcWin:'VÄRLDSMÄSTARE!',wcPlace:n=>n+(n<3?':A':':E')+' I WORLD CUP',wcPodWin:'GRATTIS, DU ÄR VÄRLDSMÄSTARE!',wcPodTop:n=>'DU KOM '+n+':A I WORLD CUP!',newWc:'NY WORLD CUP',elim:'UTSLAGNING',elRace:(n,m)=>n===m?'FINAL':'UTSLAGNING '+n+'/'+m,elThru:'VIDARE',elOut:'UT',elElim:'SISTA BILEN ÅKER UT',elFinalRace:'FINALEN AVGÖR',elAfter:(n,m,k)=>'EFTER LOPP '+n+' AV '+m+': '+k+' KVAR',elOutN:n=>'UTSLAGEN, '+n+(n<3?':A':':E')+' PLATS',elBye:'DIN UTSLAGNING ÄR SLUT',nextFinal:'TILL FINALEN',newEl:'NY UTSLAGNING',elWin:'SEGRARE!',elPodWin:'GRATTIS, DU VANN FINALEN!',elPodTop:'DU KOM TVÅA I FINALEN!',elPodYou:n=>'DIN PLATS: '+n+(n<3?':A':':E'),podWin:'GRATTIS, DU VANN CUPEN!',podTop:n=>'DU KOM '+n+':A I CUPEN!',podYou:(n,p)=>'DIN PLATS: '+n+(n<3?':A':':E')+'  ('+p+' P)',
   raceFor:n=>'LOPPTID AVSER '+n+' VARV',time2:'TID '},
 en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',music:'MUSIC',engine:'ENGINE',sound:'SOUND',soundBtn:'MUSIC button: music on/off',done:'DONE',
   pause:'PAUSE',cont:'CONTINUE',restart:'RESTART',menu:'MENU',again:'AGAIN',back:'BACK',
@@ -1041,7 +1042,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
   single:'SINGLE RACE',cupMode:n=>n+'-TRACK CUP',cup:'CUP',diffs:['EASY CPUS','NORMAL CPUS','HARD CPUS','PRO CPUS'],allTracks:'TRACKS: RANDOM',nextT:n=>'NEXT: '+n,you:'YOU',leader:n=>'LEADER '+n,leading:'LEADING',lead:n=>'LEAD '+n,lappedN:n=>'+'+n+(n===1?' LAP':' LAPS'),lapShort:n=>'LAP '+n+'  ',lapTag:n=>'L'+n,
-  standings:'STANDINGS',nextTrack:'NEXT TRACK',newCup:'NEW CUP',cupAfter:(n,m)=>'AFTER RACE '+n+' OF '+m,cupWin:'CUP WINNER!',cupPlace:n=>tr('ord',n)+' IN THE CUP',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUP RESULT',podWin:'YOU WON THE CUP!',podTop:n=>'YOU FINISHED '+tr('ord',n)+'!',podYou:(n,p)=>'YOUR PLACE: '+tr('ord',n)+'  ('+p+' PTS)',
+  standings:'STANDINGS',nextTrack:'NEXT TRACK',newCup:'NEW CUP',cupAfter:(n,m)=>'AFTER RACE '+n+' OF '+m,cupWin:'CUP WINNER!',cupPlace:n=>tr('ord',n)+' IN THE CUP',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUP RESULT',worldCup:'WORLD CUP',wcRace:(n,m)=>'WORLD CUP '+n+'/'+m,wcWin:'WORLD CHAMPION!',wcPlace:n=>tr('ord',n)+' IN THE WORLD CUP',wcPodWin:'YOU ARE WORLD CHAMPION!',wcPodTop:n=>'YOU FINISHED '+tr('ord',n)+' IN THE WORLD CUP!',newWc:'NEW WORLD CUP',elim:'ELIMINATION',elRace:(n,m)=>n===m?'FINAL':'ELIMINATION '+n+'/'+m,elThru:'THROUGH',elOut:'OUT',elElim:'LAST CAR GOES OUT',elFinalRace:'THE FINAL DECIDES',elAfter:(n,m,k)=>'AFTER RACE '+n+' OF '+m+': '+k+' LEFT',elOutN:n=>'KNOCKED OUT, '+tr('ord',n),elBye:'YOUR ELIMINATION IS OVER',nextFinal:'TO THE FINAL',newEl:'NEW ELIMINATION',elWin:'WINNER!',elPodWin:'YOU WON THE FINAL!',elPodTop:'YOU CAME SECOND IN THE FINAL!',elPodYou:n=>'YOUR PLACE: '+tr('ord',n),podWin:'YOU WON THE CUP!',podTop:n=>'YOU FINISHED '+tr('ord',n)+'!',podYou:(n,p)=>'YOUR PLACE: '+tr('ord',n)+'  ('+p+' PTS)',
   raceFor:n=>'RACE TIME FOR '+n+(n===1?' LAP':' LAPS'),time2:'TIME '}};
 let lang=store.get('lang',null);if(lang!=='sv'&&lang!=='en')lang=/^sv\b/i.test(navigator.language||'')?'sv':'en';
 const tr=(k,...a)=>{const v=TX[lang][k]??TX.sv[k];return typeof v==='function'?v(...a):v};
@@ -1179,7 +1180,7 @@ function applyLang(){document.documentElement.lang=lang;
   for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',tr(e.dataset.ia));
   for(const e of document.querySelectorAll('[data-il]'))e.dataset.l=tr(e.dataset.il);
   GC.clear();renderMenu();renderSet()}
-function renderMenu(){setText('cMode',cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',nOpp));setText('cLaps',tr('lapsL',LAPS))}
+function renderMenu(){setText('cMode',cupN==='wc'?tr('worldCup'):cupN==='el'?tr('elim'):cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;$('cCpu').disabled=cupN==='el';setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',cupN==='el'?6:nOpp));setText('cLaps',tr('lapsL',LAPS))}
 function renderSet(){setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
@@ -1195,7 +1196,7 @@ $('cCpu').onclick=()=>{nOpp=[0,1,3,9][([0,1,3,9].indexOf(nOpp)+1)%4];store.set('
 $('cLaps').onclick=()=>{LAPS=LAPSET[(LAPSET.indexOf(LAPS)+1)%LAPSET.length];store.set('laps',LAPS);renderMenu()};
 $('cDiff').onclick=()=>{diff=(diff+1)%DIFF.length;store.set('diff',diff);setOpp();renderMenu()};
 $('cMode').onclick=()=>{cupN=CUPS[(CUPS.indexOf(cupN)+1)%CUPS.length];store.set('cupN',cupN);renderMenu()};
-$('bRace').onclick=()=>{if(st==='loading')return;if(cupN){startCup();return}cup={on:false};raceOn(pick)};
+$('bRace').onclick=()=>{if(st==='loading')return;if(cupN){startCup();return}cup={on:false};setOpp();raceOn(pick)};
 $('bTop').onclick=()=>{topBack='s-menu';renderTop();show('s-top')};
 $('bTopRes').onclick=()=>{topBack='s-res';renderTop();show('s-top')};
 $('bTopBack').onclick=()=>show(topBack);
@@ -1210,7 +1211,7 @@ $('bCont').onclick=()=>{st='race';show(null)};
 $('bRestart').onclick=()=>{show(null);startRace()};
 $('bQuit').onclick=toMenu;
 $('bAgain').onclick=()=>{if(cup.on){showCup();return}show(null);startRace()};
-$('bNext').onclick=()=>{if(cup.race+1>=cup.list.length){startCup();return}cup.race++;cup.scored=false;raceOn(cup.list[cup.race])};
+$('bNext').onclick=()=>{if(cup.race+1>=cup.list.length||(cup.el&&cup.out.has(me))){startCup();return}cup.race++;cup.scored=false;if(cup.el)elField();raceOn(cup.list[cup.race])};
 $('bCupQuit').onclick=toMenu;
 $('bReset').onclick=()=>{show(null);st='race';resetCar()};
 $('bPodNew').onclick=()=>startCup();$('bPodMenu').onclick=toMenu;$('bPodTab').onclick=()=>show('s-cup');
@@ -1252,7 +1253,7 @@ function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
   if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);snowSetup();for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
-function toMenu(){cup={on:false};grid();st='menu';show('s-menu')}
+function toMenu(){cup={on:false};setOpp();grid();st='menu';show('s-menu')}
 function laps(c){const d=Math.floor(c.total/T.N);if(d<=c.laps)return;
   if(d>=1&&!c.fin){const lt=t-c.lapStart;c.lapT.push(lt);c.lapStart=t;
     c.cross[d]=t;
@@ -1290,25 +1291,37 @@ const cname=c=>c.isMe?tr('you'):c.name;
 const sw=c=>`<i style="background:${c.dot}"></i>`;
 function renderBoard(){const ro=raceOrder(),w=order[0];
   $('board').innerHTML=ro.map((c,i)=>{const tm=!c.fin?'...':c===w?fmt(c.finT):'+'+fmtG(c.finT-w.finT);
-    return `<li${c.isMe?' class="me"':''}><span>${i+1}</span>${sw(c)}<span>${cname(c)}</span><span>${tm}</span>${cup.on?`<span>+${PTS[i]||0}</span>`:''}</li>`}).join('')}
+    return `<li${c.isMe?' class="me"':''}><span>${i+1}</span>${sw(c)}<span>${cname(c)}</span><span>${tm}</span>${cup.on?`<span${cup.el&&i>=ro.length-cup.elimNow?' class="out"':''}>${cup.el?(i>=ro.length-cup.elimNow?tr('elOut'):''):'+'+(PTS[i]||0)}</span>`:''}</li>`}).join('')}
 function showResults(){const lines=[];
   lines.push(tr('time')+fmt(me.finT));
   if(newRace)lines.push(tr('newRace'));else if(newRec)lines.push(tr('newRec'));
+  if(cup.on&&cup.el)lines.push(cup.elimNow?tr('elElim'):tr('elFinalRace'));
   $('resT').textContent=OPP.length?tr('placeN',rank(),ALL.length):tr('finish');$('resS').textContent=lines.join('\n');
   $('resL').textContent=me.lapT.map((v,i)=>tr('lapN',i+1)+fmt(v)).concat(tr('bestLap')+fmt(best)).join('\n');
   $('board').style.display=OPP.length?'':'none';$('board').classList.toggle('pts',cup.on);renderBoard();
   $('bAgain').textContent=tr(cup.on?'standings':'again');$('bTopRes').style.display=cup.on?'none':'';show('s-res')}
-function cupScore(){if(cup.scored)return;cup.scored=true;raceOrder().forEach((c,i)=>{const p=PTS[i]||0;cup.last.set(c,p);cup.pts.set(c,(cup.pts.get(c)||0)+p);cup.place.set(c,i)})}
-function showCup(){cupScore();const n=cup.race+1,m=cup.list.length,fin=n>=m;
+function cupScore(){if(cup.scored)return;cup.scored=true;const ro=raceOrder();ro.forEach((c,i)=>{const p=PTS[i]||0;cup.last.set(c,p);cup.pts.set(c,(cup.pts.get(c)||0)+p);cup.place.set(c,i)});
+  if(cup.el){cup.lastOrder=ro;ro.slice(ro.length-cup.elimNow).forEach((c,k)=>{cup.alive.delete(c);cup.out.set(c,{r:cup.race,p:k})})}}
+/* Elimination: seven cars, every track once in a random order, the last car of each race knocked out,
+   so that two are left for the last track: the final, a duel */
+function elField(){OPP=CPUS.slice(0,6).filter(c=>cup.alive.has(c));for(const c of OPP)c.pow=c.pow0*DIFF[diff].pow;ALL=[me,...OPP];const m=cup.list.length,left=m-1-cup.race;cup.elimNow=left<=0?0:Math.ceil(Math.max(0,cup.alive.size-2)/left)}
+const elRank=()=>(cup.lastOrder||ALL).filter(c=>cup.alive.has(c)).concat([...cup.out.entries()].sort((a,b)=>b[1].r-a[1].r||a[1].p-b[1].p).map(e=>e[0]));
+function showCup(){if(OPP.some(c=>!c.fin))forceFin();cupScore();const n=cup.race+1,m=cup.list.length,fin=n>=m;
+  if(cup.el){const ro=elRank(),r=ro.indexOf(me)+1,out=cup.out.has(me);
+    $('cupB').innerHTML=ro.map((c,i)=>{const o=cup.out.get(c);return `<li class="${c.isMe?'me':''}${o?' gone':''}"><span>${i+1}</span>${sw(c)}<span>${cname(c)}</span><span${o?' class="out"':''}>${o?tr('elOut'):fin?'':tr('elThru')}</span><span>${o?o.r+1:''}</span></li>`}).join('');
+    $('cupT').textContent=out?tr('elOutN',r):tr('elim');
+    $('cupS').textContent=out?tr('elBye'):tr('elAfter',n,m,cup.alive.size)+(fin?'':'\n'+tr('nextT',DEFS[cup.list[n]].name));
+    $('bNext').textContent=tr(out||fin?'newEl':n===m-1?'nextFinal':'nextTrack');
+    if(fin&&!cup.podShown){cup.podShown=true;showPodium(ro,r);return}show('s-cup');return}
   const ro=ALL.slice().sort((a,b)=>cup.pts.get(b)-cup.pts.get(a)||cup.place.get(a)-cup.place.get(b)),r=ro.indexOf(me)+1;
   $('cupB').innerHTML=ro.map((c,i)=>`<li${c.isMe?' class="me"':''}><span>${i+1}</span>${sw(c)}<span>${cname(c)}</span><span>+${cup.last.get(c)}</span><span>${cup.pts.get(c)}</span></li>`).join('');
-  $('cupT').textContent=fin?(r===1&&ALL.length>1?tr('cupWin'):ALL.length>1?tr('cupPlace',r):tr('cup')):tr('standings');
-  $('cupS').textContent=tr('cupAfter',n,m)+(fin?'':'\n'+tr('nextT',DEFS[cup.list[n]].name));$('bNext').textContent=tr(fin?'newCup':'nextTrack');
+  const wc=cup.wc;$('cupT').textContent=fin?(r===1&&ALL.length>1?tr(wc?'wcWin':'cupWin'):ALL.length>1?tr(wc?'wcPlace':'cupPlace',r):tr(wc?'worldCup':'cup')):tr('standings');
+  $('cupS').textContent=tr('cupAfter',n,m)+(fin?'':'\n'+tr('nextT',DEFS[cup.list[n]].name));$('bNext').textContent=tr(fin?(wc?'newWc':'newCup'):'nextTrack');
   if(fin&&!cup.podShown){cup.podShown=true;showPodium(ro,r);return}show('s-cup')}
 /* the cup's prize-giving: the top three on the podium, and the player's own place below if not among them */
 let POD=null;
-function showPodium(ro,r){POD={ro:ro.slice(0,3),t0:clock,spr:new Map()};
-  const p=cup.pts.get(me);setText('podMe',ALL.length<2?'':r===1?tr('podWin'):r<=3?tr('podTop',r):tr('podYou',r,p));show('s-pod');
+function showPodium(ro,r){POD={ro:ro.slice(0,3),t0:clock,spr:new Map()};$('bPodNew').dataset.i=cup.el?'newEl':cup.wc?'newWc':'newCup';$('bPodNew').textContent=tr($('bPodNew').dataset.i);
+  const p=cup.pts.get(me);setText('podMe',ro.length<2?'':cup.el?(r===1?tr('elPodWin'):r===2&&!cup.out.has(me)?tr('elPodTop'):tr('elPodYou',r)):r===1?tr(cup.wc?'wcPodWin':'podWin'):r<=3?tr(cup.wc?'wcPodTop':'podTop',r):tr('podYou',r,p));show('s-pod');
   [523,659,784,1047].forEach((f,k)=>beep(f,.14,.06,k*.14));beep(784,.18,.06,.62);beep(1047,.4,.06,.8)}
 const podSpr=(c,k)=>{const key=c.name+':'+k;let cv=POD.spr.get(key);if(cv)return cv;cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const x=cv.getContext('2d'),im=x.createImageData(FW,FH);new Uint32Array(im.data.buffer).set(c.fr[k]);x.putImageData(im,0,0);POD.spr.set(key,cv);return cv};
 function drawPodium(){const tm=clock-POD.t0;g.fillStyle='#14102a';g.fillRect(0,0,VW,VH);
@@ -1316,20 +1329,21 @@ function drawPodium(){const tm=clock-POD.t0;g.fillStyle='#14102a';g.fillRect(0,0
   /* spotlights */
   for(const[sx,w]of[[120,46],[62,34],[178,34]]){g.fillStyle='rgba(255,240,180,.07)';g.beginPath();g.moveTo(sx-6,0);g.lineTo(sx+6,0);g.lineTo(sx+w,146);g.lineTo(sx-w,146);g.fill()}
   g.fillStyle='#2a2440';g.fillRect(0,146,VW,VH-146);g.fillStyle='#3a3258';g.fillRect(0,146,VW,2);
-  const winMe=POD.ro[0]&&POD.ro[0].isMe;ctxt(tr(winMe?'cupWin':'cupResult'),8,'logo',winMe?2:1);
+  const winMe=POD.ro[0]&&POD.ro[0].isMe;ctxt(cup.el?tr(winMe?'elWin':'elim'):cup.wc?tr(winMe?'wcWin':'worldCup'):tr(winMe?'cupWin':'cupResult'),8,'logo',winMe?2:1);
   const GB=146,B=[[92,148,76,'#f0c020','#a07800'],[34,90,94,'#c8d0dc','#7a8496'],[150,206,106,'#d88a48','#8a4a18']];
   POD.ro.forEach((c,i)=>{const[x0,x1,top,col,dk]=B[i],w=x1-x0,mid=(x0+x1)>>1,rise=Math.min(1,tm/(.5+i*.25));if(rise<=0)return;const tp=Math.round(GB-(GB-top)*rise);
     g.fillStyle=dk;g.fillRect(x0,tp,w,GB-tp);g.fillStyle=col;g.fillRect(x0+1,tp+4,w-2,GB-tp-4);g.fillStyle='#ffffff';g.globalAlpha=.55;g.fillRect(x0,tp,w,3);g.globalAlpha=1;g.fillStyle=dk;g.fillRect(x0,tp+3,w,1);
     if(rise<1)return;
-    txt(String(i+1),mid-8,tp+5,'#ffffff',2);const nm=cname(c),pt=cup.pts.get(c)+' P';txt(nm,mid-(tw(nm)>>1),tp+23,c.isMe?'#ffe040':'#ffffff');txt(pt,mid-(tw(pt)>>1),tp+33,'#ffffff');
+    txt(String(i+1),mid-8,tp+5,'#ffffff',2);const nm=cname(c),pt=cup.el?'':cup.pts.get(c)+' P';txt(nm,mid-(tw(nm)>>1),tp+23,c.isMe?'#ffe040':'#ffffff');txt(pt,mid-(tw(pt)>>1),tp+33,'#ffffff');
     /* the car turns slowly on its step, with a shadow under it */
     const k=((32+Math.round(Math.sin(tm*1.4+i)*3+(i===0?tm*12:0)))%NF+NF)%NF;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(mid-14,tp-6,28,6);
     g.imageSmoothingEnabled=false;g.drawImage(podSpr(c,k),mid-FW,tp-2*FH+8,FW*2,FH*2)});
   /* confetti */
   const CF=['#ff5050','#ffd23a','#50d0ff','#80ff80','#ff80e0','#ffffff'];for(let i=0;i<46;i++){const sp=22+(i*13)%30,x=((i*53+Math.sin(tm*1.7+i)*10)%VW+VW)%VW,y=((i*37+tm*sp)%170)-8;g.fillStyle=CF[i%6];g.fillRect(x|0,y|0,(i&1)+1,2-(i&1))}}
 function raceOn(i){if(i===ti&&T){show(null);startRace();return}show(null);pend=i;st='loading';loadReady=false;loadReq=false;afterLoad='race'}
-function startCup(){POD=null;const L=DEFS.map((_,i)=>i);for(let i=L.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[L[i],L[k]]=[L[k],L[i]]}
-  cup={on:true,race:0,list:L.slice(0,cupN),scored:false,pts:new Map(ALL.map(c=>[c,0])),last:new Map(),place:new Map()};raceOn(cup.list[0])}
+function startCup(){POD=null;setOpp();const L=DEFS.map((_,i)=>i);for(let i=L.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[L[i],L[k]]=[L[k],L[i]]}
+  cup={on:true,race:0,list:cupN==='wc'||cupN==='el'?L:L.slice(0,cupN),scored:false,pts:new Map(ALL.map(c=>[c,0])),last:new Map(),place:new Map()};
+  cup.elimNow=0;cup.wc=cupN==='wc';if(cupN==='el'){cup.el=true;OPP=CPUS.slice(0,6);ALL=[me,...OPP];cup.alive=new Set(ALL);cup.out=new Map();cup.pts=new Map(ALL.map(c=>[c,0]));elField()}raceOn(cup.list[0])}
 
 function update(dt){
   poll();musicTick();raceMusicTick();blink+=dt;
@@ -1486,7 +1500,7 @@ function draw(){
   if(st==='title'){logo(60);if((blink%1)<.6){g.fillStyle='rgba(12,10,24,.75)';g.fillRect(52,156,136,18);ctxt(tr('pressStart'),161,'#ffffff')}}
   if((st==='title'||(st==='menu'&&cur==='s-menu'))&&gpUsed&&(!AC||AC.state!=='running')){const m=tr('tapSound'),y=st==='title'?184:42;g.fillStyle='rgba(12,10,24,.8)';g.fillRect((VW-tw(m)-10)>>1,y-3,tw(m)+10,14);ctxt(m,y,'#ffd23a')}
   else if(st==='menu'&&cur==='s-menu')logo(16);
-  else if(st==='count'&&!cur){lights(4-Math.ceil(cd),false);ctxt(T.name,46,'#ffffff');if(cup.on)ctxt(tr('cupRace',cup.race+1,cup.list.length),58,'#ffd23a')}
+  else if(st==='count'&&!cur){lights(4-Math.ceil(cd),false);ctxt(T.name,46,'#ffffff');if(cup.on)ctxt(tr(cup.el?'elRace':cup.wc?'wcRace':'cupRace',cup.race+1,cup.list.length),58,'#ffd23a')}
   else if(st==='race'&&go>0){lights(3,true);ctxt(tr('go'),48,'logo',2)}
   if(split&&split.tm>0&&!cur){const w=Math.max(tw(split.l1),tw(split.l2))+10,x=(VW-w)>>1,h=split.l2?24:14;g.fillStyle='rgba(12,10,24,.72)';g.fillRect(x,16,w,h);ctxt(split.l1,19,split.c1);if(split.l2)ctxt(split.l2,29,split.c2)}
   else if(flash&&!cur)ctxt(flash.s,20,flash.rec?'#ffe040':'#ffffff');
