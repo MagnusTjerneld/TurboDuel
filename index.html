@@ -979,7 +979,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.30';
+const VER='0.31';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1023,10 +1023,14 @@ function beep(f,d=.12,v=.06,at=0){if(!AC||mute||!sfxVol)return;v*=sfxVol/7;try{c
    once a race is over), and fades out when a race starts. Fetched as the page opens, decoded once
    the first tap has started the audio. The LJUD button mutes it with everything else. */
 const MUS_URL='music/menu.mp3';let mRaw=null,mBuf=null,mSrc=null,mGain=null,mDec=false;
-try{fetch(MUS_URL).then(r=>r.ok?r.arrayBuffer():null).then(a=>{mRaw=a},()=>{})}catch(e){}
+/* decode as soon as the file is here, before the first tap: an offline context needs no tap, and the
+   decoded buffer plays in the real one later, so the music starts the moment the player touches the screen */
+function musDecode(){if(mBuf||mDec||!mRaw)return;mDec=true;try{const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ctx=AC||(OC?new OC(2,44100,44100):null);if(!ctx){mDec=false;return}
+  const done=b=>{mBuf=b},fail=()=>{mDec=false},pr=ctx.decodeAudioData(mRaw.slice(0),done,fail);if(pr&&pr.catch)pr.catch(fail)}catch(e){mDec=false}}
+try{fetch(MUS_URL).then(r=>r.ok?r.arrayBuffer():null).then(a=>{mRaw=a;musDecode()},()=>{})}catch(e){}
 const musGain=()=>.05*musVol;
 function musicTick(){
-  if(AC&&mRaw&&!mBuf&&!mDec){mDec=true;AC.decodeAudioData(mRaw.slice(0),b=>{mBuf=b},()=>{})}
+  if(AC&&mRaw&&!mBuf&&!mDec)musDecode();
   const want=!!(AC&&mBuf&&!mute&&musVol&&AC.state==='running'&&!document.hidden&&(st==='title'||st==='menu'||(st==='done'&&cur)));
   if(want===!!mSrc)return;
   if(!want){const s2=mSrc,g2=mGain,t=AC.currentTime;mSrc=mGain=null;try{g2.gain.cancelScheduledValues(t);g2.gain.setValueAtTime(g2.gain.value,t);g2.gain.linearRampToValueAtTime(0,t+.35);s2.stop(t+.4)}catch(e){}return}
