@@ -830,7 +830,7 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
   /* shortcut candidates: the one we are on, or one whose mouth is just ahead */
   let sb=1e9,sk=-1,si=-1;
   for(let q=0;q<T.sc.length;q++){const sc=T.sc[q];let lo,hi;
-    if(c.sc===q){lo=c.sk-14;hi=c.sk+14}else{const rel=((c.idx-sc.jA)%N+N)%N;if(!(rel<=24||rel>=N-12))continue;if(c.lane!==undefined&&c.want!==q)continue;lo=0;hi=24}
+    if(c.sc===q){lo=c.sk-14;hi=c.sk+14}else{const rel=((c.idx-sc.jA)%N+N)%N;if(!(rel<=24||rel>=N-12))continue;if(c.lane!==undefined&&c.want!==q)continue;if(sc.walled&&c.lane===undefined&&best<(HW-4)**2)continue;lo=0;hi=24}
     for(let k=Math.max(0,lo);k<=Math.min(sc.M-1,hi);k++){const d=(sc.SX[k]-c.x)**2+(sc.SY[k]-c.y)**2;if(d<sb){sb=d;sk=k;si=q}}}
   if(si>=0&&sb+9<best){const sc=T.sc[si],mi=Math.round(sc.MI[sk])%N;let dl=mi-c.idx;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;c.total+=dl;c.idx=mi;c.sc=si;c.sk=sk;
     let bd=1e9;for(const k0 of[Math.max(0,sk-1),Math.min(sc.M-2,sk)]){const ax=sc.SX[k0],ay=sc.SY[k0],dx=sc.SX[k0+1]-ax,dy=sc.SY[k0+1]-ay;let u=((c.x-ax)*dx+(c.y-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const qx=ax+dx*u,qy=ay+dy*u,d2=(c.x-qx)**2+(c.y-qy)**2;
@@ -1015,7 +1015,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.39';
+const VER='0.40';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
