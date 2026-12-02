@@ -456,13 +456,17 @@ function drawArch(cx,cy){const A=T.arch;if(!A)return null;const R=A.R,Ri=A.Ri,D=
     for(let r=Ri;r<=R;r+=.5){const e=Math.min(r-Ri,R-r),c=e<1.2?0xff3a3a40:e<3?0xff24242a:0xff18181c;set(P(r*co,r*si,D),nc(c))}}
   return{R,Ri,mid:(R+Ri)/2,P}}
 function drawFireworks(cx,cy,dt){
-  /* the final sprint: the leader's last quarter lap, and a barrage when the race is won */
-  let m=0;for(const c of ALL)m=Math.max(m,c.total||0);const fin=order.length>0,spr=st==='race'&&m>=LAPS*T.LN-T.LN/4;
+  /* the whole last lap: rockets go up ahead of you, fountains spray from the barriers along the final
+     straight, and a barrage when the race is won */
+  let m=0;for(const c of ALL)m=Math.max(m,c.total||0);const fin=order.length>0,spr=st==='race'&&m>=(LAPS-1)*T.LN;
   if(fin&&!fwOn)fwOn=6;if(fwOn>0)fwOn-=dt;
-  if((spr||fwOn>0)&&(fwT-=dt)<=0){fwT=fwOn>0?.25+Math.random()*.25:.55+Math.random()*.6;const z=55+Math.random()*50,gx=cx+20+Math.random()*(VW-40),gy=cy+(18+Math.random()*90)+z-OY,col=[0xff3c3cff,0xff3cff6a,0xffff7a3c,0xff3cdcff,0xffff3cd8,0xffffffff][Math.random()*6|0];
+  if(spr||fwOn>0){if(!T.gerbs){T.gerbs=[];const{N,TX,TY,LN}=T;for(const e of T.par?[0,LN]:[0])for(let k=12;k<=150;k+=12){const j=(e-k+N)%N,a=(j+1)%N,b=(j-1+N)%N,l=Math.hypot(TX[a]-TX[b],TY[a]-TY[b])||1,nx=-(TY[a]-TY[b])/l,ny=(TX[a]-TX[b])/l;for(const sd of[-1,1])T.gerbs.push([TX[j]+nx*sd*(HW+1.5),TY[j]+ny*sd*(HW+1.5)])}}
+    for(const[x,y]of T.gerbs){if(x<cx-10||x>cx+VW+10||y<cy-OY-20||y>cy+VH+60)continue;for(let q=0;q<2;q++)if(FWK.length<1400)FWK.push({x,y,z:1,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*8,vz:55+Math.random()*45,col:Math.random()<.6?0xff60d8ff:0xffffffff,life:.45+Math.random()*.35,g:1})}}
+  if((spr||fwOn>0)&&(fwT-=dt)<=0){fwT=fwOn>0?.22+Math.random()*.2:.4+Math.random()*.45;const z=55+Math.random()*50,fx=Math.sin(me.a),fy=-Math.cos(me.a),d=50+Math.random()*80,lat=(Math.random()-.5)*130,
+      gx=clamp(me.x+fx*d-fy*lat,cx+20,cx+VW-20),gy=clamp(me.y+fy*d+fx*lat,cy+18+z-OY,cy+110+z-OY),col=[0xff3c3cff,0xff3cff6a,0xffff7a3c,0xff3cdcff,0xffff3cd8,0xffffffff][Math.random()*6|0];
     FWK.push({x:gx,y:gy,z:0,vz:z*2.2,top:z,col,rk:1});beep(700+Math.random()*300,.12,.02)}
   for(const f of FWK){if(f.rk){f.z+=f.vz*dt;if(f.z>=f.top){f.rk=0;f.dead=1;f.flash=.12;FWK.push({x:f.x,y:f.y,z:f.z,flash:.14,life:.14,col:f.col,vx:0,vy:0,vz:0});for(let k=0;k<56;k++){const a=Math.random()*6.283,e=Math.random()*1.4-.7,v=40+Math.random()*40;FWK.push({x:f.x,y:f.y,z:f.z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(a)*Math.cos(e)*v*.6,vz:Math.sin(e)*v,col:f.col,life:1+Math.random()*.6})}beep(70,.25,.06);beep(110,.15,.04,.05)}}
-    else{f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=40*dt;f.life-=dt;if(f.life<=0)f.dead=1}}
+    else{f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=(f.g?160:40)*dt;f.life-=dt;if(f.life<=0)f.dead=1}}
   FWK=FWK.filter(f=>!f.dead);
   for(const f of FWK){const sx=Math.round(f.x-cx),sy=Math.round(f.y-f.z+OY-cy);
     if(f.flash){for(let dy=-14;dy<=14;dy++)for(let dx=-14;dx<=14;dx++){const q=dx*dx+dy*dy;if(q>196)continue;const x=sx+dx,y=sy+dy;if(x<0||y<0||x>=VW||y>=VH)continue;const p=y*VW+x,c=FB[p],k=1+.8*(1-q/196);FB[p]=rgb(Math.min(255,(c&255)*k)|0,Math.min(255,((c>>8)&255)*k)|0,Math.min(255,((c>>16)&255)*k)|0)}continue}
@@ -1168,7 +1172,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.59';
+const VER='0.60';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1410,7 +1414,7 @@ async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noS
     db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr,lights:C.lights,flags:C.flags,towers:C.towers,arch:C.arch}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
   if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
-function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}if(T.par){const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
+function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}if(T.par){for(const c of OPP)c.pow=me.pow;const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
   const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);FWK=[];fwOn=0;fwT=0;raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
 function toMenu(){cup={on:false};setOpp();grid();st='menu';show('s-menu')}
