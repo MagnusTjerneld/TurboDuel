@@ -757,7 +757,7 @@ function snowSetup(){T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow'&&T.d
 /* how hard it snows: light at the start, a blizzard by the end of the race */
 const snowRate=()=>{if(!T.snowD)return 0;if(st!=='race'&&st!=='done')return .15;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);return .15+.85*clamp(m/(LAPS*T.N),0,1)};
 function snowTick(dt){const D=T.snowD;if(!D)return;T.snowAcc+=dt;if(T.snowAcc<.1)return;const step=T.snowAcc;T.snowAcc=0;if(st!=='race'&&st!=='done')return;
-  const add=step*.035*snowRate()**1.5,J=T.snowJ,PK=T.snowPk;for(const c of T.snowCells){const v=D[c];if(v>=1.2)continue;const n=v+add*J[c]*(PK[c]?.35:1);D[c]=n;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
+  const add=step*.035*snowRate()**1.5,J=T.snowJ,PK=T.snowPk;for(const c of T.snowCells){const v=D[c];if(v>=1.2)continue;const n=v+add*J[c]*(PK[c]?.67:1);D[c]=n;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 function snowPress(x,y,sp){const D=T.snowD;if(!D||sp<6)return;const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const W=GW>>2;
   for(const c of[(gy>>2)*W+(gx>>2)]){const v=D[c];if(v<=0){T.snowPk[c]=1;continue}const n=Math.max(0,v-.22*Math.min(1,sp/40));D[c]=n;if(n<.15)T.snowPk[c]=1;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 function mark(x,y,f){const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const i=gy*GW+gx;if(S[i]===3)return;const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)return;if((WI[p]&255)>(WI0[p]&255)*.72)WI[p]=mul(WI[p],f)}
@@ -883,6 +883,9 @@ let RESP=[];function respawn(c,sr){RESP.push([c===me?'me':c.name,T.id,c.idx,sr])
   c.idx=j;c.x=TX[j];c.y=TY[j];c.a=Math.atan2(tx,-ty);c.vx=c.vy=0;c.sc=-1;c.want=-1;c.hw=HW;c.d=0;c.sink=0;c.air=false;c.va=0;c.alt=hPix(c.x,c.y);c.wall=T.walled[j];
   if(c===me){flash={s:tr(sr==='reset'?'resetCar':sr===9?'sizzle':'splash'),tm:1.4,rec:false};beep(180,.15,.07);beep(120,.25,.07,.15)}}
 /* Y / R / pause menu: back on the road at the last spot the car was on it, facing the right way */
+function idle(c,dt){if(c.fin||(c===me&&!TD.auto&&!c.gas&&!c.brk)){c.idT=0;c.idX=c.x;c.idY=c.y;return}
+  if(c.idX===undefined||Math.hypot(c.x-c.idX,c.y-c.idY)>8){c.idX=c.x;c.idY=c.y;c.idT=0;return}
+  if((c.idT+=dt)>3){c.idT=0;respawn(c,'idle');c.idX=c.x;c.idY=c.y}}
 let resetT=-9;function resetCar(){if(st!=='race'||me.fin||clock-resetT<1.2)return;resetT=clock;respawn(me,'reset')}
 /* tyre tracks, dust, spray: what the ground looks like it does under the wheels */
 function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)>26||(c.brk&&vf>55),th=T.theme,R=Math.random,j=()=>R()*6-3;
@@ -980,7 +983,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.33';
+const VER='0.34';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1313,7 +1316,7 @@ function update(dt){
   }else if(st==='race'){
     if(E.START||E.ENT||E.ESC){st='pause';show('s-pause');return}
     if(E.SEL)toggleSound();if(E.RST)resetCar();
-    t+=dt;go-=dt;me.assist=!TD.auto;if(TD.auto)ai(me,dt);else ctl(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of ALL)laps(c);
+    t+=dt;go-=dt;me.assist=!TD.auto;if(TD.auto)ai(me,dt);else ctl(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of ALL){laps(c);idle(c,dt)}
     if(me.fin){st='done';doneT=0;boardT=0;const br=+store.get(raceKey(T.id),0);if(!br||me.finT<br){store.set(raceKey(T.id),me.finT);newRace=true}
       beep(523,.1);beep(659,.1,.06,.12);beep(784,.3,.06,.24)}
   }else if(st==='done'){
