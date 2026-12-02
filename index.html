@@ -78,6 +78,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .ov .row{display:flex;gap:3cqw}.ov .row>*{flex:1}
 .ov button,.ov input,.ov select{font:inherit;font-size:max(3.8cqw,12px);min-height:62px;border:3px solid var(--l3);background:var(--l1);color:var(--l3);border-radius:0;padding:0 2cqw;cursor:pointer}
 .ov button.p{background:var(--l3);color:var(--l0)}
+.ov button{white-space:nowrap;overflow:hidden}
 .ov input,.ov select{background:var(--l0);width:100%;appearance:none;-webkit-appearance:none;cursor:text;text-transform:uppercase}
 .ov select{cursor:pointer;text-align:center}
 .ov input.code{font-size:max(8cqw,20px);text-align:center;letter-spacing:.2em}
@@ -375,7 +376,7 @@ const DEFS=[
   fill:{poly:[[150,566],[100,700],[160,830],[330,880],[300,830],[250,740],[200,650]],m:8},
   pools:[{x:566,y:426,rx:84,ry:56,t:9,wob:.22},{x:182,y:722,rx:32,ry:22,t:9},{x:302,y:700,rx:40,ry:26,t:9},{x:700,y:470,rx:60,ry:36,t:9},{x:420,y:300,rx:70,ry:44,t:9}],
   sc:[{pts:[[150,560],[205,650],[255,745],[300,830],[330,880]],hw:10,kind:'rock',ai:.45}],
-  obs:[{k:'rockfall',a:[1130,695],b:[1145,492],n:7},{k:'lavaflow',x:238,y:708,a:2.98,len:110,w:9,per:8,on:3}]}];
+  obs:[{k:'rockfall',a:[1130,695],b:[1145,492],n:7,wide:9},{k:'lavaflow',x:238,y:708,a:2.98,len:110,w:9,per:8,on:3}]}];
 
 const PAL={
  dirt:{road:H(['#b06a2e','#a25f28','#c07a3a','#8a4c1e','#995624']),off:H(['#93602e','#81522a','#a46c36']),wallT:H(['#e02424','#ececf4']),wallF:H(['#9a1616','#a8a8b8']),
@@ -710,7 +711,7 @@ function buildTrack(def,C){
     if(o.k==='plow')t.obs.push({...o,hx:6,hy:9,h:9,a:0,x:o.x,y:o.y0,vx:0,vy:0,dir:1,top:function(lx,ly){const f=ly*this.dir;return f<-7?((((lx+6)>>1)&1)?hx('#ffd23a'):hx('#202024')):f<-2?hx('#2a2a30'):f<-1?hx('#9ad4ff'):Math.abs(lx)>5?hx('#b85a10'):hx('#f08a1a')}});
     if(o.k==='twister'){let L=0;const seg=o.wp.map((p,k)=>{const q=o.wp[(k+1)%o.wp.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);L+=l;return l});t.obs.push({...o,nobox:1,seg,L,x:o.wp[0][0],y:o.wp[0][1],vx:0,vy:0})}
     if(o.k==='shuttle')t.obs.push({...o,a:Math.atan2(o.y1-o.y0,o.x1-o.x0),x:o.x0,y:o.y0,vx:0,vy:0,dir:1,top:function(lx,ly){const f=lx*this.dir;return Math.abs(ly)>4.2?hx('#202024'):f>6?(f>9&&Math.abs(ly)<3?hx('#9ad4ff'):hx('#f0c020')):((lx|0)%3===0?hx('#a82a1e'):hx('#d83a2a'))}});
-    if(o.k==='rockfall'){const ja=near(...o.a),jb=near(...o.b);for(let k=0;k<o.n;k++)t.obs.push({k:'rock',i:k,ja,jb,ph:[0,3.3,6.6,1.65,4.95,8.25,.8][k%7],cyc:-1,hx:5,hy:5,h:9,a:0,z:0,x:-9999,y:0,vx:0,vy:0,ghost:1,boxOff:1,
+    if(o.k==='rockfall'){const ja=near(...o.a),jb=near(...o.b);for(let k=0;k<o.n+(o.wide||0);k++)t.obs.push({k:'rock',i:k,wide:k>=o.n,ja,jb,ph:k<7?[0,3.3,6.6,1.65,4.95,8.25,.8][k]:(k*1.13)%10,cyc:-1,hx:5,hy:5,h:9,a:0,z:0,x:-9999,y:0,vx:0,vy:0,ghost:1,boxOff:1,
       top:(lx,ly)=>Math.abs(lx-ly*.5)<.8||Math.abs(ly+lx*.4-2)<.7?hx('#ff7a1a'):lx+ly<-4?hx('#a89490'):lx+ly>5?hx('#3e3434'):hx('#6e5e5a')})}
     if(o.k==='caravan'){const dx=o.b[0]-o.a[0],dy=o.b[1]-o.a[1],l=Math.hypot(dx,dy),ox=-dy/l*9,oy=dx/l*9,P=[[o.a[0]+ox,o.a[1]+oy],[o.b[0]+ox,o.b[1]+oy],[o.b[0]-ox,o.b[1]-oy],[o.a[0]-ox,o.a[1]-oy]];
       const seg=P.map((p,k)=>{const q=P[(k+1)%4];return Math.hypot(q[0]-p[0],q[1]-p[1])}),L=seg.reduce((a,b)=>a+b,0);t.car={...o,P,seg,L,s1:seg[0]+seg[1]/2,D:17};
@@ -965,7 +966,7 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
         c.laneTo=Math.random()<sk?snowLane(c,la,lim,sk):Math.random()<.5?c.lane:(Math.random()*2-1)*lim;c.laneT=9}}
     else if(c.laneT<=0){c.laneTo=(Math.random()*2-1)*lim;c.laneT=2+Math.random()*3}
     for(const o of ALL){if(o===c)continue;const ox=o.x-c.x,oy=o.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>0&&ah<32&&Math.abs(lat)<9){c.laneTo=clamp(c.lane+(lat>0?-14:14),-lim,lim);c.laneT=1.2;break}}
-    if(T.car)for(const o of T.obs){if(o.k!=='camel')continue;const ox=o.x-c.x,oy=o.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>0&&ah<44&&Math.abs(lat)<11){c.laneTo=clamp(c.lane+(lat>0?-16:16),-lim,lim);c.laneT=1;break}}
+    if(T.car||T.lf)for(const o of T.obs){if(o.k!=='camel'&&(o.k!=='rock'||o.ghost||o.x<-500))continue;const ox=o.x-c.x,oy=o.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>0&&ah<44&&Math.abs(lat)<11){c.laneTo=clamp(c.lane+(lat>0?-16:16),-lim,lim);c.laneT=1;break}}
     c.lane+=clamp(c.laneTo-c.lane,-(T.snowD?26:18)*dt,(T.snowD?26:18)*dt);
     const j=(c.idx+la)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1;if(!scT){tx0+=-ty/l*c.lane;ty0+=tx/l*c.lane}}
   const dx=tx0-c.x,dy=ty0-c.y,an=Math.atan2(fx*dy-fy*dx,fx*dx+fy*dy);
@@ -978,7 +979,7 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
     if(head>-9000&&tr.horn!==cyc&&(me.x-head)*dir>0&&Math.abs(me.x-head)<340&&Math.abs(me.y-tr.y)<220&&st!=='title'){tr.horn=cyc;beep(110,.5,.05);beep(147,.5,.04)}}
   const d=T.dbr;if(d){d.th=dbrTh(tm);d.warn=dbrPh(tm)>2.4&&dbrPh(tm)<7.4}
   if(T.def.evolve==='lava'){let L=0;for(const c of ALL)L=Math.max(L,c.laps|0);const k=(st==='race'||st==='done')&&LAPS>1?clamp(L/(LAPS-1),0,1):0;
-    if(st==='race'&&LAPS>1&&L===LAPS-1&&!T.erupted){T.erupted=true;shakeT=1.8;eruptT=3;beep(45,.6,.09);beep(70,.4,.07,.1)}T.k=k}
+    if(st==='race'&&LAPS>1&&L===LAPS-1&&!T.erupted){T.erupted=true;T.eruptAt=tm;shakeT=1.8;eruptT=3;beep(45,.6,.09);beep(70,.4,.07,.1)}T.k=k}
   const f=T.lf;if(f){const k=T.k||0,per=f.per-1.6*k,on=f.on+1.6*k,CD=1.2;if(f.lt===undefined)f.lt=tm;f.acc=(f.acc||0)+clamp(tm-f.lt,0,.2)/per;f.lt=tm;const p=(f.acc%1)*per;f.P=per;f.O=on;f.p=p;
     f.cur=p<on?Math.min(1,p/1.1):p<on+CD?1:0;f.cool=p<on?0:p<on+CD?(p-on)/CD:0;f.warn=p>per-1.2}
   for(const b of T.obs){const ox=b.x,oy=b.y;if(b.cx===undefined){b.cx=b.x;b.cy=b.y}
@@ -986,8 +987,8 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
     else if(b.k==='plow'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2;b.y=b.y0+(b.y1-b.y0)*tri;b.dir=p<.5?-1:1}
     else if(b.k==='twister'){let q=(tm*b.sp)%b.L,k=0;while(q>b.seg[k]){q-=b.seg[k];k++}const a=b.wp[k],c2=b.wp[(k+1)%b.wp.length],u=q/b.seg[k];b.x=a[0]+(c2[0]-a[0])*u;b.y=a[1]+(c2[1]-a[1])*u}
     else if(b.k==='shuttle'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2,e=tri*tri*(3-2*tri);b.x=b.x0+(b.x1-b.x0)*e;b.y=b.y0+(b.y1-b.y0)*e;b.dir=p<.5?1:-1}
-    else if(b.k==='rock'){if(b.i>=3+Math.round(4*(T.k||0))){if(b.x>-500&&b.ghost)b.x=-9999;b.ghost=1;b.fq=0;b.vx=b.vy=0;continue}const P2=10,FL=1.7,GR=9.4,u=(tm+b.ph)%P2,cyc=Math.floor((tm+b.ph)/P2),cn=T.def.cone||{x:b.sx,y:b.sy};
-      if(cyc!==b.cyc){b.cyc=cyc;const{N,TX,TY}=T,span=((b.jb-b.ja)%N+N)%N,j=(b.ja+hash(cyc,b.ph*10|0)%span)%N,a=(j+1)%N,bb=(j-1+N)%N,tx=TX[a]-TX[bb],ty=TY[a]-TY[bb],l=Math.hypot(tx,ty)||1,lat=hash(b.ph*7|0,cyc)%25-12;
+    else if(b.k==='rock'){if(b.wide?!T.erupted||tm-((tm+b.ph)%10)<T.eruptAt:b.i>=3+Math.round(4*(T.k||0))){if(b.x>-500&&b.ghost)b.x=-9999;b.ghost=1;b.fq=0;b.vx=b.vy=0;continue}const P2=10,FL=b.wide?2.4:1.7,GR=9.4,u=(tm+b.ph)%P2,cyc=Math.floor((tm+b.ph)/P2),cn=T.def.cone||{x:b.sx,y:b.sy};
+      if(cyc!==b.cyc){b.cyc=cyc;const{N,TX,TY}=T,span=b.wide?N:((b.jb-b.ja)%N+N)%N,j=(b.ja+hash(cyc,b.ph*10|0)%span)%N,a=(j+1)%N,bb=(j-1+N)%N,tx=TX[a]-TX[bb],ty=TY[a]-TY[bb],l=Math.hypot(tx,ty)||1,lat=hash(b.ph*7|0,cyc)%25-12;
         b.sx=TX[j]-ty/l*lat;b.sy=TY[j]+tx/l*lat;b.a=(hash(cyc,3)%100)/100*Math.PI}
       const was=b.ghost;b.cool=0;b.fq=0;
       if(u<FL){const q=u/FL,Hc=hPix(cn.x,cn.y)+6,Ht=hPix(b.sx,b.sy);b.fq=q;b.ghost=1;b.x=cn.x+(b.sx-cn.x)*q;b.y=cn.y+(b.sy-cn.y)*q;const A=Hc+(Ht-Hc)*q+380*q*(1-q);b.z=A-hPix(b.x,b.y);
@@ -1014,7 +1015,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.38';
+const VER='0.39';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1030,7 +1031,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
   single:'ENKELT LOPP',cupMode:n=>'CUP '+n+' BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: SLUMPAS',nextT:n=>'NÄSTA: '+n,you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',lapTag:n=>'V'+n,
-  standings:'STÄLLNING',nextTrack:'NÄSTA BANA',newCup:'NY CUP',cupAfter:(n,m)=>'EFTER LOPP '+n+' AV '+m,cupWin:'CUPVINNARE!',cupPlace:n=>n+(n<3?':A':':E')+' I CUPEN',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUPRESULTAT',worldCup:'WORLD CUP',wcRace:(n,m)=>'WORLD CUP '+n+'/'+m,wcWin:'VÄRLDSMÄSTARE!',wcPlace:n=>n+(n<3?':A':':E')+' I WORLD CUP',wcPodWin:'GRATTIS, DU ÄR VÄRLDSMÄSTARE!',wcPodTop:n=>'DU KOM '+n+':A I WORLD CUP!',newWc:'NY WORLD CUP',elim:'UTSLAGNING',elRace:(n,m)=>n===m?'FINAL':'UTSLAGNING '+n+'/'+m,elThru:'VIDARE',elOut:'UT',elElim:'SISTA BILEN ÅKER UT',elFinalRace:'FINALEN AVGÖR',elAfter:(n,m,k)=>'EFTER LOPP '+n+' AV '+m+': '+k+' KVAR',elOutN:n=>'UTSLAGEN, '+n+(n<3?':A':':E')+' PLATS',elBye:'DIN UTSLAGNING ÄR SLUT',nextFinal:'TILL FINALEN',newEl:'NY UTSLAGNING',elWin:'SEGRARE!',elPodWin:'GRATTIS, DU VANN FINALEN!',elPodTop:'DU KOM TVÅA I FINALEN!',elPodYou:n=>'DIN PLATS: '+n+(n<3?':A':':E'),podWin:'GRATTIS, DU VANN CUPEN!',podTop:n=>'DU KOM '+n+':A I CUPEN!',podYou:(n,p)=>'DIN PLATS: '+n+(n<3?':A':':E')+'  ('+p+' P)',
+  standings:'STÄLLNING',nextTrack:'NÄSTA BANA',newCup:'NY RUNDA',cupAfter:(n,m)=>'EFTER LOPP '+n+' AV '+m,cupWin:'CUPVINNARE!',cupPlace:n=>n+(n<3?':A':':E')+' I CUPEN',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUPRESULTAT',worldCup:'WORLD CUP',wcRace:(n,m)=>'WORLD CUP '+n+'/'+m,wcWin:'VÄRLDSMÄSTARE!',wcPlace:n=>n+(n<3?':A':':E')+' I WORLD CUP',wcPodWin:'GRATTIS, DU ÄR VÄRLDSMÄSTARE!',wcPodTop:n=>'DU KOM '+n+':A I WORLD CUP!',newWc:'NY RUNDA',elim:'UTSLAGNING',elRace:(n,m)=>n===m?'FINAL':'UTSLAGNING '+n+'/'+m,elThru:'VIDARE',elOut:'UT',elElim:'SISTA BILEN ÅKER UT',elFinalRace:'FINALEN AVGÖR',elAfter:(n,m,k)=>'EFTER LOPP '+n+' AV '+m+': '+k+' KVAR',elOutN:n=>'UTSLAGEN, '+n+(n<3?':A':':E')+' PLATS',elBye:'DIN UTSLAGNING ÄR SLUT',nextFinal:'TILL FINALEN',newEl:'NY RUNDA',elWin:'SEGRARE!',elPodWin:'GRATTIS, DU VANN FINALEN!',elPodTop:'DU KOM TVÅA I FINALEN!',elPodYou:n=>'DIN PLATS: '+n+(n<3?':A':':E'),podWin:'GRATTIS, DU VANN CUPEN!',podTop:n=>'DU KOM '+n+':A I CUPEN!',podYou:(n,p)=>'DIN PLATS: '+n+(n<3?':A':':E')+'  ('+p+' P)',
   raceFor:n=>'LOPPTID AVSER '+n+' VARV',time2:'TID '},
 en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',music:'MUSIC',engine:'ENGINE',sound:'SOUND',soundBtn:'MUSIC button: music on/off',done:'DONE',
   pause:'PAUSE',cont:'CONTINUE',restart:'RESTART',menu:'MENU',again:'AGAIN',back:'BACK',
@@ -1042,7 +1043,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
   single:'SINGLE RACE',cupMode:n=>n+'-TRACK CUP',cup:'CUP',diffs:['EASY CPUS','NORMAL CPUS','HARD CPUS','PRO CPUS'],allTracks:'TRACKS: RANDOM',nextT:n=>'NEXT: '+n,you:'YOU',leader:n=>'LEADER '+n,leading:'LEADING',lead:n=>'LEAD '+n,lappedN:n=>'+'+n+(n===1?' LAP':' LAPS'),lapShort:n=>'LAP '+n+'  ',lapTag:n=>'L'+n,
-  standings:'STANDINGS',nextTrack:'NEXT TRACK',newCup:'NEW CUP',cupAfter:(n,m)=>'AFTER RACE '+n+' OF '+m,cupWin:'CUP WINNER!',cupPlace:n=>tr('ord',n)+' IN THE CUP',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUP RESULT',worldCup:'WORLD CUP',wcRace:(n,m)=>'WORLD CUP '+n+'/'+m,wcWin:'WORLD CHAMPION!',wcPlace:n=>tr('ord',n)+' IN THE WORLD CUP',wcPodWin:'YOU ARE WORLD CHAMPION!',wcPodTop:n=>'YOU FINISHED '+tr('ord',n)+' IN THE WORLD CUP!',newWc:'NEW WORLD CUP',elim:'ELIMINATION',elRace:(n,m)=>n===m?'FINAL':'ELIMINATION '+n+'/'+m,elThru:'THROUGH',elOut:'OUT',elElim:'LAST CAR GOES OUT',elFinalRace:'THE FINAL DECIDES',elAfter:(n,m,k)=>'AFTER RACE '+n+' OF '+m+': '+k+' LEFT',elOutN:n=>'KNOCKED OUT, '+tr('ord',n),elBye:'YOUR ELIMINATION IS OVER',nextFinal:'TO THE FINAL',newEl:'NEW ELIMINATION',elWin:'WINNER!',elPodWin:'YOU WON THE FINAL!',elPodTop:'YOU CAME SECOND IN THE FINAL!',elPodYou:n=>'YOUR PLACE: '+tr('ord',n),podWin:'YOU WON THE CUP!',podTop:n=>'YOU FINISHED '+tr('ord',n)+'!',podYou:(n,p)=>'YOUR PLACE: '+tr('ord',n)+'  ('+p+' PTS)',
+  standings:'STANDINGS',nextTrack:'NEXT TRACK',newCup:'NEW ROUND',cupAfter:(n,m)=>'AFTER RACE '+n+' OF '+m,cupWin:'CUP WINNER!',cupPlace:n=>tr('ord',n)+' IN THE CUP',cupRace:(n,m)=>'CUP '+n+'/'+m,cupResult:'CUP RESULT',worldCup:'WORLD CUP',wcRace:(n,m)=>'WORLD CUP '+n+'/'+m,wcWin:'WORLD CHAMPION!',wcPlace:n=>tr('ord',n)+' IN THE WORLD CUP',wcPodWin:'YOU ARE WORLD CHAMPION!',wcPodTop:n=>'YOU FINISHED '+tr('ord',n)+' IN THE WORLD CUP!',newWc:'NEW ROUND',elim:'ELIMINATION',elRace:(n,m)=>n===m?'FINAL':'ELIMINATION '+n+'/'+m,elThru:'THROUGH',elOut:'OUT',elElim:'LAST CAR GOES OUT',elFinalRace:'THE FINAL DECIDES',elAfter:(n,m,k)=>'AFTER RACE '+n+' OF '+m+': '+k+' LEFT',elOutN:n=>'KNOCKED OUT, '+tr('ord',n),elBye:'YOUR ELIMINATION IS OVER',nextFinal:'TO THE FINAL',newEl:'NEW ROUND',elWin:'WINNER!',elPodWin:'YOU WON THE FINAL!',elPodTop:'YOU CAME SECOND IN THE FINAL!',elPodYou:n=>'YOUR PLACE: '+tr('ord',n),podWin:'YOU WON THE CUP!',podTop:n=>'YOU FINISHED '+tr('ord',n)+'!',podYou:(n,p)=>'YOUR PLACE: '+tr('ord',n)+'  ('+p+' PTS)',
   raceFor:n=>'RACE TIME FOR '+n+(n===1?' LAP':' LAPS'),time2:'TIME '}};
 let lang=store.get('lang',null);if(lang!=='sv'&&lang!=='en')lang=/^sv\b/i.test(navigator.language||'')?'sv':'en';
 const tr=(k,...a)=>{const v=TX[lang][k]??TX.sv[k];return typeof v==='function'?v(...a):v};
@@ -1135,7 +1136,11 @@ const BTN=[...document.querySelectorAll('[data-k]')];
 /* ---------- menus: HTML screens over the game, driven by touch or by the device's buttons ---------- */
 const $=id=>document.getElementById(id);
 let cur=null,selEl=null;
-function show(id){document.querySelectorAll('.ov').forEach(e=>e.classList.toggle('on',e.id===id));cur=id;navX=null;setSel(null);if(id){$(id).scrollTop=0;setSel(defaultSel())}updSbar()}
+function show(id){document.querySelectorAll('.ov').forEach(e=>e.classList.toggle('on',e.id===id));cur=id;navX=null;setSel(null);if(id){$(id).scrollTop=0;setSel(defaultSel());fitBtns()}updSbar()}
+/* a button label always stays on one line: if it is too long for its button (another language, a long
+   track name), the text is made smaller until it fits */
+function fitBtns(){const ov=cur&&$(cur);if(!ov)return;for(const e of ov.querySelectorAll('button')){e.style.fontSize='';if(!e.clientWidth||e.scrollWidth<=e.clientWidth)continue;
+  const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=Math.max(f*.62,f*e.clientWidth/e.scrollWidth*.96).toFixed(1)+'px'}}
 const navItems=()=>{const ov=cur&&$(cur);return ov?[...ov.querySelectorAll('button')].filter(e=>e.offsetParent!==null&&!e.disabled):[]};
 const defaultSel=()=>{const it=navItems();return it.find(e=>e.classList.contains('p'))||it[0]||null};
 function setSel(e){if(selEl)selEl.classList.remove('sel');selEl=e;if(e){e.classList.add('sel');ensureVis(e)}}
@@ -1175,13 +1180,13 @@ function menuInput(){for(const[k,m]of[['U','U'],['D','D'],['L','L'],['R','R'],['
   if(E.A||E.ENT){navPress();return}if(E.B||E.ESC){const id=cup.on&&cur==='s-res'?'bAgain':cup.on&&cur==='s-cup'?null:BACK[cur];if(id)$(id).click();return}
   if(E.START){const id=MAIN[cur];if(id)$(id).click();return}if(E.SEL)toggleSound()}
 function setText(id,v){const e=$(id);if(e&&e.textContent!==v)e.textContent=v}
-function applyLang(){document.documentElement.lang=lang;
+function applyLang(){requestAnimationFrame(fitBtns);document.documentElement.lang=lang;
   for(const e of document.querySelectorAll('[data-i]'))e.textContent=tr(e.dataset.i);
   for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',tr(e.dataset.ia));
   for(const e of document.querySelectorAll('[data-il]'))e.dataset.l=tr(e.dataset.il);
   GC.clear();renderMenu();renderSet()}
-function renderMenu(){setText('cMode',cupN==='wc'?tr('worldCup'):cupN==='el'?tr('elim'):cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;$('cCpu').disabled=cupN==='el';setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',cupN==='el'?6:nOpp));setText('cLaps',tr('lapsL',LAPS))}
-function renderSet(){setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
+function renderMenu(){requestAnimationFrame(fitBtns);setText('cMode',cupN==='wc'?tr('worldCup'):cupN==='el'?tr('elim'):cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;$('cCpu').disabled=cupN==='el';setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',cupN==='el'?6:nOpp));setText('cLaps',tr('lapsL',LAPS))}
+function renderSet(){requestAnimationFrame(fitBtns);setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
 function setView(m){view=m==='pad'?'pad':'hand';document.body.classList.toggle('padv',view==='pad');store.set('view',view);requestAnimationFrame(fit)}
@@ -1366,8 +1371,8 @@ function update(dt){
     if(me.fin){st='done';doneT=0;boardT=0;const br=+store.get(raceKey(T.id),0);if(!br||me.finT<br){store.set(raceKey(T.id),me.finT);newRace=true}
       beep(523,.1);beep(659,.1,.06,.12);beep(784,.3,.06,.24)}
   }else if(st==='done'){
-    /* the rest of the field runs at four times speed once you are over the line, and after 15 s the stragglers are placed */
-    const was=doneT;doneT+=dt;const n=OPP.some(c=>!c.fin)?4:1;
+    /* the rest of the field runs at four times speed once the results cover the track, and after 15 s the stragglers are placed */
+    const was=doneT;doneT+=dt;const n=cur&&OPP.some(c=>!c.fin)?4:1;
     for(let k=0;k<n;k++){t+=dt;ai(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of OPP)laps(c)}
     if(doneT>15&&OPP.some(c=>!c.fin))forceFin();
     if(was<1.2&&doneT>=1.2)showResults();
@@ -1532,7 +1537,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={fit:fitBtns,get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 
 /* Updates: an installed app is often only resumed, never reloaded. So look for a new version every
    time the player moves between menu screens (at most every 5 s) and every 30 s while they stay there, when the app comes
