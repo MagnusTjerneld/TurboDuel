@@ -342,8 +342,8 @@ const DEFS=[
   cp:[[1224,500],[1190,720],[1060,830],[920,770],[820,660],[740,580],[660,500],[580,420],[500,340],[420,230],[280,160],[140,240],[96,480],[130,720],[260,830],[400,770],[500,660],[580,580],[660,500],[740,420],[820,340],[920,230],[1080,160],[1210,260]],
   bridge:{x:660,y:500},feat:[{k:'hump',x:100,y:400,len:18,h:7},{k:'hump',x:1200,y:640,len:16,h:6}],
   pond:{x:280,y:500,rx:60,ry:104},trees:260,
-  sc:[{pts:[[350,190],[318,200],[296,228],[284,280],[278,380],[280,500],[278,620],[284,700],[296,752],[318,780],[360,790]],hw:10,kind:'plank'}],
-  rail:{y:300},obs:[{k:'train'}]},
+  sc:[{pts:[[350,190],[318,200],[296,228],[284,280],[278,380],[280,500],[278,620],[284,700],[296,752],[318,780],[360,790]],hw:10,kind:'plank',railing:1}],
+  rail:{y:300,jump:1},obs:[{k:'train'}]},
  {id:'frost',evolve:'snow',name:'FROST VALLEY',style:'circuit',theme:'snow',w:1280,h:960,hw:23,
   cp:GBT.map(p=>[p[0]*2.5+20,p[1]*2.5+20]),
   feat:[{k:'kick',x:760,y:905,len:7,h:11},{k:'wash',x:128,y:520,len:36,amp:2.2,per:4},{k:'hump',x:680,y:614,len:16,h:7},{k:'kick',x:1193,y:660,len:6,h:9}],
@@ -447,6 +447,8 @@ function buildTrack(def,C){
   Object.assign(t,{N,TX,TY,street:def.style==='street'});
   const near=(x,y,skip)=>{let b=1e9,bj=0;for(let j=0;j<N;j++){if(skip&&skip(j))continue;const d=(TX[j]-x)**2+(TY[j]-y)**2;if(d<b){b=d;bj=j}}return bj};
   t.feat=(def.feat||[]).map(f=>({...f,j:f.pts?0:near(f.x,f.y)}));
+  /* a kicker right before each level crossing: with enough speed you fly over the train */
+  if(def.rail&&def.rail.jump)for(let j=0;j<N;j++){const k=(j+1)%N,ry=def.rail.y;if((TY[j]-ry)*(TY[k]-ry)>0)continue;const sn=Math.abs(TY[k]-TY[j])/Math.hypot(TX[k]-TX[j],TY[k]-TY[j])||1,je=j-Math.ceil(13/sn/3);t.feat.push({k:'kick',len:6,h:9,j:(je-6+N)%N,rail:1})}
   for(const f of t.feat)if(f.k==='elev')f.P=f.pts.map(p=>({j:near(p[0],p[1]),h:p[2]})).sort((a,b)=>a.j-b.j);
   t.walled=new Uint8Array(N);t.upper=new Uint8Array(N);t.tunnel=new Uint8Array(N);
   if(def.style==='arena'||def.style==='street')t.walled.fill(1);
@@ -569,6 +571,7 @@ function buildTrack(def,C){
         else if(sc.kind==='asphalt'){const r=P.road;COL[i]=(dS<1.3&&((sk>>3)&1))?WH:dS>sc.hw-1.5?r[3]:h%7===0?r[1]:r[0]}
         else{const r=P.road;COL[i]=h%37===0?r[3]:h%5===0?r[1]:h%11===0?r[2]:r[0]}}
       else if(sc.kind==='sand'&&dS<sc.hw+3&&!mainRoad&&S[i]===0)COL[i]=P.shore[h%3?0:1];
+      else if(sc.railing&&dS<sc.hw+1.8&&!mainRoad&&sk>=sc.k0+3&&sk<=sc.k1-3&&!(def.rail&&Math.abs(y-def.rail.y)<11)){S[i]=3;PV[i]=0;SCP[i]=1;HF[i]=profSc(sc,sk+su)+3;const post=sk%4===0;COL[i]=post?WOOD[1]:WOOD[0];FC[i]=post?WOOD[2]:WOOD[1]}
       else if(sc.walled&&dS<sc.hw+WALL&&d>=HW){S[i]=3;PV[i]=0;HF[i]=7+profSc(sc,sk+su);const a=(sk>>2)&1;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
     if(y<34){S[i]=3;HF[i]=34-y;LYR[i]=0;const row=34-y;COL[i]=row%3===0?SEAT:(h%4===0?SEAT:CROWD[h%CROWD.length]);FC[i]=SEATF}
     if(x<6||x>=GW-6||y>=GH-6){S[i]=3;if(y>=34){HF[i]=10;COL[i]=CONC;FC[i]=CONCF;LYR[i]=0}}
@@ -721,9 +724,8 @@ function buildTrack(def,C){
       const seg=P.map((p,k)=>{const q=P[(k+1)%4];return Math.hypot(q[0]-p[0],q[1]-p[1])}),L=seg.reduce((a,b)=>a+b,0);t.car={...o,P,seg,L,s1:seg[0]+seg[1]/2,D:17};
       for(let i=0;i<o.n;i++)t.obs.push({k:'camel',i,hx:6.5,hy:2.6,h:11,a:0,x:-9999,y:0,vx:0,vy:0,off:0,ov:0,grT:0})}
     if(o.k==='lavaflow')t.lf={...o,cur:0,warn:0};
-    if(o.k==='train'){t.train={y:def.rail.y,per:20,sp:220,horn:-1};const car=(i,hx0)=>({k:'train',i,hx:hx0,hy:5,h:11,a:0,x:-999,y:def.rail.y,vx:0,vy:0,dir:1,
-      top:i===0?function(lx,ly){const f=lx*this.dir;return Math.abs(ly)>3.8?hx('#ffd23a'):f>5?(Math.abs(ly)<2?hx('#9ad4ff'):hx('#2a2a30')):hx('#d02a2a')}:function(lx,ly){return Math.abs(ly)>3.8?hx('#1c2c70'):((lx|0)%3===0)?hx('#2a44a8'):hx('#3a5ad8')}});
-      t.obs.push(car(0,11),car(1,10),car(2,10))}}
+    if(o.k==='train'){t.train={y:def.rail.y,per:18,sp:220,horn:-1,n:3,kind:0};
+      for(let i=0;i<15;i++)t.obs.push({k:'train',i,hx:i?10:11,hy:5,h:11,a:0,x:-9999,y:def.rail.y,vx:0,vy:0,dir:1,tp:0,cl:0,top:trainTop})}}
   return t}
 
 /* the harbour's bascule bridge: two leaves hinged at the canal's edges that tilt up together */
@@ -867,7 +869,7 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
   if(si>=0&&sb+9<best){const sc=T.sc[si],mi=Math.round(sc.MI[sk])%N;let dl=mi-c.idx;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;c.total+=dl;c.idx=mi;c.sc=si;c.sk=sk;
     let bd=1e9;for(const k0 of[Math.max(0,sk-1),Math.min(sc.M-2,sk)]){const ax=sc.SX[k0],ay=sc.SY[k0],dx=sc.SX[k0+1]-ax,dy=sc.SY[k0+1]-ay;let u=((c.x-ax)*dx+(c.y-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const qx=ax+dx*u,qy=ay+dy*u,d2=(c.x-qx)**2+(c.y-qy)**2;
       if(d2<bd){bd=d2;const d=Math.sqrt(d2);c.nx=d>1e-3?(c.x-qx)/d:0;c.ny=d>1e-3?(c.y-qy)/d:0}}
-    c.d=Math.sqrt(bd);c.hw=sc.hw;c.wall=sc.walled&&sk>=6&&sk<=sc.M-7;c.s=c.idx;return}
+    c.d=Math.sqrt(bd);c.hw=sc.hw;c.wall=sc.walled?sk>=6&&sk<=sc.M-7:sc.railing&&sk>=sc.k0+3&&sk<=sc.k1-3;c.s=c.idx;return}
   c.sc=-1;c.hw=HW;
   if(best>(HW+45)**2){/* lost the track (cut across): find it again but give no credit for the skipped part */
     let gb=1e9,gj=bj;for(let j=0;j<N;j++){const d=(TX[j]-c.x)**2+(TY[j]-c.y)**2;if(d<gb){gb=d;gj=j}}bj=gj}
@@ -941,7 +943,7 @@ let RESP=[];function respawn(c,sr){RESP.push([c===me?'me':c.name,T.id,c.idx,sr])
   c.idx=j;c.x=TX[j];c.y=TY[j];c.a=Math.atan2(tx,-ty);c.vx=c.vy=0;c.sc=-1;c.want=-1;c.hw=HW;c.d=0;c.sink=0;c.air=false;c.va=0;c.alt=hPix(c.x,c.y);c.wall=T.walled[j];
   if(c===me){flash={s:tr(sr==='reset'?'resetCar':sr===9?'sizzle':'splash'),tm:1.4,rec:false};beep(180,.15,.07);beep(120,.25,.07,.15)}}
 /* Y / R / pause menu: back on the road at the last spot the car was on it, facing the right way */
-function idle(c,dt){if(c.fin||(c===me&&!TD.auto&&!c.gas&&!c.brk)){c.idT=0;c.idX=c.x;c.idY=c.y;return}
+function idle(c,dt){if(c.fin||c.trWait||(c===me&&!TD.auto&&!c.gas&&!c.brk)){c.idT=0;c.idX=c.x;c.idY=c.y;return}
   if(c.idX===undefined||Math.hypot(c.x-c.idX,c.y-c.idY)>8){c.idX=c.x;c.idY=c.y;c.idT=0;return}
   if((c.idT+=dt)>3){c.idT=0;respawn(c,'idle');c.idX=c.x;c.idY=c.y}}
 let resetT=-9;function resetCar(){if(st!=='race'||me.fin||clock-resetT<1.2)return;resetT=clock;respawn(me,'reset')}
@@ -1010,12 +1012,29 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
     const j=(c.idx+la)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1;if(!scT){tx0+=-ty/l*c.lane;ty0+=tx/l*c.lane}}
   const dx=tx0-c.x,dy=ty0-c.y,an=Math.atan2(fx*dy-fy*dx,fx*dx+fy*dy);
   c.steer=clamp(an*2.5,-1,1);c.gas=Math.abs(an)<1||sp<25;c.brk=Math.abs(an)>.7&&sp>(T.theme==='snow'?50:T.rain&&snowRate()>.5?56:(c.brkSp||62))+(c===me?0:DIFF[diff].brk);
+  c.trWait=false;const tr=T.train;if(tr&&tr.head>-9000){const dy=tr.y-c.y,fy=-Math.cos(c.a);if(Math.abs(dy)<80&&Math.abs(dy)>5&&dy*fy>0){
+    const tR=Math.abs(dy)/Math.max(Math.abs(fy)*sp,30),h2=tr.head+tr.dir*tr.sp*tR,lo=Math.min(tr.head,tr.tail,h2)-28,hi=Math.max(tr.head,tr.tail,h2)+28;
+    if(c.x>lo&&c.x<hi&&(c.x-tr.tail)*tr.dir>-28){c.trWait=true;c.gas=false;c.brk=sp>6}}}
   if(sp<6&&c.gas&&!c.air){c.stuck+=dt;if(c.stuck>1){c.stuck=0;c.rev=.7;c.rs=c.steer}}else c.stuck=0}
 
-/* ---------- moving obstacles: sliding blocks, a snowplough, a train ---------- */
+/* ---------- moving obstacles: sliding blocks, a snowplough, a train ----------
+   Every pass is its own train: a short fast passenger train, a freight train, or now and then a long,
+   slow one that shuts the crossings for seconds. Race it or wait. */
+const TRAIN_C=[['#c8502a','#a43a1c'],['#2a6ac8','#1c4a94'],['#d8b02a','#a88418'],['#3a8a4a','#286a36']].map(a=>a.map(hx));
+function trainPass(cyc){const r=hash(cyc,31)%100;return r<40?{kind:0,n:3+hash(cyc,5)%3,sp:235+hash(cyc,6)%40}:r<82?{kind:1,n:6+hash(cyc,5)%5,sp:150+hash(cyc,6)%45}:{kind:2,n:11+hash(cyc,5)%4,sp:108+hash(cyc,6)%20}}
+const trainOff=i=>i?24+(i-1)*22:0;
+function trainTop(lx,ly){const f=lx*this.dir,a=Math.abs(ly);
+  switch(this.tp){case 0:return a>3.8?hx('#ffd23a'):f>5?(a<2?hx('#9ad4ff'):hx('#2a2a30')):hx('#d02a2a');
+    case 1:return a>3.8?hx('#1c2c70'):((lx|0)%3===0)?hx('#2a44a8'):hx('#3a5ad8');
+    case 2:return f>6||f<-8.5?hx('#e8c020'):a>3.8?hx('#1c4a26'):f>2&&f<6?(a<2.4?hx('#9ad4ff'):hx('#1c2c20')):((lx|0)%4===0?hx('#246a32'):hx('#2e8a40'));
+    case 3:return a>3.8?hx('#5a3018'):((lx+20|0)%3===0)?hx('#6a3a1e'):hx('#8a4a2a');
+    case 4:return a>4?hx('#6a6a72'):a<1.2?hx('#e0e0e8'):a<2.6?hx('#b8b8c2'):hx('#90909a');
+    case 5:{const c=TRAIN_C[this.cl];return a>3.8?c[1]:((lx+20|0)%2===0)?c[1]:c[0]}
+    default:return Math.abs(lx)>8.6||a>3.8?hx('#4a4a52'):(hash(lx*4|0,ly*4|0)%3?hx('#18181c'):hx('#2a2a30'))}}
 function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
-  if(tr){const tau=tm%tr.per;cyc=Math.floor(tm/tr.per);dir=cyc%2?-1:1;if(tau<(GW+300)/tr.sp)head=dir>0?-150+tr.sp*tau:GW+150-tr.sp*tau;tr.head=head;tr.dir=dir;
-    if(head>-9000&&tr.horn!==cyc&&(me.x-head)*dir>0&&Math.abs(me.x-head)<340&&Math.abs(me.y-tr.y)<220&&st!=='title'){tr.horn=cyc;beep(110,.5,.05);beep(147,.5,.04)}}
+  if(tr){const tau=tm%tr.per;cyc=Math.floor(tm/tr.per);dir=cyc%2?-1:1;const ps=trainPass(cyc+(tr.seed||0));Object.assign(tr,ps);const len=trainOff(ps.n-1)+10;
+    if(tau<(GW+300+len)/ps.sp)head=dir>0?-150+ps.sp*tau:GW+150-ps.sp*tau;tr.head=head;tr.dir=dir;tr.tail=head-dir*len;tr.cyc=cyc;
+    if(head>-9000&&tr.horn!==cyc&&(me.x-head)*dir>0&&Math.abs(me.x-head)<340&&Math.abs(me.y-tr.y)<220&&st!=='title'){tr.horn=cyc;if(ps.kind)beep(73,.9,.06),beep(98,.9,.04);else beep(110,.5,.05),beep(147,.5,.04)}}
   const d=T.dbr;if(d){d.th=dbrTh(tm);d.warn=dbrPh(tm)>2.4&&dbrPh(tm)<7.4}
   if(T.def.evolve==='lava'){let L=0;for(const c of ALL)L=Math.max(L,c.laps|0);const k=(st==='race'||st==='done')&&LAPS>1?clamp(L/(LAPS-1),0,1):0;
     if(st==='race'&&LAPS>1&&L===LAPS-1&&!T.erupted){T.erupted=true;T.eruptAt=tm;shakeT=1.8;eruptT=3;beep(45,.6,.09);beep(70,.4,.07,.1)}T.k=k}
@@ -1043,7 +1062,8 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
       let th=false;for(const c of ALL){const dx=bx+nx*b.off-c.x,dy=by+ny*b.off-c.y;if(dx*dx+dy*dy<26*26&&Math.hypot(c.vx,c.vy)>20){th=true;b.ov=(Math.sign(dx*nx+dy*ny)||1)*48;
           if(c===me&&b.grT<tm&&st!=='title'){b.grT=tm+2;beep(92,.16,.05);beep(70,.2,.04,.12)}}}
       if(!th){b.ov=0;b.off-=b.off*Math.min(1,1.2*DT)}b.off=clamp(b.off+b.ov*DT,-13,13);b.x=bx+nx*b.off;b.y=by+ny*b.off}
-    else if(b.k==='train'){b.dir=dir;b.x=head<-9000?-9999:head-dir*[0,24,46][b.i];b.y=tr.y}
+    else if(b.k==='train'){b.dir=dir;b.x=head<-9000||b.i>=tr.n?-9999:head-dir*trainOff(b.i);b.y=tr.y;
+      if(b.i===0)b.tp=tr.kind?2:0;else if(!tr.kind)b.tp=1;else{const r=hash(tr.cyc+(tr.seed||0),b.i*7)%10;b.tp=r<3?3:r<5?4:r<8?5:6;b.cl=hash(tr.cyc+(tr.seed||0),b.i)%4}b.h=b.tp===4?10:11}
     b.vx=(b.x-ox)/DT;b.vy=(b.y-oy)/DT;if(Math.abs(b.vx)>600||Math.abs(b.vy)>600)b.vx=b.vy=0}}
 /* car (a circle) against an obstacle (a box): push out, and the box shoves the car if it is moving */
 function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
@@ -1054,7 +1074,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.42';
+const VER='0.44';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1295,7 +1315,7 @@ async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noS
     db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
   if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
-function grid(){WI.set(WI0);snowSetup();for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
+function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
 function toMenu(){cup={on:false};setOpp();grid();st='menu';show('s-menu')}
 function laps(c){const d=Math.floor(c.total/T.N);if(d<=c.laps)return;
@@ -1532,7 +1552,7 @@ function draw(){
   if(!T||st==='loading'){g.fillStyle='#0c0a14';g.fillRect(0,0,VW,VH);logo(70);ctxt(tr('loading'),110,'#ffffff');ctxt(DEFS[pend].name,126,'#ffd23a');blit();return}
   const cx=Math.round(cam.x),cy=Math.round(cam.y),cs=ALL.slice().sort((a,b)=>a.y-b.y);
   render(cx,cy,cs);
-  if(T.train&&T.train.head>-9000)for(const q of T.cross)if(Math.abs(q.x-T.train.head)<460){const sx=q.x-cx,sy=q.y-12+OY-cy,on=(blink*4|0)%2;g.fillStyle=on?'#ff2a1a':'#3a1010';g.fillRect(sx-2,sy-1,2,2);g.fillStyle=on?'#3a1010':'#ff2a1a';g.fillRect(sx+1,sy-1,2,2)}
+  if(T.train&&T.train.head>-9000)for(const q of T.cross)if((q.x-T.train.tail)*T.train.dir>-16&&(q.x-T.train.head)*T.train.dir<460){const sx=q.x-cx,sy=q.y-12+OY-cy,on=(blink*4|0)%2;g.fillStyle=on?'#ff2a1a':'#3a1010';g.fillRect(sx-2,sy-1,2,2);g.fillStyle=on?'#3a1010':'#ff2a1a';g.fillRect(sx+1,sy-1,2,2)}
   const racing=st==='race'||st==='count'||st==='pause'||st==='done';
   if(T.snowD)drawSnowfall(cx,cy);
   if(st==='race'||st==='count'){const mm=T.mm,MS=T.MS,mx=VW-mm.width-3,my=VH-mm.height-3;g.drawImage(mm,mx,my);
@@ -1576,7 +1596,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={fit:fitBtns,get flood(){return T.flood},get T2(){return T},get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={fit:fitBtns,get train(){return T.train},get flood(){return T.flood},get T2(){return T},get TXT(){return TX},get lang(){return lang},show,renderMenu,renderSet,surfAt,hPix,duneAll,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 
 /* Updates: an installed app is often only resumed, never reloaded. So look for a new version every
    time the player moves between menu screens (at most every 5 s) and every 30 s while they stay there, when the app comes
