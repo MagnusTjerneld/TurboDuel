@@ -342,7 +342,7 @@ const DEFS=[
   pond:{x:280,y:500,rx:60,ry:104},trees:260,
   sc:[{pts:[[350,190],[305,205],[282,270],[276,380],[280,500],[278,620],[284,720],[305,780],[360,790]],hw:8,kind:'plank'}],
   rail:{y:300},obs:[{k:'train'}]},
- {id:'frost',name:'FROST VALLEY',style:'circuit',theme:'snow',w:1280,h:960,hw:23,
+ {id:'frost',evolve:'snow',name:'FROST VALLEY',style:'circuit',theme:'snow',w:1280,h:960,hw:23,
   cp:GBT.map(p=>[p[0]*2.5+20,p[1]*2.5+20]),
   feat:[{k:'kick',x:760,y:905,len:7,h:11},{k:'wash',x:128,y:520,len:36,amp:2.2,per:4},{k:'hump',x:680,y:614,len:16,h:7},{k:'kick',x:1193,y:660,len:6,h:9}],
   patch:[{x:1135,y:455,rx:30,ry:26,t:6},{x:600,y:620,rx:40,ry:14,t:6},{x:300,y:175,rx:40,ry:14,t:6},{x:150,y:760,rx:14,ry:40,t:6}],
@@ -362,7 +362,7 @@ const DEFS=[
   sea:890,dbr:{x0:800,x1:840,y:850,ytop:700},sign:{x:470},
   sc:[{pts:[[628,850],[690,788],[690,668],[950,668],[950,788],[1012,850]],poly:1,rad:30,hw:11,kind:'asphalt',walled:1,detour:1}],
   obs:[{k:'shuttle',x0:770,y0:140,x1:1060,y1:140,per:15,hx:11,hy:5,h:10}]},
- {id:'volcano',name:'VOLCANO PASS',style:'circuit',theme:'lava',w:1280,h:960,hw:24,noCurb:1,field:1,evolve:1,
+ {id:'volcano',name:'VOLCANO PASS',style:'circuit',theme:'lava',w:1280,h:960,hw:24,noCurb:1,field:1,evolve:'lava',
   cp:[[560,880],[800,885],[1020,872],[1150,830],[1185,750],[1130,695],[960,684],[830,655],[795,595],[850,548],[1010,532],[1145,492],[1182,415],[1135,352],[975,338],[870,300],[860,230],[880,160],[800,110],[640,100],[480,100],[330,110],[220,160],[140,250],[110,400],[150,560],[110,710],[170,830],[330,880]],
   feat:[{k:'elev',pts:[[560,880,0],[1150,830,0],[1130,695,8],[830,655,16],[850,548,22],[1145,492,28],[1135,352,36],[870,300,40],[860,230,44],[800,110,46],[330,110,46],[220,160,40],[110,400,24],[150,560,16],[110,710,8],[170,830,0]]},
     {k:'kick',x:617,y:100,len:8,h:10},{k:'hump',x:1000,y:878,len:18,h:6}],
@@ -392,7 +392,7 @@ const BASE_SURF={max:40,coast:2,drag:1,grip:3,acc:100,rot:.5},LAVA={max:10,coast
 const SURFS={
  dirt:{1:{max:115,coast:.8,drag:0,grip:5.5,acc:150,rot:.8},5:{max:62,coast:2.2,drag:1.2,grip:2.4,acc:110,rot:.45},6:{max:52,coast:2.6,drag:1.8,grip:3.2,acc:100,rot:.55}},
  grass:{1:{max:125,coast:.7,drag:0,grip:7,acc:155,rot:.85},2:{max:100,coast:1,drag:.2,grip:5.5,acc:140,rot:.7},0:{max:62,coast:2,drag:.8,grip:3.5,acc:120,rot:.5},4:{max:38,coast:3,drag:1.8,grip:2.6,acc:100,rot:.4}},
- snow:{1:{max:112,coast:.6,drag:0,grip:3.6,acc:135,rot:.62},2:{max:92,coast:1,drag:.3,grip:3,acc:120,rot:.52},0:{max:52,coast:1.8,drag:1.1,grip:2.4,acc:105,rot:.42},4:{max:30,coast:3,drag:2,grip:2,acc:90,rot:.35},6:{max:106,coast:.12,drag:0,grip:.4,acc:58,rot:.1}},
+ snow:{1:{max:112,coast:.6,drag:0,grip:3.6,acc:135,rot:.62},2:{max:92,coast:1,drag:.3,grip:3,acc:120,rot:.52},0:{max:52,coast:1.8,drag:1.1,grip:2.4,acc:105,rot:.42},4:{max:30,coast:3,drag:2,grip:2,acc:90,rot:.35},6:{max:106,coast:.12,drag:0,grip:.4,acc:58,rot:.1},11:{max:121,coast:.3,drag:0,grip:1.5,acc:108,rot:.4},12:{max:116,coast:.7,drag:0,grip:5,acc:145,rot:.76}},
  sand:{1:{max:118,coast:.8,drag:0,grip:5,acc:148,rot:.75},2:{max:94,coast:1.1,drag:.3,grip:4,acc:130,rot:.62},0:{max:52,coast:2.4,drag:1.4,grip:1.9,acc:100,rot:.38},4:{max:30,coast:3.4,drag:2.4,grip:1.6,acc:80,rot:.3}},
  city:{1:{max:130,coast:.6,drag:0,grip:7.5,acc:160,rot:.9},2:{max:110,coast:.8,drag:.1,grip:6,acc:150,rot:.8},0:{max:60,coast:2,drag:.8,grip:4,acc:120,rot:.5}},
  lava:{10:{max:78,coast:1.5,drag:.6,grip:4,acc:118,rot:.6},1:{max:120,coast:.75,drag:0,grip:5.4,acc:150,rot:.8},2:{max:96,coast:1,drag:.25,grip:4.4,acc:135,rot:.66},0:{max:56,coast:2.1,drag:1.1,grip:2.8,acc:108,rot:.46},4:{max:34,coast:3,drag:2,grip:2.2,acc:92,rot:.38}}};
@@ -715,12 +715,23 @@ const surfAt=(x,y)=>{const ix=x|0,iy=y|0;if(ix<0||iy<0||ix>=GW||iy>=GH)return 3;
   if(T.lf&&T.lf.cur>0&&inFlow(x,y))return T.lf.cool<.55?9:10;
   if(T.k>0&&T.def.gap){const g0=T.def.gap;if(iy>=g0.y0&&iy<g0.y1){const w=Math.round(6*Math.sin(iy/37));if(ix>=g0.x0+w-Math.round(7*T.k)&&ix<g0.x1+w+Math.round(4*T.k))return 9}}
   if(T.crust)for(const q of T.crust)if((x-q.x)**2+(y-q.y)**2<q.r2)return 10;
-  return S[iy*GW+ix]};
+  const s0=S[iy*GW+ix];if(T.wear&&(s0===1||s0===2)){const w=T.wear[(iy>>2)*(GW>>2)+(ix>>2)];if(w>=1)return 11;if(w<0)return 12}
+  return s0};
 const hPix=(x,y)=>{if(T.dbr){const l=leafAt(x|0,y|0);if(l)return l.water?-2:l.h}return HF[clamp(y|0,0,GH-1)*GW+clamp(x|0,0,GW-1)]};
 /* a car in the tunnel stands on the lower road, not on the bridge drawn above it */
 const inTun=c=>c.sc<0&&T.tunnel[c.idx]&&c.d<HW+WALL;
 const carSurf=c=>inTun(c)?1:surfAt(c.x,c.y);
 const carH=c=>inTun(c)?prof(c.s):hPix(c.x,c.y);
+/* Frost Valley wears in: where wheels roll on the snowy road it is packed, first dull and then into
+   glazed ice (fast, little grip); the plough scrapes a lane down to gravel (grip). Kept in a grid of
+   4x4 px cells and painted straight into the world image; both are reset with the race. */
+const WC4=4;
+function wearCell(c,stage){const W=GW/WC4|0,cx=(c%W)*WC4,cy=(c/W|0)*WC4;for(let gy=cy;gy<cy+WC4;gy++)for(let gx=cx;gx<cx+WC4;gx++){const i=gy*GW+gx;if(S[i]!==1&&S[i]!==2)continue;
+    const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)continue;const h=hash(gx,gy),c0=WI[p];
+    const mix=(col,a)=>{const r=c0&255,g2=(c0>>8)&255,b=(c0>>16)&255;return rgb(r+((col&255)-r)*a|0,g2+(((col>>8)&255)-g2)*a|0,b+(((col>>16)&255)-b)*a|0)};
+    WI[p]=stage===1?mix(0xfff0dcc8,.3):stage===2?(h%11===0?0xffffffff:h%5===0?mix(0xfffff0e0,.7):mix(0xfff0d0a8,.55)):(h%3?mix(0xff707e8a,.8):mix(0xff5a6470,.8))}}
+function wearAdd(x,y,sp){const W=T.wear;if(!W||sp<10)return;const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const c=(gy>>2)*(GW>>2)+(gx>>2),v=W[c];if(v<0)return;const n=v+.14*Math.min(1,sp/60);W[c]=n;if(v<.5&&n>=.5)wearCell(c,1);if(v<1&&n>=1)wearCell(c,2)}
+function plowClear(b){const W=T.wear;if(!W)return;for(let gy=(b.y-9)>>2;gy<=(b.y+9)>>2;gy++)for(let gx=(b.x-6)>>2;gx<=(b.x+6)>>2;gx++){const c=gy*(GW>>2)+gx;if(W[c]>=0){W[c]=-1;wearCell(c,3)}}}
 function mark(x,y,f){const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const i=gy*GW+gx;if(S[i]===3)return;const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)return;if((WI[p]&255)>(WI0[p]&255)*.72)WI[p]=mul(WI[p],f)}
 
 /* ---------- cars: stacked sprites, 5 layers rotated into 64 frames ---------- */
@@ -863,7 +874,9 @@ function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)
   else if(th==='lava'){if(sp>8)marks(sr===1?.9:.84);if(sr!==1&&sp>14&&R()<.6)puff(rX+rx*j(),rY+ry*j(),c.alt,R()<.5?'#6a5a58':'#4a3c38',1,28,24,1);
     else if(slide&&R()<.4)puff(rX,rY,c.alt,'#8a7a76',1,16,10,.1)}
   else{/* snow */
-    if(sr===1){if(sp>8)marks(.92);if((slide||(c.gas&&sp>30&&sp<70))&&R()<.4)puff(rX+rx*j(),rY+ry*j(),c.alt,'#ffffff',1,18,14,.15)}
+    if(sr===1||sr===2){if(sp>8)marks(.92);for(const r of[3,-3])wearAdd(rX+rx*r,rY+ry*r,sp);if((slide||(c.gas&&sp>30&&sp<70))&&R()<.4)puff(rX+rx*j(),rY+ry*j(),c.alt,'#ffffff',1,18,14,.15)}
+    else if(sr===11){if(slide&&R()<.35)puff(rX,rY,c.alt,'#f0f8ff',1,18,10,.3)}
+    else if(sr===12){if(sp>8)marks(.9);if(slide&&R()<.4)puff(rX,rY,c.alt,'#a8a098',1,16,10,.2)}
     else if(sr===6){if(slide&&R()<.4)puff(rX,rY,c.alt,'#e8f6ff',1,20,12,.4)}
     else{if(sp>8)marks(.88);if(sp>14&&R()<.8)puff(rX+rx*j(),rY+ry*j(),c.alt,R()<.5?'#ffffff':'#dfe8ff',1,32,32,1)}}}
 function land(c,imp,vf,vl){c.air=false;c.va=0;const k=Math.min(1,Math.abs(vl)/(Math.abs(vf)+1));
@@ -900,13 +913,13 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
   if(tr){const tau=tm%tr.per;cyc=Math.floor(tm/tr.per);dir=cyc%2?-1:1;if(tau<(GW+300)/tr.sp)head=dir>0?-150+tr.sp*tau:GW+150-tr.sp*tau;tr.head=head;tr.dir=dir;
     if(head>-9000&&tr.horn!==cyc&&(me.x-head)*dir>0&&Math.abs(me.x-head)<340&&Math.abs(me.y-tr.y)<220&&st!=='title'){tr.horn=cyc;beep(110,.5,.05);beep(147,.5,.04)}}
   const d=T.dbr;if(d){d.th=dbrTh(tm);d.warn=dbrPh(tm)>2.4&&dbrPh(tm)<7.4}
-  if(T.def.evolve){let L=0;for(const c of ALL)L=Math.max(L,c.laps|0);const k=(st==='race'||st==='done')&&LAPS>1?clamp(L/(LAPS-1),0,1):0;
+  if(T.def.evolve==='lava'){let L=0;for(const c of ALL)L=Math.max(L,c.laps|0);const k=(st==='race'||st==='done')&&LAPS>1?clamp(L/(LAPS-1),0,1):0;
     if(st==='race'&&LAPS>1&&L===LAPS-1&&!T.erupted){T.erupted=true;shakeT=1.8;eruptT=3;beep(45,.6,.09);beep(70,.4,.07,.1)}T.k=k}
   const f=T.lf;if(f){const k=T.k||0,per=f.per-1.6*k,on=f.on+1.6*k,CD=1.2;if(f.lt===undefined)f.lt=tm;f.acc=(f.acc||0)+clamp(tm-f.lt,0,.2)/per;f.lt=tm;const p=(f.acc%1)*per;f.P=per;f.O=on;f.p=p;
     f.cur=p<on?Math.min(1,p/1.1):p<on+CD?1:0;f.cool=p<on?0:p<on+CD?(p-on)/CD:0;f.warn=p>per-1.2}
   for(const b of T.obs){const ox=b.x,oy=b.y;if(b.cx===undefined){b.cx=b.x;b.cy=b.y}
     if(b.k==='slide'){b.x=b.cx+b.amp*Math.sin(2*Math.PI*(tm/b.per+b.ph))}
-    else if(b.k==='plow'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2;b.y=b.y0+(b.y1-b.y0)*tri;b.dir=p<.5?-1:1}
+    else if(b.k==='plow'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2;b.y=b.y0+(b.y1-b.y0)*tri;b.dir=p<.5?-1:1;if(st==='race')plowClear(b)}
     else if(b.k==='twister'){let q=(tm*b.sp)%b.L,k=0;while(q>b.seg[k]){q-=b.seg[k];k++}const a=b.wp[k],c2=b.wp[(k+1)%b.wp.length],u=q/b.seg[k];b.x=a[0]+(c2[0]-a[0])*u;b.y=a[1]+(c2[1]-a[1])*u}
     else if(b.k==='shuttle'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2,e=tri*tri*(3-2*tri);b.x=b.x0+(b.x1-b.x0)*e;b.y=b.y0+(b.y1-b.y0)*e;b.dir=p<.5?1:-1}
     else if(b.k==='rock'){if(b.i>=3+Math.round(4*(T.k||0))){if(b.x>-500&&b.ghost)b.x=-9999;b.ghost=1;b.fq=0;b.vx=b.vy=0;continue}const P2=10,FL=1.7,GR=9.4,u=(tm+b.ph)%P2,cyc=Math.floor((tm+b.ph)/P2),cn=T.def.cone||{x:b.sx,y:b.sy};
@@ -931,7 +944,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.24';
+const VER='0.25';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1148,7 +1161,7 @@ async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noS
     db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
   if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
-function grid(){WI.set(WI0);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
+function grid(){WI.set(WI0);T.wear=T.def.evolve==='snow'?new Float32Array((GW>>2)*(GH>>2)):null;PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
 function toMenu(){cup={on:false};grid();st='menu';show('s-menu')}
 function laps(c){const d=Math.floor(c.total/T.N);if(d<=c.laps)return;
@@ -1369,7 +1382,7 @@ pend=ti;st='loading';loadReady=false;loadReq=false;afterLoad='title';
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
+window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get wear(){return T.wear},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
 }
 
 /* Updates: an installed app is often only resumed, never reloaded, so look for a new version
