@@ -979,7 +979,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.31';
+const VER='0.32';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -991,7 +991,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   help:'← → styr · X/↑ gas · Z/↓ broms och back · Enter paus · Shift ljud',
   track:'BANA: ',vs:'MOT: ',opp:n=>n===0?'INGEN':n+(n===1?' DATOR':' DATORER'),lapsL:n=>n+' VARV',ord:n=>n+(n<3?':A':':E'),placeN:(n,m)=>n===1?'1:A PLATS!':'PLATS '+n+' AV '+m,
   lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
-  lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',erupt:'UTBROTT! SISTA VARVET',resetCar:'TILLBAKA PÅ BANAN',resetBtn:'TILLBAKA PÅ BANAN',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
+  lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',erupt:'UTBROTT! SISTA VARVET',resetCar:'TILLBAKA PÅ BANAN',resetBtn:'TILLBAKA PÅ BANAN',tapSound:'TRYCK PÅ SKÄRMEN FÖR LJUD',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'LJUD PÅ',soundOff:'LJUD AV',
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
   single:'ENKELT LOPP',cupMode:n=>'CUP '+n+' BANOR',cup:'CUP',diffs:['LÄTT NIVÅ','NORMAL NIVÅ','SVÅR NIVÅ','PROFFSNIVÅ'],allTracks:'BANOR: SLUMPAS',nextT:n=>'NÄSTA: '+n,you:'DU',leader:n=>'LEDAREN '+n,leading:'LEDER',lead:n=>'FÖRSPRÅNG '+n,lappedN:n=>'+'+n+' VARV',lapShort:n=>'VARV '+n+'  ',lapTag:n=>'V'+n,
@@ -1003,7 +1003,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   help:'← → steer · X/↑ gas · Z/↓ brake and reverse · Enter pause · Shift sound',
   track:'TRACK: ',vs:'VS: ',opp:n=>n===0?'NOBODY':n+(n===1?' CAR':' CARS'),lapsL:n=>n+(n===1?' LAP':' LAPS'),ord:n=>n+(n%10===1&&n!==11?'ST':n%10===2&&n!==12?'ND':n%10===3&&n!==13?'RD':'TH'),placeN:(n,m)=>n===1?'1ST PLACE!':tr('ord',n)+' OF '+m,
   lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
-  lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',erupt:'ERUPTION! FINAL LAP',resetCar:'BACK ON TRACK',resetBtn:'BACK ON TRACK',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
+  lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',erupt:'ERUPTION! FINAL LAP',resetCar:'BACK ON TRACK',resetBtn:'BACK ON TRACK',tapSound:'TAP THE SCREEN FOR SOUND',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'SOUND ON',soundOff:'SOUND OFF',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
   single:'SINGLE RACE',cupMode:n=>n+'-TRACK CUP',cup:'CUP',diffs:['EASY CPUS','NORMAL CPUS','HARD CPUS','PRO CPUS'],allTracks:'TRACKS: RANDOM',nextT:n=>'NEXT: '+n,you:'YOU',leader:n=>'LEADER '+n,leading:'LEADING',lead:n=>'LEAD '+n,lappedN:n=>'+'+n+(n===1?' LAP':' LAPS'),lapShort:n=>'LAP '+n+'  ',lapTag:n=>'L'+n,
@@ -1087,9 +1087,10 @@ const gpKey=i=>padSwap&&(i==0||i==1)?GP_MAP[i==0?1:0]:GP_MAP[i];
 /* a held button keeps the meaning it had when pressed, so switching A/B with A held does not turn it into a B press */
 const gpHeld={};
 let I={},prev={},E={};
+let gpUsed=false;
 function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;delete KP[k]}
   try{for(const gp of(navigator.getGamepads?navigator.getGamepads():[])){if(!gp||gp.connected===false)continue;
-    for(const i in GP_MAP){const b=gp.buttons&&gp.buttons[i],id=gp.index+':'+i;if(b&&(b.pressed||b.value>.5)){if(!(id in gpHeld))gpHeld[id]=gpKey(+i);q[gpHeld[id]]=1}else delete gpHeld[id]}
+    for(const i in GP_MAP){const b=gp.buttons&&gp.buttons[i],id=gp.index+':'+i;if(b&&(b.pressed||b.value>.5)){if(!(id in gpHeld)){gpHeld[id]=gpKey(+i);gpUsed=true;if(!AC||AC.state!=='running')au()}q[gpHeld[id]]=1}else delete gpHeld[id]}
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
@@ -1415,6 +1416,7 @@ function draw(){
     if(OPP.length){const r=rank(),s=tr('ord',r)+'/'+ALL.length;txt(s,VW-4-tw(s),4,r===1?'#ffe040':r<=3?'#ffffff':'#ff9070')}
     else if(best){const s='B '+fmt(best);txt(s,VW-4-tw(s),4,'#9ad4ff')}}
   if(st==='title'){logo(60);if((blink%1)<.6){g.fillStyle='rgba(12,10,24,.75)';g.fillRect(52,156,136,18);ctxt(tr('pressStart'),161,'#ffffff')}}
+  if((st==='title'||(st==='menu'&&cur==='s-menu'))&&gpUsed&&!mute&&(!AC||AC.state!=='running')){const m=tr('tapSound'),y=st==='title'?184:42;g.fillStyle='rgba(12,10,24,.8)';g.fillRect((VW-tw(m)-10)>>1,y-3,tw(m)+10,14);ctxt(m,y,'#ffd23a')}
   else if(st==='menu'&&cur==='s-menu')logo(16);
   else if(st==='count'&&!cur){lights(4-Math.ceil(cd),false);ctxt(T.name,46,'#ffffff');if(cup.on)ctxt(tr('cupRace',cup.race+1,cup.list.length),58,'#ffd23a')}
   else if(st==='race'&&go>0){lights(3,true);ctxt(tr('go'),48,'logo',2)}
