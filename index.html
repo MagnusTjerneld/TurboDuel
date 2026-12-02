@@ -983,7 +983,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.34';
+const VER='0.35';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1252,6 +1252,8 @@ function ctl(c,dt){const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I
 /* the player's place: cars that finished first, then everyone still racing by distance covered */
 function rank(){let r=1;const mo=order.indexOf(me);for(const o of OPP){if(o.fin){if(mo<0||order.indexOf(o)<mo)r++}else if(mo<0&&o.total>me.total)r++}return r}
 /* finishing order: cars over the line in the order they crossed it, then the rest by distance covered */
+function forceFin(){let last=t;for(const c of OPP.filter(c=>!c.fin).sort((a,b)=>b.total-a.total)){
+    c.fin=true;c.finT=last=Math.max(last+.1,t*LAPS*T.N/Math.max(T.N*.5,c.total));order.push(c)}if(cur==='s-res')renderBoard()}
 const raceOrder=()=>order.concat(ALL.filter(c=>!c.fin).sort((a,b)=>b.total-a.total));
 const PTS=[12,10,8,7,6,5,4,3,2,1];
 const cname=c=>c.isMe?tr('you'):c.name;
@@ -1320,7 +1322,10 @@ function update(dt){
     if(me.fin){st='done';doneT=0;boardT=0;const br=+store.get(raceKey(T.id),0);if(!br||me.finT<br){store.set(raceKey(T.id),me.finT);newRace=true}
       beep(523,.1);beep(659,.1,.06,.12);beep(784,.3,.06,.24)}
   }else if(st==='done'){
-    t+=dt;const was=doneT;doneT+=dt;ai(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of OPP)laps(c);
+    /* the rest of the field runs at four times speed once you are over the line, and after 15 s the stragglers are placed */
+    const was=doneT;doneT+=dt;const n=OPP.some(c=>!c.fin)?4:1;
+    for(let k=0;k<n;k++){t+=dt;ai(me,dt);for(const c of OPP)ai(c,dt);sim(dt);for(const c of OPP)laps(c)}
+    if(doneT>15&&OPP.some(c=>!c.fin))forceFin();
     if(was<1.2&&doneT>=1.2)showResults();
     if(cur==='s-res'&&(boardT-=dt)<=0){boardT=.25;renderBoard()}
   }
