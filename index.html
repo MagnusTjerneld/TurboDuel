@@ -916,6 +916,12 @@ function collide(a,b){if(Math.abs(a.alt-b.alt)>6)return;const dx=b.x-a.x,dy=b.y-
   const va=a.vx*nx+a.vy*ny,vb=b.vx*nx+b.vy*ny;if(va-vb<=0)return;const im=(va-vb)*.8;a.vx-=nx*im;a.vy-=ny*im;b.vx+=nx*im;b.vy+=ny*im;if(va-vb>18){beep(120,.06,.07);puff((a.x+b.x)/2,(a.y+b.y)/2,a.alt+3,'#ffe080',4,40,30,1)}}
 const dbrBad=()=>!!T.dbr&&(dbrState(2.2)===2||dbrState(1.5)===2||dbrState(.8)===2);
 const lfBad=()=>{const f=T.lf,p=(f.p+1.4)%f.P;return p<f.O+1.1||p>f.P-.5};
+/* in snow or blown sand: look along the road ahead and pick the line across it with the least snow,
+   which is where the cars before have driven; a small cost for moving over keeps the lines steady */
+function snowLane(c,la,lim){const{N,TX,TY}=T,D=T.snowD,W=GW>>2;let best=c.lane,bc=1e9;
+  for(let L=-lim;L<=lim;L+=3){let cost=Math.abs(L-c.lane)*.01;for(let k=la;k<=la+36;k+=6){const j=(c.idx+k)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1,x=TX[j]-ty/l*L,y=TY[j]+tx/l*L;
+      const v=D[((y|0)>>2)*W+((x|0)>>2)]||0;cost+=Math.min(1.2,v)*(1+(k<la+18?.5:0))}
+    if(cost<bc){bc=cost;best=L}}return best}
 function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
   if(c.rev>0){c.rev-=dt;c.gas=false;c.brk=true;c.steer=-c.rs;return}
   const la=6+Math.round(sp/13);let tx0=TX[(c.idx+la)%N],ty0=TY[(c.idx+la)%N],scT=false;
@@ -928,9 +934,10 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
   const fx=Math.sin(c.a),fy=-Math.cos(c.a);
   /* each computer car keeps its own line across the road and moves over to pass a car ahead */
   if(c.lane!==undefined&&c.sc<0){c.laneT-=dt;const lim=HW-11;
-    if(c.laneT<=0){c.laneTo=(Math.random()*2-1)*lim;c.laneT=2+Math.random()*3}
+    if(T.snowD){c.snT=(c.snT||0)-dt;if(c.snT<=0){c.snT=.35+Math.random()*.15;c.laneTo=snowLane(c,la,lim);c.laneT=9}}
+    else if(c.laneT<=0){c.laneTo=(Math.random()*2-1)*lim;c.laneT=2+Math.random()*3}
     for(const o of ALL){if(o===c)continue;const ox=o.x-c.x,oy=o.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>0&&ah<32&&Math.abs(lat)<9){c.laneTo=clamp(c.lane+(lat>0?-14:14),-lim,lim);c.laneT=1.2;break}}
-    c.lane+=clamp(c.laneTo-c.lane,-18*dt,18*dt);
+    c.lane+=clamp(c.laneTo-c.lane,-(T.snowD?26:18)*dt,(T.snowD?26:18)*dt);
     const j=(c.idx+la)%N,a=(j+1)%N,b=(j-1+N)%N,tx=TX[a]-TX[b],ty=TY[a]-TY[b],l=Math.hypot(tx,ty)||1;if(!scT){tx0+=-ty/l*c.lane;ty0+=tx/l*c.lane}}
   const dx=tx0-c.x,dy=ty0-c.y,an=Math.atan2(fx*dy-fy*dx,fx*dx+fy*dy);
   c.steer=clamp(an*2.5,-1,1);c.gas=Math.abs(an)<1||sp<25;c.brk=Math.abs(an)>.7&&sp>(T.theme==='snow'?50:(c.brkSp||62))+(c===me?0:DIFF[diff].brk);
@@ -972,7 +979,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.29';
+const VER='0.30';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1438,20 +1445,23 @@ let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;try{while(acc>=DT){update(DT);acc-=DT}draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.__td={surfAt,hPix,me,get cpu(){return OPP[0]||me},get OPP(){return OPP},get st(){return st},TD,cam,useTrack,get T(){return T},start(){show(null);startRace()},get cur(){return cur},get resp(){return RESP},get clock(){return clock},get cup(){return cup},get music(){return !!mSrc},get raceMusic(){return racePlaying},get bkey(){return BKEY},get k(){return T.k},get crust(){return T.crust},get snowD(){return T.snowD},get snowRate(){return snowRate()},get world(){return{WI,IW,IH,S,GW,GH}},get split(){return split},get hud(){return hud}};
-}
 
-/* Updates: an installed app is often only resumed, never reloaded, so look for a new version
-   every time it comes to the front and every 30 minutes. When a new version has taken over,
-   reload, but never in the middle of a race or a cup: wait until the player is back in the menus. */
-let updateReady=false;
+/* Updates: an installed app is often only resumed, never reloaded. So look for a new version every
+   time the player moves between menu screens (at most every 5 s) and every 30 s while they stay there, when the app comes
+   to the front, and every 30 minutes. When a new version has taken over, reload, but only in the
+   menus: never in the middle of a race or a cup. */
+let updateReady=false,swReg=null,wasMenu=false,lastCheck=0;
+const swCheck=()=>{if(!swReg)return;lastCheck=Date.now();swReg.update().catch(()=>{})};let lastPlace='';
 if('serviceWorker' in navigator&&window.isSecureContext){
-  const hadController=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
-    const check=()=>{reg.update().catch(()=>{})};
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
-    setInterval(check,30*60*1000)}).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)updateReady=true});
-  setInterval(()=>{if(updateReady&&(st==='title'||st==='menu')){updateReady=false;location.reload()}},1000)}
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{swReg=reg;
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)swCheck()});
+    setInterval(swCheck,30*60*1000)}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)updateReady=true;hadController=true});
+  setInterval(()=>{const inMenu=st==='title'||st==='menu',place=st+':'+cur;
+    if(inMenu&&((place!==lastPlace&&Date.now()-lastCheck>5000)||Date.now()-lastCheck>30000))swCheck();wasMenu=inMenu;lastPlace=place;
+    if(updateReady&&inMenu){updateReady=false;location.reload()}},1000)}
+}
 </script>
 </body>
 </html>

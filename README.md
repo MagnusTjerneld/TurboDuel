@@ -75,7 +75,7 @@ Allt är statiska filer. Kräver HTTPS för att kunna installeras som app.
 
 ## Uppdatera
 
-Ändra `VER` i `index.html` och `VERSION` i `sw.js` vid varje ändring. Appen letar efter en ny version varje gång den kommer fram på skärmen (och var 30:e minut) och laddar om sig själv när spelaren är i menyerna, aldrig mitt i ett lopp eller en cup. Versionen syns under INSTÄLLNINGAR.
+Ändra `VER` i `index.html` och `VERSION` i `sw.js` vid varje ändring. Appen letar efter en ny version när spelaren byter skärm i menyerna (högst var femte sekund), var 30:e sekund medan spelaren är kvar i menyerna, när appen kommer fram på skärmen och var 30:e minut. När en ny version har tagit över laddar appen om sig själv, men bara i menyerna, aldrig mitt i ett lopp eller en cup. Versionen syns under INSTÄLLNINGAR.
 
 ## Licens
 

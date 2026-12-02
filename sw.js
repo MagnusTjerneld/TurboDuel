@@ -1,6 +1,6 @@
 // Turbo Duel service worker: the whole app is cached so it starts offline.
 // build.py sets VERSION from VER in game.js, so phones pick up each new version.
-const VERSION = 'turboduel-0.29';
+const VERSION = 'turboduel-0.30';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'fonts/press-start-2p-latin-400-normal.woff2', 'fonts/rubik-latin-800-italic.woff2',
