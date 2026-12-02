@@ -349,12 +349,13 @@ const DEFS=[
   pond:{x:880,y:230,rx:170,ry:90,ice:1,holes:9},trees:300,
   sc:[{pts:[[1196,560],[1165,420],[1080,300],[930,240],[760,236],[600,250],[470,262]],hw:9,kind:'ice'}],
   obs:[{k:'plow',x:120,y0:330,y1:630,per:16}]},
- {id:'dune',name:'DUNE RUN',style:'circuit',theme:'sand',w:1280,h:960,hw:24,noCurb:1,shoulder:1,
+ {id:'dune',name:'DUNE RUN',style:'circuit',theme:'sand',w:1280,h:960,hw:24,noCurb:1,shoulder:1,evolve:'sand',
   cp:[[640,860],[900,870],[1080,840],[1180,740],[1200,600],[1190,440],[1170,300],[1100,170],[960,120],[800,150],[700,240],[620,330],[520,360],[400,322],[300,200],[180,160],[100,260],[90,420],[120,560],[200,640],[300,700],[360,800],[460,860]],
-  feat:[{k:'hump',x:700,y:864,len:26,h:9},{k:'hump',x:792,y:867,len:26,h:10},{k:'hump',x:884,y:869,len:26,h:9},{k:'hump',x:976,y:860,len:24,h:8},
-    {k:'wash',x:94,y:330,len:60,amp:2.4,per:5},{k:'hump',x:1050,y:140,len:22,h:7},{k:'kick',x:280,y:690,len:7,h:9}],
+  feat:[{k:'hump',x:715,y:865,len:38,h:5},{k:'hump',x:840,y:869,len:38,h:5.5},{k:'hump',x:965,y:861,len:36,h:5},
+    {k:'wash',x:94,y:330,len:60,amp:2,per:5},{k:'hump',x:1050,y:140,len:30,h:5}],
   canyon:{a:[1199,655],b:[1176,320]},
-  pond:{x:238,y:410,rx:70,ry:40},pools:[{x:176,y:474,rx:30,ry:20,t:7}],palms:{x:225,y:440,r:135,n:30},
+  pond:{x:238,y:410,rx:70,ry:40},pools:[{x:176,y:474,rx:30,ry:20,t:7},{x:935,y:640,rx:52,ry:30,t:7,wob:.15}],palms:[{x:225,y:440,r:135,n:30},{x:935,y:640,r:90,n:18}],
+  pyramids:[{x:640,y:610,r:72,h:46},{x:800,y:500,r:44,h:28},{x:500,y:560,r:34,h:22}],
   sc:[{pts:[[400,322],[340,350],[270,385],[205,440],[150,500],[120,560]],hw:9,kind:'sand',ai:.4}],
   obs:[{k:'twister',wp:[[760,80],[900,250],[1040,110],[860,70]],sp:36},{k:'twister',wp:[[560,770],[760,915],[980,790],[760,760]],sp:30}]},
  {id:'harbour',name:'HARBOUR CITY',style:'street',theme:'city',w:1280,h:960,hw:22,
@@ -393,7 +394,7 @@ const SURFS={
  dirt:{1:{max:115,coast:.8,drag:0,grip:5.5,acc:150,rot:.8},5:{max:62,coast:2.2,drag:1.2,grip:2.4,acc:110,rot:.45},6:{max:52,coast:2.6,drag:1.8,grip:3.2,acc:100,rot:.55}},
  grass:{1:{max:125,coast:.7,drag:0,grip:7,acc:155,rot:.85},2:{max:100,coast:1,drag:.2,grip:5.5,acc:140,rot:.7},0:{max:62,coast:2,drag:.8,grip:3.5,acc:120,rot:.5},4:{max:38,coast:3,drag:1.8,grip:2.6,acc:100,rot:.4}},
  snow:{1:{max:112,coast:.6,drag:0,grip:3.6,acc:135,rot:.62},2:{max:92,coast:1,drag:.3,grip:3,acc:120,rot:.52},0:{max:52,coast:1.8,drag:1.1,grip:2.4,acc:105,rot:.42},4:{max:30,coast:3,drag:2,grip:2,acc:90,rot:.35},6:{max:106,coast:.12,drag:0,grip:.4,acc:58,rot:.1},13:{max:90,coast:1.2,drag:.45,grip:3,acc:118,rot:.54},14:{max:72,coast:1.8,drag:.9,grip:2.6,acc:104,rot:.46}},
- sand:{1:{max:118,coast:.8,drag:0,grip:5,acc:148,rot:.75},2:{max:94,coast:1.1,drag:.3,grip:4,acc:130,rot:.62},0:{max:52,coast:2.4,drag:1.4,grip:1.9,acc:100,rot:.38},4:{max:30,coast:3.4,drag:2.4,grip:1.6,acc:80,rot:.3}},
+ sand:{13:{max:88,coast:1.3,drag:.5,grip:3.2,acc:118,rot:.55},14:{max:68,coast:1.9,drag:1,grip:2.7,acc:104,rot:.46},1:{max:118,coast:.8,drag:0,grip:5,acc:148,rot:.75},2:{max:94,coast:1.1,drag:.3,grip:4,acc:130,rot:.62},0:{max:52,coast:2.4,drag:1.4,grip:1.9,acc:100,rot:.38},4:{max:30,coast:3.4,drag:2.4,grip:1.6,acc:80,rot:.3}},
  city:{1:{max:130,coast:.6,drag:0,grip:7.5,acc:160,rot:.9},2:{max:110,coast:.8,drag:.1,grip:6,acc:150,rot:.8},0:{max:60,coast:2,drag:.8,grip:4,acc:120,rot:.5}},
  lava:{10:{max:78,coast:1.5,drag:.6,grip:4,acc:118,rot:.6},1:{max:120,coast:.75,drag:0,grip:5.4,acc:150,rot:.8},2:{max:96,coast:1,drag:.25,grip:4.4,acc:135,rot:.66},0:{max:56,coast:2.1,drag:1.1,grip:2.8,acc:108,rot:.46},4:{max:34,coast:3,drag:2,grip:2.2,acc:92,rot:.38}}};
 
@@ -423,6 +424,8 @@ function filletPath(V,r,closed,out){const n=V.length,seg=[];
     const a0=Math.atan2(f.p1[1]-f.cy,f.p1[0]-f.cx),m=Math.max(2,Math.ceil(f.rr*f.th));for(let k=0;k<m;k++){const a=a0+f.cw*f.th*k/m;push(f.cx+Math.cos(a)*f.rr,f.cy+Math.sin(a)*f.rr)}cur=f.p2}
   if(!closed)push(cur[0],cur[1])}
 const flowW=(w,u)=>w+2*Math.sin(u*.21)+1.3*Math.sin(u*.53+1);
+/* smooth value noise, 0..1 */
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),u=x-xi,v=y-yi,su=u*u*(3-2*u),sv=v*v*(3-2*v),a=hash(xi,yi)%1000,b=hash(xi+1,yi)%1000,c=hash(xi,yi+1)%1000,d=hash(xi+1,yi+1)%1000;return(a+(b-a)*su+(c-a)*sv+(a-b-c+d)*su*sv)/1000}
 function buildTrack(def,C){
   GW=def.w;GH=def.h;IW=GW;IH=GH+OY;HW=def.hw;
   if(!S||S.length!==GW*GH){S=new Uint8Array(GW*GH);HF=new Float32Array(GW*GH);COL=new Uint32Array(GW*GH);FC=new Uint32Array(GW*GH);LYR=new Uint8Array(GW*GH);DD=new Float32Array(GW*GH);SCP=new Uint8Array(GW*GH);WI=new Uint32Array(IW*IH);WD=new Int16Array(IW*IH)}
@@ -461,7 +464,7 @@ function buildTrack(def,C){
   const ang=j=>{const a=(j+1)%N,b=(j-1+N)%N;return Math.atan2(TY[a]-TY[b],TX[a]-TX[b])},TURN=new Float32Array(N),KS=new Float32Array(N);
   for(let j=0;j<N;j++){let d=ang((j+6)%N)-ang((j-6+N)%N);while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;TURN[j]=d}
   for(let j=0;j<N;j++){let m=0;for(let k=-9;k<=9;k++){const v=TURN[(j+k+N)%N];if(Math.abs(v)>Math.abs(m))m=v}KS[j]=m}
-  t.KS=KS;const KR=new Float32Array(N);for(let j=0;j<N;j++){let m=0;for(let k=-16;k<=16;k++)m+=TURN[(j+k+N)%N]*(1-Math.abs(k)/17);KR[j]=m/17}t.KR=KR;
+  t.KS=KS;const KR=new Float32Array(N);for(let j=0;j<N;j++){let m=0;for(let k=-16;k<=16;k++)m+=TURN[(j+k+N)%N]*(1-Math.abs(k)/17);KR[j]=m/17}t.KR=KR;const SH=new Uint8Array(GW*GH);
   const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
   const P=t.P,arena=def.style==='arena',snow=def.theme==='snow',street=def.style==='street',sandy=def.theme==='sand',lavaT=def.theme==='lava';
   if(C){/* from the device cache: the finished maps and what the passes put on the track */
@@ -479,6 +482,11 @@ function buildTrack(def,C){
   const PV=new Uint8Array(GW*GH);
   const pave=(x,y,h)=>h%23===0?P.off[2]:(((x>>3)+(y>>3))&1)?P.off[0]:P.off[1];
   const rockC=(x,y,h)=>P.rock[(((y>>2)+((h>>5)%3===0?1:0))%4)];
+  /* a canyon wall pixel: a scree strip at the foot, a steep uneven face, a bumpy rock top, sloping away outside */
+  const canyonPx=(i,x,y,h,d,bi,bt)=>{const base=prof(bi+bt),e=d-HW,edgeN=2+7*vn(x/22,y/22),R=12+13*vn(x/26+5,y/26)+4*vn(x/8,y/8),out=d-(HW+WALL+40);
+    if(out<=0&&e<edgeN){S[i]=0;HF[i]=base;FC[i]=0;COL[i]=h%9===0?P.rock[4]:h%13===0?P.rock[1]:P.off[h%3===0?3:0];return}
+    const hgt=out>0?R*Math.max(0,1-out/32)**2:Math.min((e-edgeN)*2.6+3,R);if(out>0&&hgt<2){S[i]=0;HF[i]=hgt;return}
+    S[i]=out>0&&hgt<6?0:3;HF[i]=(out>0?0:base)+hgt;const band=(Math.floor(HF[i]/3)+(h%11===0?1:0))%4;COL[i]=mul(P.rock[band],.86+Math.min(.3,HF[i]/90));FC[i]=mul(P.rock[(band+1)%4],.72);SH[i]=1};
   const CS=44,GX=Math.ceil(GW/CS),GY=Math.ceil(GH/CS),bins=Array.from({length:GX*GY},()=>[]);
   for(let j=0;j<N;j++){const k=(j+1)%N;bins[(((TY[j]+TY[k])/2/CS)|0)*GX+(((TX[j]+TX[k])/2/CS)|0)].push(j)}
   const sbins=Array.from({length:GX*GY},()=>[]);t.sc.forEach((sc,q)=>{for(let k=0;k<sc.M-1;k++)sbins[(((sc.SY[k]+sc.SY[k+1])/2/CS)|0)*GX+(((sc.SX[k]+sc.SX[k+1])/2/CS)|0)].push([q,k])});
@@ -519,7 +527,7 @@ function buildTrack(def,C){
     else if(false){/* (no embankment: the bridge has concrete sides) */
       LYR[i]=2;S[i]=3;HF[i]=prof(ui+ut)*(1-(dU-HW-WALL)/10);COL[i]=offCol(x,y,h)}
     else if(bi<0||d>=HW+WALL+40){S[i]=(arena||street)?3:0;COL[i]=street?pave(x,y,h):arena?P.off[h%6===0?1:0]:offCol(x,y,h);if(street)PV[i]=1;
-      if(bi>=0&&t.canyon[bi]&&d<HW+WALL+72){const q=(d-HW-WALL-40)/32;HF[i]=20*(1-q)*(1-q);if(q<.4)COL[i]=rockC(x,y,h)}}
+      if(bi>=0&&t.canyon[bi]&&d<HW+WALL+72)canyonPx(i,x,y,h,d,bi,bt)}
     else{
       if(t.tunnel[bi]&&d<HW+WALL)LYR[i]=1;
       if(d<HW){let hh=prof(bi+bt),ty=1;
@@ -532,8 +540,8 @@ function buildTrack(def,C){
         else if(arena)COL[i]=h%41===0?P.wat[2]:(y%4===0&&(x+(y>>2)*5)%11<4)?P.wat[1]:P.wat[0];
         else COL[i]=h%23===0?P.ice[3]:h%5===0?P.ice[1]:((x+2*y)%19===0)?P.ice[2]:P.ice[0]}
       else if(street&&roX(bi,side)>0&&d<HW+roX(bi,side)){const ex=roX(bi,side),r=P.road;S[i]=1;EX[i]=ex;COL[i]=d>HW+ex-1.5?r[3]:h%7===0?r[1]:h%11===0?r[2]:r[0]}
-      else if(t.walled[bi]&&d<HW+WALL+(street?roX(bi,side):0)){S[i]=3;if(street)EX[i]=roX(bi,side);if(t.canyon[bi]){HF[i]=prof(bi+bt)+18+(h%4);COL[i]=rockC(x,y,h);FC[i]=P.rock[3]}else{HF[i]=prof(bi+bt)+(arena?7:5);const a=(arena||street)?(bi>>2)&1:0;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
-      else if(t.canyon[bi]){S[i]=3;HF[i]=prof(bi+bt)+19+hash(x>>2,y>>2)%4;COL[i]=rockC(x,y,h);FC[i]=P.rock[3]}
+      else if(t.walled[bi]&&d<HW+WALL+(street?roX(bi,side):0)){S[i]=3;if(street)EX[i]=roX(bi,side);if(t.canyon[bi])canyonPx(i,x,y,h,d,bi,bt);else{HF[i]=prof(bi+bt)+(arena?7:5);const a=(arena||street)?(bi>>2)&1:0;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
+      else if(t.canyon[bi])canyonPx(i,x,y,h,d,bi,bt);
       else if(arena||street){S[i]=3;if(street){COL[i]=pave(x,y,h);PV[i]=1;EX[i]=roX(bi,side)}else COL[i]=h%6===0?P.off[1]:h%17===0?P.off[2]:P.off[0]}
       else if(d<HW+4&&!t.walled[bi]&&!def.noCurb){S[i]=1;HF[i]=prof(bi+bt);const red=(bi>>1)&1,edge=d>HW+2.8,c=P.curb;COL[i]=red?(edge?c[2]:c[0]):(edge?c[3]:c[1])}
       else{const k=KS[bi],ak=Math.abs(k),out=k*side<0,e=d-HW-4;
@@ -542,7 +550,7 @@ function buildTrack(def,C){
         else{S[i]=e<14?2:0;COL[i]=offCol(x,y,h)}}
     }
     if((def.shoulder||def.field)&&d>=HW&&LYR[i]===0&&!(bi>=0&&t.canyon[bi])&&(S[i]===0||S[i]===2||S[i]===4||(S[i]===3&&def.field))){const base=def.field?fieldAt(x,y):0,rh=bi>=0?prof(bi+bt):base,k=clamp((d-HW-2)/(def.field?34:26),0,1);HF[i]+=rh+(base-rh)*k}
-    if(S[i]===0||(def.field&&S[i]===2)||(arena&&S[i]===3&&d>=HW+WALL&&LYR[i]===0)){let hh=0;for(const q of HB[((y>>6)*HBX)+(x>>6)]){const r2=((x-q.x)**2+(y-q.y)**2)/(q.r*q.r);if(r2<1)hh+=q.a*(1-r2)**2}HF[i]+=hh*clamp((d-HW-WALL-(arena?0:8))/10,0,1)}
+    if(S[i]===0||((def.field||sandy)&&(S[i]===2||S[i]===4))||(arena&&S[i]===3&&d>=HW+WALL&&LYR[i]===0)){let hh=0;for(const q of HB[((y>>6)*HBX)+(x>>6)]){const r2=((x-q.x)**2+(y-q.y)**2)/(q.r*q.r);if(r2<1)hh+=q.a*(1-r2)**2}HF[i]+=hh*clamp((d-HW-WALL-(arena?0:8))/10,0,1)}
     if(sq>=0&&bS<(t.sc[sq].hw+WALL+16)**2)PV[i]=0;
     if(sq>=0){const sc=t.sc[sq],dS=Math.sqrt(bS),mainRoad=d<HW+(arena||street?0:4)||LYR[i]===2;
       if(dS<sc.hw&&!mainRoad){SCP[i]=1;PV[i]=0;S[i]=sc.surf;HF[i]=profSc(sc,sk+su)+(def.field?scField(x,y,bi,bt,d):0);
@@ -634,14 +642,24 @@ function buildTrack(def,C){
   const okAt=(x,y,r,m)=>{for(let dy=-r;dy<=r;dy+=2)for(let dx=-r;dx<=r;dx+=2){const i=(y+dy)*GW+x+dx;if(S[i]!==0||DD[i]<HW+m)return false}return true};
   if(street){}
   else if(sandy||lavaT){
-    if(def.palms){const pm=def.palms,c=P.tree;let n=0;for(let k=0;k<3000&&n<pm.n;k++){const a=rnd()*Math.PI*2,rr=Math.sqrt(rnd())*pm.r,x=pm.x+Math.cos(a)*rr|0,y=pm.y+Math.sin(a)*rr|0;if(!okAt(x,y,7,10))continue;n++;const sd2=rnd()*6;
+    /* pyramids: stepped sandstone, lit from the side by the slope shading */
+    for(const py of def.pyramids||[]){const SS=H(['#e0bc7c','#d4ac68','#ecc890','#b88c50']);for(let dy=-py.r;dy<=py.r;dy++)for(let dx=-py.r;dx<=py.r;dx++){const x=py.x+dx,y=py.y+dy,i=y*GW+x;if(S[i]!==0&&S[i]!==2)continue;
+      const m=Math.max(Math.abs(dx),Math.abs(dy)),hg=py.h*(1-m/py.r),st2=Math.floor(hg/3)*3+Math.min(3,(hg%3)*3),edge=hg%3<.9,h=hash(x,y);HF[i]+=st2;S[i]=3;SH[i]=1;
+      COL[i]=edge?SS[3]:m<2?SS[2]:h%9===0?SS[1]:SS[0];FC[i]=mul(SS[(Math.floor(hg/3))%2?0:3],.8)}}
+    for(const pm of[].concat(def.palms||[])){const c=P.tree;let n=0;for(let k=0;k<3000&&n<pm.n;k++){const a=rnd()*Math.PI*2,rr=Math.sqrt(rnd())*pm.r,x=pm.x+Math.cos(a)*rr|0,y=pm.y+Math.sin(a)*rr|0;if(!okAt(x,y,7,10))continue;n++;const sd2=rnd()*6;
       for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const q=dx*dx+dy*dy;if(q>49)continue;const rr2=Math.sqrt(q)/7,an=Math.atan2(dy,dx),fr=rr2<.3||Math.cos(an*5+sd2)>.35;if(!fr)continue;const i=(y+dy)*GW+x+dx;
         HF[i]+=11+3*(1-rr2);COL[i]=rr2<.25?c[3]:rr2>.75?c[0]:(dx+dy<0?c[2]:c[1]);FC[i]=rr2<.3?c[3]:c[0];S[i]=3}
       for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++){const i=(y+dy+5)*GW+x+dx+3;if(S[i]===0)COL[i]=mul(COL[i],.7)}}}
     const RC=lavaT?H(['#2e2626','#3e3434','#5a4a46']):P.tyre;
     for(let k=0,n=0;k<6000&&n<(lavaT?70:45);k++){const r=3+(rnd()*4|0),x=12+rnd()*(GW-24)|0,y=44+rnd()*(GH-56)|0;if(!okAt(x,y,r+2,14))continue;n++;blob(x,y,r,3+r,RC,RC[0])}
-    if(sandy)for(let k=0,n=0;k<6000&&n<26;k++){const x=12+rnd()*(GW-24)|0,y=44+rnd()*(GH-56)|0;if(!okAt(x,y,4,16))continue;n++;const G=hx('#3c8a3c'),GD=hx('#2a6a2a'),GL=hx('#5cae4c');
-      for(const[dx,dy,hh]of[[0,0,13],[1,0,13],[0,1,13],[1,1,13],[-2,0,9],[-2,1,9],[-1,1,6],[3,-1,10],[3,0,10],[2,0,7]]){const i=(y+dy)*GW+x+dx;HF[i]+=hh;COL[i]=dx<1?GL:G;FC[i]=GD;S[i]=3}}}
+    /* saguaro cacti: a ribbed trunk with one or two raised arms; and round barrel cacti with flowers */
+    if(sandy){const G=hx('#3c8a3c'),GD=hx('#2a6a2a'),GL=hx('#6cc05a'),GR=hx('#22582a'),FL=[hx('#ff6aa0'),hx('#ffd23a')];
+      for(let k=0,n=0;k<8000&&n<34;k++){const x=12+rnd()*(GW-24)|0,y=44+rnd()*(GH-56)|0;if(!okAt(x,y,6,18))continue;n++;const T0=16+(rnd()*7|0),L=rnd()<.7,R2=rnd()<.7||!L;
+        const px=(dx,dy,hh,top)=>{const i=(y+dy)*GW+x+dx;HF[i]+=hh;COL[i]=top;FC[i]=(x+dx)%2?GD:G;S[i]=3};
+        for(let dx=0;dx<3;dx++)for(let dy=0;dy<2;dy++)px(dx,dy,T0+(dx===1?1:0),dx===0?GL:dx===1?G:GR);
+        if(L){const a=8+(rnd()*4|0);px(-2,0,a,GL);px(-2,1,a,G);px(-1,1,a-4,G)}if(R2){const a=10+(rnd()*4|0);px(4,0,a,G);px(4,1,a,GR);px(3,1,a-5,G)}}
+      for(let k=0,n=0;k<6000&&n<22;k++){const x=12+rnd()*(GW-24)|0,y=44+rnd()*(GH-56)|0;if(!okAt(x,y,4,14))continue;n++;
+        for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const q=dx*dx+dy*dy;if(q>9)continue;const i=(y+dy)*GW+x+dx,hh=5*Math.sqrt(1-q/10);HF[i]+=hh;S[i]=3;FC[i]=GD;COL[i]=q<2&&(dx+dy)%2===0?FL[k%2]:(dx&1)?G:dx+dy<-1?GL:GD}}}}
   else if(!arena){const TR=[],want=def.trees||60;
     for(let k=0;k<12000&&TR.length<want;k++){const r=5+(rnd()*3|0),x=12+rnd()*(GW-24)|0,y=40+rnd()*(GH-52)|0;if(!free(x,y,r+4)||DD[y*GW+x]<HW+20||(def.rail&&Math.abs(y-def.rail.y)<16))continue;let ok=true;for(const q of TR)if((q[0]-x)**2+(q[1]-y)**2<(q[2]+r+2)**2)ok=false;if(ok)TR.push([x,y,r])}
     for(const[x,y,r]of TR)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const i=(y+dy+3)*GW+x+dx+3;if(S[i]===0)COL[i]=mul(COL[i],.66)}
@@ -664,7 +682,7 @@ function buildTrack(def,C){
   WI.fill(SKY);WD.fill(-1);
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
     const i=gy*GW+gx,h=HF[i],hi=Math.round(h);
-    let s=1;if(!FC[i]||FT[i]){const a=gx>0?HF[i-1]:h,b=gx<GW-1?HF[i+1]:h,c=gy>0?HF[i-GW]:h,d=gy<GH-1?HF[i+GW]:h;s=clamp(1+.07*((b-a)+(d-c)),.62,1.35)}
+    let s=1;if(!FC[i]||FT[i]||SH[i]){const a=gx>0?HF[i-1]:h,b=gx<GW-1?HF[i+1]:h,c=gy>0?HF[i-GW]:h,d=gy<GH-1?HF[i+GW]:h;s=clamp(1+.07*((b-a)+(d-c)),.62,1.35)}
     if(def.field&&!FC[i]&&S[i]!==9){const a=gx>0?HF[i-1]:h,b=gx<GW-1?HF[i+1]:h,c=gy>0?HF[i-GW]:h,d=gy<GH-1?HF[i+GW]:h;s=clamp(1+.3*((b-a)+(d-c)),.55,1.5)*(.72+h/150);if(gx<GW-1&&gy<GH-1&&(Math.floor(h/5)!==Math.floor(HF[i+1]/5)||Math.floor(h/5)!==Math.floor(HF[i+GW]/5)))s*=.8}
     const iy=gy-hi+OY;if(iy>=0&&iy<IH){WI[iy*IW+gx]=mul(COL[i],s);WD[iy*IW+gx]=gy}
     const hn=gy<GH-1?Math.round(HF[i+GW]):0,fc=FC[i]||(LYR[i]===2?CONCF:hi-hn<=1?mul(COL[i],s*.9):mul(COL[i],.62));
@@ -729,10 +747,11 @@ const carH=c=>inTun(c)?prof(c.s):hPix(c.x,c.y);
 const WC4=4,SNOW_A=.35,SNOW_B=.8;
 function snowPaint(c,stage){const W=GW>>2,cx=(c%W)*WC4,cy=(c/W|0)*WC4;for(let gy=cy;gy<cy+WC4;gy++)for(let gx=cx;gx<cx+WC4;gx++){const i=gy*GW+gx;if(S[i]!==1&&S[i]!==2)continue;
     const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)continue;const h=hash(gx,gy),c0=WI0[p];
-    if(stage===0){WI[p]=c0;continue}if(stage===1&&h%10<3){WI[p]=c0;continue}const a=stage===1?.4+(h%5)*.06:.78+(h%4)*.05,r=c0&255,g2=(c0>>8)&255,b=(c0>>16)&255,wr=h%7===0?236:250,wg=h%7===0?242:252;
-    WI[p]=rgb(r+(wr-r)*a|0,g2+(wg-g2)*a|0,b+(255-b)*a|0)}}
+    if(stage===0){WI[p]=c0;continue}if(stage===1&&h%10<3){WI[p]=c0;continue}const a=stage===1?.4+(h%5)*.06:.78+(h%4)*.05,r=c0&255,g2=(c0>>8)&255,b=(c0>>16)&255,sand=T.theme==='sand',rip=sand&&((gy+(gx>>3))%4===0);
+    const wr=sand?(rip?226:246):h%7===0?236:250,wg=sand?(rip?190:216):h%7===0?242:252,wb=sand?(rip?132:160):255;WI[p]=rgb(r+(wr-r)*a|0,g2+(wg-g2)*a|0,b+(wb-b)*a|0)}}
+function sandDrop(x,y,dt){const D=T.snowD,W=GW>>2;for(let cy=(y-18)>>2;cy<=(y+18)>>2;cy++)for(let cx=(x-18)>>2;cx<=(x+18)>>2;cx++){if(cx<0||cy<0||cx>=W||cy>=(GH>>2))continue;const dd=Math.hypot(cx*4+2-x,cy*4+2-y);if(dd>18)continue;const c=cy*W+cx,v=D[c],n=Math.min(1.2,v+.9*dt*(1-dd/18));D[c]=n;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 const snowStage=v=>v>=SNOW_B?2:v>=SNOW_A?1:0;
-function snowSetup(){T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow')return;const W=GW>>2,H2=GH>>2,D=new Float32Array(W*H2),C=[];
+function snowSetup(){T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow'&&T.def.evolve!=='sand')return;const W=GW>>2,H2=GH>>2,D=new Float32Array(W*H2),C=[];
   for(let cy=0;cy<H2;cy++)for(let cx=0;cx<W;cx++){let n=0;for(let y=cy*4;y<cy*4+4;y+=2)for(let x=cx*4;x<cx*4+4;x+=2){const q=S[y*GW+x];if(q===1||q===2)n++}if(n)C.push(cy*W+cx)}
   T.snowD=D;T.snowCells=Int32Array.from(C);T.snowJ=new Float32Array(W*H2).map((_,k)=>.85+.3*((hash(k,77)%100)/100));T.snowAcc=0}
 /* how hard it snows: light at the start, a blizzard by the end of the race */
@@ -876,7 +895,7 @@ function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)
     if(sr===1){if(slide){marks(.8);if(R()<.35)puff(rX,rY,c.alt,'#d8d8e0',1,16,10,.05)}}
     else if(sr===0||sr===2){if(sp>8)marks(.9);if(sp>18&&R()<.55)puff(rX+rx*j(),rY+ry*j(),c.alt,'#1f6426',1,24,25,1)}
     else if(sr===4){if(sp>8)marks(.88);if(sp>15&&R()<.7)puff(rX+rx*j(),rY+ry*j(),c.alt,'#c6a45c',1,30,30,1)}}
-  else if(th==='sand'){if(sp>8)marks(sr===1?.93:.87);
+  else if(th==='sand'){if(sp>8)marks(sr===1?.93:.87);if(sr===1||sr===2||sr===13||sr===14){for(const r of[3,-3,1.5,-1.5])snowPress(rX+rx*r,rY+ry*r,sp);if(sr>=13&&sp>12&&R()<.7)puff(rX+rx*j(),rY+ry*j(),c.alt,R()<.5?'#f4d898':'#e0bc7c',1,26+sp*.2,22,1)}
     if(sr!==1&&sp>12&&R()<.8)puff(rX+rx*j(),rY+ry*j(),c.alt,R()<.5?'#f4d898':'#e0bc7c',1,34,30,1);
     else if(sr===1&&(slide||(c.gas&&sp>30&&sp<80))&&R()<.4)puff(rX+rx*j(),rY+ry*j(),c.alt,'#d8b07a',1,18,12,.1)}
   else if(th==='city'){if(slide&&sp>20){marks(.72);if(R()<.5)puff(rX+rx*j(),rY+ry*j(),c.alt,'#e0e0e8',1,16,10,.04)}}
@@ -953,7 +972,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.27';
+const VER='0.29';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1206,7 +1225,8 @@ function poles(dt){for(const p of T.poles||[]){
   for(const c of ALL){const dx=p.x-c.x,dy=p.y-c.y;if(dx*dx+dy*dy>30||c.alt>hPix(p.x,p.y)+9)continue;
     p.down=1;p.vx=c.vx*.8+dx*6;p.vy=c.vy*.8+dy*6;p.ang=Math.atan2(p.vy,p.vx);c.vx*=.9;c.vy*=.9;if(c===me)beep(520,.04,.03);puff(p.x,p.y,hPix(p.x,p.y)+4,'#ffffff',3,30,25,1);break}}}
 function twist(dt){for(const b of T.obs){if(b.k!=='twister')continue;
-    for(const c of ALL){const dx=c.x-b.x,dy=c.y-b.y,d=Math.hypot(dx,dy);if(d>26||d<.5||c.alt>hPix(b.x,b.y)+20)continue;const f=1-d/26;c.vx+=(-dy/d*170-dx/d*40)*f*dt;c.vy+=(dx/d*170-dy/d*40)*f*dt;c.a+=1.6*f*dt;if(c===me&&Math.random()<.05)beep(90+Math.random()*40,.05,.02)}
+    for(const c of ALL){const dx=c.x-b.x,dy=c.y-b.y,d=Math.hypot(dx,dy);if(d>34||d<.5||c.alt>hPix(b.x,b.y)+24)continue;const f=1-d/34;c.vx+=(-dy/d*430+dx/d*90)*f*dt;c.vy+=(dx/d*430+dy/d*90)*f*dt;c.vx*=1-.9*f*dt;c.vy*=1-.9*f*dt;c.a+=4.5*f*dt;if(c===me&&Math.random()<.12)beep(80+Math.random()*60,.06,.03)}
+    if(T.snowD&&(st==='race'||st==='done'))sandDrop(b.x,b.y,dt);
     if(Math.abs(b.x-cam.x-VW/2)<VW&&Math.abs(b.y-cam.y-VH/2)<VH)for(let k=0;k<9&&PT.length<260;k++){const a=Math.random()*6.283,r=2+Math.random()*(4+Math.random()*10),al=hPix(b.x,b.y)+Math.random()*24;
       PT.push({x:b.x+Math.cos(a)*r,y:b.y+Math.sin(a)*r*.6,alt:al,vx:-Math.sin(a)*60,vy:Math.cos(a)*36,va:30+Math.random()*30,l:.3+Math.random()*.3,col:Math.random()<.45?0xff2a5a8a:Math.random()<.5?0xffd8f0ff:0xff4a7ab0,gr:.05})}}
   if(T.theme==='lava')for(let k=0;k<3;k++){const x=cam.x+Math.random()*VW,y=cam.y+Math.random()*(VH+40);if(surfAt(x,y)===9&&PT.length<240)PT.push({x,y,alt:hPix(x,y),vx:(Math.random()-.5)*10,vy:0,va:20+Math.random()*30,l:.4+Math.random()*.4,col:Math.random()<.6?0xff1a8aff:0xff40e0ff,gr:.1})}}
@@ -1361,10 +1381,14 @@ function lights(n,green){g.fillStyle='rgba(12,10,24,.85)';g.fillRect(94,20,52,20
 function logo(y){for(let i=0;i<8;i++){const yy=y-6+((i*5+(blink*24|0))%34);g.fillStyle=LOGO[i%8];g.globalAlpha=.3;g.fillRect(0,yy,VW,2);g.globalAlpha=1}ctxt('TURBO DUEL',y,'logo',2)}
 /* falling snow in front of everything: more and bigger flakes, a stronger wind and a white haze as it gets harder */
 const FLK=Array.from({length:420},(_,k)=>({x:Math.random()*VW,y:Math.random()*VH,z:.4+Math.random()*.9,k}));let flLast=null;
-function drawSnowfall(cx,cy){const r=snowRate(),n=Math.round(60+360*r),dt=1/60,wind=8+38*r,mx=flLast?cx-flLast[0]:0,my=flLast?cy-flLast[1]:0;flLast=[cx,cy];
+function drawSnowfall(cx,cy){if(T.theme==='sand'){drawSandstorm(cx,cy);return}const r=snowRate(),n=Math.round(60+360*r),dt=1/60,wind=8+38*r,mx=flLast?cx-flLast[0]:0,my=flLast?cy-flLast[1]:0;flLast=[cx,cy];
   if(r>.55){g.fillStyle=`rgba(235,242,255,${((r-.55)*.42).toFixed(3)})`;g.fillRect(0,0,VW,VH)}
   for(let k=0;k<n;k++){const f=FLK[k];f.y+=(18+22*f.z)*dt-my*f.z;f.x+=(wind*f.z+Math.sin(clock*1.3+k)*6)*dt-mx*f.z;if(f.y>VH)f.y-=VH+2;if(f.y<-2)f.y+=VH+2;if(f.x>VW)f.x-=VW;if(f.x<0)f.x+=VW;
     g.fillStyle=f.z>1?'#ffffff':'#e4ecff';const sz=f.z>1.05&&r>.4?2:1;g.fillRect(f.x|0,f.y|0,sz,sz)}}
+function drawSandstorm(cx,cy){const r=snowRate(),n=Math.round(40+330*r),dt=1/60,wind=60+220*r,mx=flLast?cx-flLast[0]:0,my=flLast?cy-flLast[1]:0;flLast=[cx,cy];
+  if(r>.35){g.fillStyle=`rgba(226,180,110,${((r-.35)*.4).toFixed(3)})`;g.fillRect(0,0,VW,VH)}
+  for(let k=0;k<n;k++){const f=FLK[k];f.x+=(wind*f.z)*dt-mx*f.z;f.y+=(6*f.z+Math.sin(clock*2+k)*10)*dt-my*f.z;if(f.y>VH)f.y-=VH+2;if(f.y<-2)f.y+=VH+2;if(f.x>VW)f.x-=VW+4;if(f.x<-4)f.x+=VW+4;
+    g.fillStyle=f.z>1?'#f6dca8':f.z>.7?'#e0b878':'#c89858';g.fillRect(f.x|0,f.y|0,f.z>.9&&r>.3?3:2,1)}}
 function draw(){
   if(cur==='s-pod'&&POD){drawPodium();blit();return}
   if(!T||st==='loading'){g.fillStyle='#0c0a14';g.fillRect(0,0,VW,VH);logo(70);ctxt(tr('loading'),110,'#ffffff');ctxt(DEFS[pend].name,126,'#ffd23a');blit();return}
