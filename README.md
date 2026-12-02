@@ -32,7 +32,7 @@ Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och
 
 ## Musik
 
-`music/menu.mp3` (Pixel Dash) loopar på titelskärmen och i menyerna, och på resultatskärmarna när loppet är slut. Den tonas ut när ett lopp startar och under lopp hörs bara motorn och ljudeffekterna. Knappen LJUD slår av och på allt ljud.
+`music/menu.mp3` (Pixel Dash) loopar på titelskärmen och i menyerna, och på resultatskärmarna när loppet är slut. Under loppen spelas `music/race1.mp3` och `music/race2.mp3` (Frost Valley Run, två versioner) turvis: varje nytt lopp börjar med den andra låten än förra loppet, och när en låt tar slut tar den andra vid. I pausmenyn spelas den tystare. Banlåtarna strömmas från filerna i stället för att avkodas i minnet. MUSIK under INSTÄLLNINGAR styr både menymusiken och banlåtarna. Knappen LJUD slår av och på allt ljud.
 
 ## Inställningar
 
