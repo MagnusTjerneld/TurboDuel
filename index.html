@@ -342,7 +342,7 @@ const DEFS=[
   cp:[[1224,500],[1190,720],[1060,830],[920,770],[820,660],[740,580],[660,500],[580,420],[500,340],[420,230],[280,160],[140,240],[96,480],[130,720],[260,830],[400,770],[500,660],[580,580],[660,500],[740,420],[820,340],[920,230],[1080,160],[1210,260]],
   bridge:{x:660,y:500},feat:[{k:'hump',x:100,y:400,len:18,h:7},{k:'hump',x:1200,y:640,len:16,h:6}],
   pond:{x:280,y:500,rx:60,ry:104},trees:260,
-  sc:[{pts:[[350,190],[305,205],[282,270],[276,380],[280,500],[278,620],[284,720],[305,780],[360,790]],hw:8,kind:'plank'}],
+  sc:[{pts:[[350,190],[318,200],[296,228],[284,280],[278,380],[280,500],[278,620],[284,700],[296,752],[318,780],[360,790]],hw:10,kind:'plank'}],
   rail:{y:300},obs:[{k:'train'}]},
  {id:'frost',evolve:'snow',name:'FROST VALLEY',style:'circuit',theme:'snow',w:1280,h:960,hw:23,
   cp:GBT.map(p=>[p[0]*2.5+20,p[1]*2.5+20]),
@@ -417,7 +417,7 @@ function prof(s){const N=T.N;let h=0;for(const f of T.feat){let u=s-f.j;if(u<-N/
   else if(f.k==='elev'){const P=f.P,n=P.length;let a=n-1;for(let k=0;k<n;k++)if(P[k].j<=s)a=k;const b=(a+1)%n;let span=P[b].j-P[a].j;if(span<=0)span+=N;let v=s-P[a].j;if(v<0)v+=N;const q=clamp(v/span,0,1);h+=P[a].h+(P[b].h-P[a].h)*q*q*(3-2*q)}
   else if(f.k==='bridge'){const a=Math.abs(u);if(a<=f.F)h+=f.h;else if(a<f.R){const q=(a-f.F)/(f.R-f.F);h+=f.h*(1-q*q*(3-2*q))}}}return h}
 
-function profSc(sc,k){let h=0;const f=sc.kickF;if(f&&k>=f.a&&k<f.b)h+=f.h*(k-f.a)/(f.b-f.a);if(sc.kind==='plank')h+=2*Math.min(1,k/6,(sc.M-1-k)/6);return h}
+function profSc(sc,k){let h=0;const f=sc.kickF;if(f&&k>=f.a&&k<f.b)h+=f.h*(k-f.a)/(f.b-f.a);if(sc.kind==='plank')h+=2*clamp(Math.min((k-sc.k0)/8,(sc.k1-k)/8),0,1);return h}
 const WOOD=H(['#9a6a36','#6a4422','#5a3a1c','#c8b48a']),HOLE=H(['#1e3a7a','#2c4c94','#6a8cc8']);
 /* straight lines between the corner points, each corner rounded with a circular arc of radius r */
 function filletPath(V,r,closed,out){const n=V.length,seg=[];
@@ -463,6 +463,9 @@ function buildTrack(def,C){
     const M=Math.round(Ls[Ls.length-1]/3)+1,dss=Ls[Ls.length-1]/(M-1),SX=new Float32Array(M),SY=new Float32Array(M),MI=new Float32Array(M),span=((jB-jA)%N+N)%N;
     for(let j=0,i=1;j<M;j++){const s=Math.min(j*dss,Ls[Ls.length-1]-1e-6);while(Ls[i]<s)i++;const f=(s-Ls[i-1])/((Ls[i]-Ls[i-1])||1);SX[j]=dn[i-1][0]+(dn[i][0]-dn[i-1][0])*f;SY[j]=dn[i-1][1]+(dn[i][1]-dn[i-1][1])*f;MI[j]=jA+span*j/(M-1)}
     const sc={...sd,jA,jB,SX,SY,M,MI,surf:{dirt:1,plank:8,ice:6,sand:2,asphalt:1,rock:1}[sd.kind]};
+    /* a boardwalk starts where it leaves the road, and rises onto its planks from there in a short ramp
+       (starting the ramp at the mouth hid it under the road and left a step that threw cars off) */
+    if(sd.kind==='plank'){const off=k=>{let b=1e9;for(let j=0;j<N;j+=2)b=Math.min(b,(TX[j]-SX[k])**2+(TY[j]-SY[k])**2);return b>(HW+4)**2};sc.k0=0;while(sc.k0<M-1&&!off(sc.k0))sc.k0++;sc.k1=M-1;while(sc.k1>0&&!off(sc.k1))sc.k1--}
     if(sd.pit){let b=1e9,kp=0;for(let k=0;k<M;k++){const d=(SX[k]-sd.pit.x)**2+(SY[k]-sd.pit.y)**2;if(d<b){b=d;kp=k}}const lip=kp-Math.ceil((sd.pit.r+3)/3);sc.kickF={a:lip-sd.kick.len,b:lip,h:sd.kick.h}}
     return sc});
   /* signed, smoothed turn per sample, for sand traps and tyre walls */
@@ -555,7 +558,7 @@ function buildTrack(def,C){
         else{S[i]=e<14?2:0;COL[i]=offCol(x,y,h)}}
     }
     if((def.shoulder||def.field)&&d>=HW&&LYR[i]===0&&!(bi>=0&&t.canyon[bi])&&(S[i]===0||S[i]===2||S[i]===4||(S[i]===3&&def.field))){const base=def.field?fieldAt(x,y):0,rh=bi>=0?prof(bi+bt):base,k=clamp((d-HW-2)/(def.field?34:26),0,1);HF[i]+=rh+(base-rh)*k}
-    if(S[i]===0||((def.field||sandy)&&(S[i]===2||S[i]===4))||(arena&&S[i]===3&&d>=HW+WALL&&LYR[i]===0)){let hh=0;for(const q of HB[((y>>6)*HBX)+(x>>6)]){const r2=((x-q.x)**2+(y-q.y)**2)/(q.r*q.r);if(r2<1)hh+=q.a*(1-r2)**2}HF[i]+=hh*clamp((d-HW-WALL-(arena?0:8))/10,0,1)}
+    if(S[i]===0||((def.field||sandy)&&(S[i]===2||S[i]===4))||(arena&&S[i]===3&&d>=HW+WALL&&LYR[i]===0)){let hh=0;for(const q of HB[((y>>6)*HBX)+(x>>6)]){const r2=((x-q.x)**2+(y-q.y)**2)/(q.r*q.r);if(r2<1)hh+=q.a*(1-r2)**2}HF[i]+=hh*clamp((d-HW-WALL-(arena?0:8))/10,0,1)*(sq>=0?clamp((Math.sqrt(bS)-t.sc[sq].hw-10)/14,0,1):1)}
     if(sq>=0&&bS<(t.sc[sq].hw+WALL+16)**2)PV[i]=0;
     if(sq>=0){const sc=t.sc[sq],dS=Math.sqrt(bS),mainRoad=d<HW+(arena||street?0:4)||LYR[i]===2;
       if(dS<sc.hw&&!mainRoad){SCP[i]=1;PV[i]=0;S[i]=sc.surf;HF[i]=profSc(sc,sk+su)+(def.field?scField(x,y,bi,bt,d):0);
@@ -895,10 +898,11 @@ function stepCar(c,dt){
   if(c.air){c.va-=GRAV*dt;c.alt+=c.va*dt;if(c.alt<=hg){const imp=-c.va;c.alt=hg;land(c,imp,vf,vl)}}
   /* a sudden step up (a curb, the car pushed onto an edge, the bridge/tunnel switch) is not a ramp:
      snap onto it without any upward speed, and never launch faster than the steepest real ramp gives */
-  else if(hg-c.alt>3){c.alt=hg;c.va=0}
+  /* the same goes for a small step met on flat ground, like the edge of a boardwalk: a ramp rises frame after frame, a step all at once */
+  else if(hg-c.alt>3||(hg-c.alt>.8&&(c.pRise||0)<.3)){c.pRise=hg-c.alt;c.alt=hg;c.va=0}
   else{const v=clamp((hg-c.alt)/dt,-400,110);
     if(v<c.va-GRAV*dt*1.15){c.air=true;c.va-=GRAV*dt;c.alt+=c.va*dt;if(c===me&&c.va>30)beep(220,.06,.03)}
-    else{c.alt=hg;c.va=v}}
+    else{c.pRise=hg-c.alt;c.alt=hg;c.va=v}}
   if(!c.air&&!inTun(c))surfFX(c,sr,vf,vl,c.x-fx*5,c.y-fy*5,rx,ry);
   /* water: the car sinks and comes back on the track where it last was safe */
   if(!c.air&&(sr===7||sr===9)){c.sink+=dt;if(Math.random()<.8)puff(c.x,c.y,c.alt,sr===9?(Math.random()<.5?'#ffe060':'#ff6a10'):(Math.random()<.5?'#d0dcff':'#6a84ff'),2,50,50,1);if(c.sink>.7)respawn(c,sr)}else c.sink=0;
@@ -1015,7 +1019,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.40';
+const VER='0.41';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
