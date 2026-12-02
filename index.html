@@ -356,11 +356,11 @@ const DEFS=[
   feat:[{k:'table',x:745,y:866,up:5,flat:1,down:10,h:10},{k:'table',x:884,y:866,up:5,flat:1,down:22,h:9},
     {k:'wash',x:94,y:330,len:60,amp:2,per:5},{k:'hump',x:1050,y:140,len:30,h:5}],
   dunes:[{x:905,y:127,s:1,ph:0,h:8,g:3},{x:1160,y:250,s:-1,ph:2,h:5,g:2},{x:250,y:670,s:-1,ph:4,h:5,g:2}],
-  mirage:[{x:1080,y:842},{x:92,y:470}],
+
   canyon:{a:[1199,655],b:[1176,320]},
-  pond:{x:238,y:410,rx:70,ry:40},pools:[{x:176,y:474,rx:30,ry:20,t:7},{x:935,y:640,rx:52,ry:30,t:7,wob:.15}],palms:[{x:225,y:440,r:135,n:30},{x:935,y:640,r:90,n:18}],
+  pond:{x:238,y:410,rx:70,ry:40},pools:[{x:176,y:474,rx:30,ry:20,t:7},{x:935,y:640,rx:52,ry:30,t:7,wob:.15}],palms:[{x:225,y:440,r:120,n:34},{x:935,y:640,r:90,n:18}],
   pyramids:[{x:640,y:610,r:72,h:46},{x:800,y:500,r:44,h:28},{x:500,y:560,r:34,h:22}],
-  sc:[{pts:[[400,322],[340,350],[270,385],[205,440],[150,500],[120,560]],hw:9,kind:'sand',ai:.4}],
+  sc:[{pts:[[412,318],[372,330],[330,354],[270,385],[205,440],[152,498],[128,548],[122,566]],hw:11,kind:'sand',ai:.4,railing:1}],
   obs:[{k:'twister',wp:[[760,80],[900,250],[1040,110],[860,70]],sp:36},{k:'twister',wp:[[560,770],[760,915],[980,790],[760,760]],sp:30},
     {k:'caravan',a:[738,330],b:[792,96],n:4,sp:14,rest:6}]},
  {id:'harbour',name:'HARBOUR CITY',style:'street',theme:'city',w:1280,h:960,hw:22,dusk:1,
@@ -557,7 +557,7 @@ function buildTrack(def,C){
     const sc={...sd,jA,jB,SX,SY,M,MI,surf:{dirt:1,plank:8,ice:6,sand:2,asphalt:1,rock:1}[sd.kind]};
     /* a boardwalk starts where it leaves the road, and rises onto its planks from there in a short ramp
        (starting the ramp at the mouth hid it under the road and left a step that threw cars off) */
-    if(sd.kind==='plank'){const off=k=>{let b=1e9;for(let j=0;j<N;j+=2)b=Math.min(b,(TX[j]-SX[k])**2+(TY[j]-SY[k])**2);return b>(HW+4)**2};sc.k0=0;while(sc.k0<M-1&&!off(sc.k0))sc.k0++;sc.k1=M-1;while(sc.k1>0&&!off(sc.k1))sc.k1--}
+    if(sd.kind==='plank'||sd.railing){const off=k=>{let b=1e9;for(let j=0;j<N;j+=2)b=Math.min(b,(TX[j]-SX[k])**2+(TY[j]-SY[k])**2);return b>(HW+4)**2};sc.k0=0;while(sc.k0<M-1&&!off(sc.k0))sc.k0++;sc.k1=M-1;while(sc.k1>0&&!off(sc.k1))sc.k1--}
     if(sd.pit){let b=1e9,kp=0;for(let k=0;k<M;k++){const d=(SX[k]-sd.pit.x)**2+(SY[k]-sd.pit.y)**2;if(d<b){b=d;kp=k}}const lip=kp-Math.ceil((sd.pit.r+3)/3);sc.kickF={a:lip-sd.kick.len,b:lip,h:sd.kick.h}}
     return sc});
   /* signed, smoothed turn per sample, for sand traps and tyre walls */
@@ -568,7 +568,7 @@ function buildTrack(def,C){
   const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
   const P=t.P,arena=def.style==='arena',snow=def.theme==='snow',street=def.style==='street',sandy=def.theme==='sand',lavaT=def.theme==='lava';
   if(C){/* from the device cache: the finished maps and what the passes put on the track */
-    S.set(C.S);HF.set(C.HF);WI.set(C.WI);WD.set(C.WD);t.noSafe.set(C.noSafe);t.poles=C.poles.map(q=>({...q}));t.cross=C.cross.map(q=>({...q}));t.dbr=C.dbr?{...C.dbr}:null;if(C.lights){t.lights=C.lights;t.flags=C.flags;t.towers=C.towers;t.arch=C.arch}}
+    S.set(C.S);HF.set(C.HF);WI.set(C.WI);WD.set(C.WD);t.noSafe.set(C.noSafe);t.poles=C.poles.map(q=>({...q}));t.cross=C.cross.map(q=>({...q}));t.dbr=C.dbr?{...C.dbr}:null;if(C.lights){t.lights=C.lights;t.flags=C.flags;t.towers=C.towers;t.arch=C.arch}if(C.palms)t.palms=C.palms}
   else{
   S.fill(0);HF.fill(0);COL.fill(0);FC.fill(0);LYR.fill(0);SCP.fill(0);const area=GW*GH/307200;
   let sd=7+def.id.length*13;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
@@ -662,8 +662,8 @@ function buildTrack(def,C){
         else if(sc.kind==='sand'){const r=P.road;COL[i]=dS>sc.hw-1.5?r[3]:h%5===0?r[2]:h%9===0?P.off[2]:r[2]}
         else if(sc.kind==='asphalt'){const r=P.road;COL[i]=(dS<1.3&&((sk>>3)&1))?WH:dS>sc.hw-1.5?r[3]:h%7===0?r[1]:r[0]}
         else{const r=P.road;COL[i]=h%37===0?r[3]:h%5===0?r[1]:h%11===0?r[2]:r[0]}}
-      else if(sc.kind==='sand'&&dS<sc.hw+3&&!mainRoad&&S[i]===0)COL[i]=P.shore[h%3?0:1];
       else if(sc.railing&&dS<sc.hw+1.8&&!mainRoad&&sk>=sc.k0+3&&sk<=sc.k1-3&&!(def.rail&&Math.abs(y-def.rail.y)<11)){S[i]=3;PV[i]=0;SCP[i]=1;HF[i]=profSc(sc,sk+su)+3;const post=sk%4===0;COL[i]=post?WOOD[1]:WOOD[0];FC[i]=post?WOOD[2]:WOOD[1]}
+      else if(sc.kind==='sand'&&dS<sc.hw+3&&!mainRoad&&S[i]===0)COL[i]=P.shore[h%3?0:1];
       else if(sc.walled&&dS<sc.hw+WALL&&d>=HW){S[i]=3;PV[i]=0;HF[i]=7+profSc(sc,sk+su);const a=(sk>>2)&1;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
     if(y<34){S[i]=3;HF[i]=34-y;LYR[i]=0;const row=34-y;COL[i]=row%3===0?SEAT:(h%4===0?SEAT:CROWD[h%CROWD.length]);FC[i]=SEATF}
     if(x<6||x>=GW-6||y>=GH-6){S[i]=3;if(y>=34){HF[i]=10;COL[i]=CONC;FC[i]=CONCF;LYR[i]=0}}
@@ -752,9 +752,9 @@ function buildTrack(def,C){
       const m=Math.max(Math.abs(dx),Math.abs(dy)),hg=py.h*(1-m/py.r),st2=Math.floor(hg/3)*3+Math.min(3,(hg%3)*3),edge=hg%3<.9,h=hash(x,y);HF[i]+=st2;S[i]=3;SH[i]=1;
       COL[i]=edge?SS[3]:m<2?SS[2]:h%9===0?SS[1]:SS[0];FC[i]=mul(SS[(Math.floor(hg/3))%2?0:3],.8)}}
     for(const pm of[].concat(def.palms||[])){const c=P.tree;let n=0;for(let k=0;k<3000&&n<pm.n;k++){const a=rnd()*Math.PI*2,rr=Math.sqrt(rnd())*pm.r,x=pm.x+Math.cos(a)*rr|0,y=pm.y+Math.sin(a)*rr|0;if(!okAt(x,y,7,10))continue;n++;const sd2=rnd()*6;
-      for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const q=dx*dx+dy*dy;if(q>49)continue;const rr2=Math.sqrt(q)/7,an=Math.atan2(dy,dx),fr=rr2<.3||Math.cos(an*5+sd2)>.35;if(!fr)continue;const i=(y+dy)*GW+x+dx;
-        HF[i]+=11+3*(1-rr2);COL[i]=rr2<.25?c[3]:rr2>.75?c[0]:(dx+dy<0?c[2]:c[1]);FC[i]=rr2<.3?c[3]:c[0];S[i]=3}
-      for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++){const i=(y+dy+5)*GW+x+dx+3;if(S[i]===0)COL[i]=mul(COL[i],.7)}}}
+      const ph=15+rnd()*6,lean=(rnd()-.5)*6;(t.palms||(t.palms=[])).push({x,y,h:ph,lean,sd:sd2});
+      for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const i=(y+dy)*GW+x+dx;S[i]=3;HF[i]+=3;COL[i]=hx('#7a5230');FC[i]=hx('#5a3a20')}
+      for(let dy=-6;dy<=6;dy++)for(let dx=-8;dx<=8;dx++){const q=(dx/8)**2+(dy/5)**2;if(q>1)continue;const an=Math.atan2(dy,dx);if(q>.2&&Math.cos(an*6+sd2)<.2)continue;const i=(y+dy+3)*GW+x+dx+Math.round(lean)+5;if(S[i]===0)COL[i]=mul(COL[i],.72)}}}
     const RC=lavaT?H(['#2e2626','#3e3434','#5a4a46']):P.tyre;
     for(let k=0,n=0;k<6000&&n<(lavaT?70:45);k++){const r=3+(rnd()*4|0),x=12+rnd()*(GW-24)|0,y=44+rnd()*(GH-56)|0;if(!okAt(x,y,r+2,14))continue;n++;blob(x,y,r,3+r,RC,RC[0])}
     /* saguaro cacti: a ribbed trunk with one or two raised arms; and round barrel cacti with flowers */
@@ -1188,7 +1188,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.65';
+const VER='0.67';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1436,9 +1436,9 @@ async function cacheGet(i){try{const d=DEFS[i],db=await idb(),v=await new Promis
     const C={HF:take(Float32Array,n),WI:take(Uint32Array,ni),WD:take(Int16Array,ni),S:take(Uint8Array,n)};C.noSafe=take(Uint8Array,v.N);if(o<buf.byteLength)C.WIN=take(Uint32Array,ni);Object.assign(C,v.meta);return C}catch(e){return null}}
 async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noSafe].concat(C.WIN?[C.WIN]:[]),blob0=new Blob(parts.map(a=>a.buffer));
     const blob=gz?await new Response(blob0.stream().pipeThrough(new CompressionStream('gzip'))).blob():blob0,db=await idb();
-    db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr,lights:C.lights,flags:C.flags,towers:C.towers,arch:C.arch}},d.id)}catch(e){}}
+    db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr,lights:C.lights,flags:C.flags,towers:C.towers,arch:C.arch,palms:C.palms}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
-  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null,WIN:T.WIN||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
+  if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null,WIN:T.WIN||null,palms:T.palms||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
 function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}for(const c of OPP)c.duelBrk=0;if(T.par){for(const c of OPP){c.pow=me.pow*[.94,.97,.99,1][diff];c.duelBrk=[-18,-11,-5,0][diff]}const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
   const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);FWK=[];fwOn=0;fwT=0;raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
@@ -1581,6 +1581,7 @@ function render(cx,cy,cs){T.dark=duskK();const kd=T.WIN?T.dark:0;
     for(let j=0;j<FW;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){if(!M[j*FW+i])continue;const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;if(ZB[p]<=cy0+MD[j*FW+i]+1)FB[p]=mul(FB[p],.55)}}}
   for(const q of PT){const sx=Math.round(q.x)-cx,sy=Math.round(q.y-q.alt)+OY-cy,s=q.l>.35?2:1,col=q.col;
     for(let j=0;j<s;j++)for(let i=0;i<s;i++){const x=sx+i,y=sy+j;if(x<0||y<0||x>=VW||y>=VH)continue;const p=y*VW+x;if(ZB[p]<=q.y+1)FB[p]=col}}
+  if(T.palms)drawPalms(cx,cy);
   for(const b of T.obs)if(b.x>-500)(b.k==='rock'?drawRock:b.k==='camel'?drawCamel:drawBox)(b,cx,cy);
   const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   const db=T.dbr;if(db&&db.x1>cx-4&&db.x0<cx+VW+4){const tn=Math.tan(db.th),proj=db.L*Math.cos(db.th),span=Math.max(1,Math.ceil(tn)),R=T.P.road,kd=T.WIN?T.dark:0,bl0=kd?lightAt((db.x0+db.x1)/2,db.y):0,dk=c=>kd<.01?c:mixC(c,nightCol(c,bl0),kd);
@@ -1609,7 +1610,6 @@ function render(cx,cy,cs){T.dark=duskK();const kd=T.WIN?T.dark:0;
     const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
     if(!p.down)for(let k=0;k<9;k++)put(px-cx,py-hg-k+OY-cy,(k>>1)%2?0xff1a7aff:0xfff4f4f4,py);
     else for(let k=0;k<7;k++){const gx=Math.round(p.x+Math.cos(p.ang)*k),gy=Math.round(p.y+Math.sin(p.ang)*k);put(gx-cx,gy-hg+OY-cy,(k>>1)%2?0xff1a7aff:0xfff4f4f4,gy)}}
-  if(T.theme==='sand')drawHeat(cx,cy);
   /* cars; pixels hidden behind scenery show as a dark silhouette so you never lose your car */
   for(const c of cs){const k=fi(c),F=c.fr[k],D=c.fd[k],ox=Math.round(c.x)-cx-10,oy=Math.round(c.y-c.alt)+OY-cy-15,cy0=Math.round(c.y),nl=T.lights?1-(T.dark??1)*(1-Math.min(1,.42+lightAt(c.x,c.y))):1;
     for(let j=0;j<FH;j++){const sy=oy+j;if(sy<0||sy>=VH)continue;for(let i=0;i<FW;i++){let col=F[j*FW+i];if(!col)continue;if(nl<1)col=nightCol(col,nl);const sx=ox+i;if(sx<0||sx>=VW)continue;const p=sy*VW+sx;FB[p]=ZB[p]<=cy0+D[j*FW+i]+1?col:mul(FB[p],.62)}}}
@@ -1642,6 +1642,15 @@ function drawDunes(cx,cy){const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>
       let col=mul(rgb(234,198,140),clamp(1+.2*sl,.62,1.28)*(rip?.95:1)*(1-.12*pk));
       if(h<1.1&&sy>=0){const p=sy*VW+sx,a=h/1.1,c0=FB[p];col=rgb((c0&255)+((col&255)-(c0&255))*a|0,((c0>>8)&255)+(((col>>8)&255)-((c0>>8)&255))*a|0,((c0>>16)&255)+(((col>>16)&255)-((c0>>16)&255))*a|0)}
       put(sx,sy,col,gy);const hn=duneH(o,x,y+1),gap=(gy+1-Math.round(HF[Math.min(GH-1,gy+1)*GW+gx]+hn))-(gy-tp)-1;for(let k=1;k<=gap;k++)put(sx,sy+k,mul(col,.8-.03*k),gy)}}}
+/* palms: a ringed trunk (leaning a little) and six drooping fronds at the top */
+function drawPalms(cx,cy){const L=T.palms;if(!L)return;const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
+  const tc=[0xff30527a,0xff244266],fc=[0xff2e8a3a,0xff3aa24a,0xff22702e,0xff58c060].map(c=>c);
+  for(const p of L){if(p.x<cx-24||p.x>cx+VW+24||p.y<cy-OY-30||p.y-30>cy+VH)continue;const hg=Math.round(HF[(p.y|0)*GW+(p.x|0)]-3),dep=p.y+2;
+    for(let k=0;k<=p.h;k++){const f=k/p.h,ox=Math.round(p.lean*f*f),sx=p.x+ox-cx,sy=p.y-hg-k+OY-cy;put(sx,sy,tc[(k>>1)&1],dep);put(sx+1,sy,tc[1],dep)}
+    const tx=p.x+Math.round(p.lean),tz=p.h+hg;
+    for(let fI=0;fI<6;fI++){const a=p.sd+fI*1.047,ca=Math.cos(a),sa=Math.sin(a);for(let s=0;s<=9;s++){const u=s/9,gx=tx+ca*u*9,gy=p.y+sa*u*6,z=tz+2*u-6*u*u,sx=Math.round(gx-cx),sy=Math.round(gy-z)+OY-cy,col=s<3?fc[3]:s>7?fc[2]:sa>0?fc[0]:fc[1];
+      put(sx,sy,col,dep);if(s>1&&s<8)put(sx,sy+1,fc[2],dep)}}
+    put(tx-cx,p.y-tz-1+OY-cy,0xff1c4a70,dep)}}
 /* camels: a top view with a hump and a red saddle cloth, legs showing under the body */
 const camTop=(lx,ly)=>{const al=Math.abs(ly);if(lx>5&&lx<=7.2&&al<1.4)return lx>6.6?0xff203a5a:0xff528ac0;if(lx>3.2&&lx<=5&&al<1)return 0xff4a7eb0;
   if(lx>=-5.5&&lx<=3.2&&al<=2.6-(lx<-4.4?(-4.4-lx)*1.3:0)){if((lx+1)**2/5+ly*ly/2.2<1)return 0xff6aa6d6;if(Math.abs(lx+1)<2.7&&al<2.5)return Math.abs(lx+1)>2.1?0xff40c0e8:0xff2a28a8;return al>2?0xff4274a8:0xff528ac0}
@@ -1655,12 +1664,6 @@ function drawCamel(b,cx,cy){const ca=Math.cos(b.a),sa=Math.sin(b.a),hg=Math.roun
   for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){const[lx,ly]=loc(gx,gy),col=camTop(lx,ly);if(!col)continue;const hh=camH(lx,ly),sx=gx-cx,top=gy-hg-Math.round(hh)+OY-cy;put(sx,top,col,gy);
     const[nx,ny]=loc(gx,gy+1),cn=camTop(nx,ny);if(cn){const gap=Math.round(hh)-Math.round(camH(nx,ny));for(let k=1;k<=gap;k++)put(sx,top+k,mul(col,.72),gy)}
     else{const lg=leg(lx,ly);for(let k=1;k<=Math.round(hh);k++){const low=k>Math.round(hh)-5;if(low&&!lg)continue;put(sx,top+k,low?0xff3a6290:mul(col,.66),gy)}}}}
-/* heat: the road shimmers far ahead, and a lake shows up on the road that is gone when you get there */
-function drawHeat(cx,cy){const n=(VH*.42)|0,row=new Uint32Array(VW);for(let r=0;r<n;r++){const off=Math.round(Math.sin((r+cy)*.55+clock*5)*1.2*(1-r/n));if(!off)continue;row.set(FB.subarray(r*VW,r*VW+VW));
-    for(let x=2;x<VW-2;x++){const p=r*VW+x,gy=ZB[p],s0=gy>=0&&gy<GH?S[gy*GW+x+cx]:0;if(s0===1||s0===2)FB[p]=row[x+off]}}
-  for(const m of T.def.mirage||[]){const d=Math.hypot(m.x-me.x,m.y-me.y),a=clamp((d-45)/35,0,1)*clamp((150-d)/30,0,1);if(a<=0)continue;const hg=Math.round(HF[m.y*GW+m.x]);
-    for(let dy=-8;dy<=8;dy++)for(let dx=-26;dx<=26;dx++){const q=(dx/26)**2+(dy/8)**2;if(q>1)continue;const gx=m.x+dx,gy=m.y+dy,sx=gx-cx,sy=gy-hg+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;if(ZB[p]>gy+1)continue;
-      const w=Math.sin(gy*1.3+clock*6+Math.sin(gx*.3+clock*2))>.3,f=a*(1-q*q)*.8,tc=w?0xffffe8c8:0xfff0c88c,c0=FB[p];FB[p]=rgb((c0&255)+((tc&255)-(c0&255))*f|0,((c0>>8)&255)+(((tc>>8)&255)-((c0>>8)&255))*f|0,((c0>>16)&255)+(((tc>>16)&255)-((c0>>16)&255))*f|0)}}}
 function drawBox(b,cx,cy){if(b.nobox)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),R=Math.ceil(Math.hypot(b.hx,b.hy))+1,hg=Math.round(hPix(b.x,b.y)),z=Math.round(b.z||0);
   if(b.x+R<cx||b.x-R>cx+VW||b.y+R<cy-OY||b.y-R-b.h>cy+VH)return;
   const ins=(gx,gy)=>{const dx=gx+.5-b.x,dy=gy+.5-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;return Math.abs(lx)<=b.hx&&Math.abs(ly)<=b.hy?[lx,ly]:null};
