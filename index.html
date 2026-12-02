@@ -434,7 +434,7 @@ const lightAt=(x,y)=>{let l=0;for(const q of T.lights){const dx=x-q.x,dy=y-q.y,d
 const nightCol=(c,l)=>{const r=c&255,g=(c>>8)&255,b=(c>>16)&255;return rgb(Math.min(255,r*(.14+l*.88))|0,Math.min(255,g*(.18+l*.82))|0,Math.min(255,b*(.32+l*.7))|0)};
 function nightBake(t){const prev=T;T=t;const W=(GW>>2)+2,H=(GH>>2)+2,G=new Float32Array(W*H);for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++)G[cy*W+cx]=lightAt(cx*4,cy*4);
   for(let p=0;p<IW*IH;p++){const gy=WD[p];if(gy<0){WI[p]=nightCol(WI[p],0);continue}const gx=p%IW,fx=gx/4,fy=gy/4,ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,c=iy*W+ix,l=(G[c]*(1-ax)+G[c+1]*ax)*(1-ay)+(G[c+W]*(1-ax)+G[c+W+1]*ax)*ay;WI[p]=nightCol(WI[p],l)}T=prev}
-let FWK=[],fwT=0,fwOn=0;
+let FWK=[],fwT=0,fwOn=0,fwHiss=0;
 function drawNight(cx,cy){const tm=clock,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   const lit=(p,f)=>{const c=FB[p];FB[p]=rgb(Math.min(255,(c&255)*f)|0,Math.min(255,((c>>8)&255)*f)|0,Math.min(255,((c>>16)&255)*f*.94)|0)};
   /* two searchlights sweeping across the ice */
@@ -461,11 +461,13 @@ function drawFireworks(cx,cy,dt){
   let m=0;for(const c of ALL)m=Math.max(m,c.total||0);const fin=order.length>0,spr=st==='race'&&m>=(LAPS-1)*T.LN,sprMe=st==='race'&&me.total>=(LAPS-1)*T.LN;
   if(fin&&!fwOn)fwOn=6;if(fwOn>0)fwOn-=dt;
   if(sprMe||fwOn>0){if(!T.gerbs){T.gerbs=[];const{N,TX,TY,LN}=T;for(const e of T.par?[0,LN]:[0])for(let k=12;k<=150;k+=12){const j=(e-k+N)%N,a=(j+1)%N,b=(j-1+N)%N,l=Math.hypot(TX[a]-TX[b],TY[a]-TY[b])||1,nx=-(TY[a]-TY[b])/l,ny=(TX[a]-TX[b])/l;for(const sd of[-1,1])T.gerbs.push([TX[j]+nx*sd*(HW+1.5),TY[j]+ny*sd*(HW+1.5)])}}
+    let vis=0;for(const[x,y]of T.gerbs)if(!(x<cx-10||x>cx+VW+10||y<cy-OY-20||y>cy+VH+60))vis++;
+    if(vis&&(fwHiss-=dt)<=0){fwHiss=.09;const k=Math.min(1,vis/10);noise(0,.16,.05*k,'bandpass',5200+Math.random()*1500,.6);if(Math.random()<.7)noise(Math.random()*.08,.025,.06*k,'highpass',4200)}
     for(const[x,y]of T.gerbs){if(x<cx-10||x>cx+VW+10||y<cy-OY-20||y>cy+VH+60)continue;for(let q=0;q<2;q++)if(FWK.length<1400)FWK.push({x,y,z:1,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*8,vz:55+Math.random()*45,col:Math.random()<.6?0xff60d8ff:0xffffffff,life:.45+Math.random()*.35,g:1})}}
   if((spr||fwOn>0)&&(fwT-=dt)<=0){fwT=fwOn>0?.22+Math.random()*.2:.4+Math.random()*.45;const z=55+Math.random()*50,fx=Math.sin(me.a),fy=-Math.cos(me.a),d=50+Math.random()*80,lat=(Math.random()-.5)*130,
       gx=clamp(me.x+fx*d-fy*lat,cx+20,cx+VW-20),gy=clamp(me.y+fy*d+fx*lat,cy+18+z-OY,cy+110+z-OY),col=[0xff3c3cff,0xff3cff6a,0xffff7a3c,0xff3cdcff,0xffff3cd8,0xffffffff][Math.random()*6|0];
-    FWK.push({x:gx,y:gy,z:0,vz:z*2.2,top:z,col,rk:1});beep(700+Math.random()*300,.12,.02)}
-  for(const f of FWK){if(f.rk){f.z+=f.vz*dt;if(f.z>=f.top){f.rk=0;f.dead=1;f.flash=.12;FWK.push({x:f.x,y:f.y,z:f.z,flash:.14,life:.14,col:f.col,vx:0,vy:0,vz:0});for(let k=0;k<56;k++){const a=Math.random()*6.283,e=Math.random()*1.4-.7,v=40+Math.random()*40;FWK.push({x:f.x,y:f.y,z:f.z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(a)*Math.cos(e)*v*.6,vz:Math.sin(e)*v,col:f.col,life:1+Math.random()*.6})}beep(70,.25,.06);beep(110,.15,.04,.05)}}
+    FWK.push({x:gx,y:gy,z:0,vz:z*2.2,top:z,col,rk:1});fwLaunch(.7+Math.random()*.3)}
+  for(const f of FWK){if(f.rk){f.z+=f.vz*dt;if(f.z>=f.top){f.rk=0;f.dead=1;f.flash=.12;FWK.push({x:f.x,y:f.y,z:f.z,flash:.14,life:.14,col:f.col,vx:0,vy:0,vz:0});for(let k=0;k<56;k++){const a=Math.random()*6.283,e=Math.random()*1.4-.7,v=40+Math.random()*40;FWK.push({x:f.x,y:f.y,z:f.z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(a)*Math.cos(e)*v*.6,vz:Math.sin(e)*v,col:f.col,life:1+Math.random()*.6})}fwBoom(.8+Math.random()*.4)}}
     else{f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=(f.g?160:40)*dt;f.life-=dt;if(f.life<=0)f.dead=1}}
   FWK=FWK.filter(f=>!f.dead);
   for(const f of FWK){const sx=Math.round(f.x-cx),sy=Math.round(f.y-f.z+OY-cy);
@@ -1172,7 +1174,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.61';
+const VER='0.62';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1211,6 +1213,15 @@ LAPS=LAPSET.includes(store.get('laps',3))?store.get('laps',3):3;assistLvl=[0,1,2
 let AC=null,eng=null,eg=null;
 function au(){if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}try{AC=new(window.AudioContext||window.webkitAudioContext)();eng=AC.createOscillator();eng.type='square';eg=AC.createGain();eg.gain.value=0;eng.connect(eg).connect(AC.destination);eng.start()}catch(e){AC=null}raceMusicInit()}
 ['pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,au,{capture:true,passive:true}));
+/* fireworks sound: white noise shaped into whistles, booms, crackle and the hiss of fountains */
+let NB=null;const noiseBuf=()=>{if(!NB){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB};
+function noise(at,d,v,type,f,q=1,f2){if(!AC||!sfxVol)return;v*=sfxVol/7;try{const t0=AC.currentTime+at,s=AC.createBufferSource(),bf=AC.createBiquadFilter(),gg=AC.createGain();s.buffer=noiseBuf();s.loop=true;
+  bf.type=type;bf.frequency.setValueAtTime(f,t0);if(f2)bf.frequency.exponentialRampToValueAtTime(f2,t0+d);bf.Q.value=q;gg.gain.setValueAtTime(.0001,t0);gg.gain.exponentialRampToValueAtTime(v,t0+Math.min(.01,d/4));gg.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  s.connect(bf).connect(gg).connect(AC.destination);s.start(t0,Math.random()*1.5);s.stop(t0+d+.05)}catch(e){}}
+function whistle(at,d,v){if(!AC||!sfxVol)return;v*=sfxVol/7;try{const t0=AC.currentTime+at,o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(700+Math.random()*300,t0);o.frequency.exponentialRampToValueAtTime(1900+Math.random()*700,t0+d);
+  gg.gain.setValueAtTime(.0001,t0);gg.gain.exponentialRampToValueAtTime(v,t0+.05);gg.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(gg).connect(AC.destination);o.start(t0);o.stop(t0+d+.05)}catch(e){}}
+const fwLaunch=k=>{whistle(0,.5,.025*k);noise(0,.45,.03*k,'highpass',3000)};
+const fwBoom=k=>{noise(0,.55,.22*k,'lowpass',900,.7,120);noise(0,.12,.12*k,'bandpass',2200,.8);for(let i=0;i<10;i++)noise(.18+Math.random()*.8,.03+Math.random()*.03,.05*k*Math.random()+.015*k,'highpass',3500+Math.random()*3000)};
 function beep(f,d=.12,v=.06,at=0){if(!AC||!sfxVol)return;v*=sfxVol/7;try{const t0=AC.currentTime+at,o=AC.createOscillator(),gg=AC.createGain();o.type='square';o.frequency.value=f;gg.gain.setValueAtTime(v,t0);gg.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(gg).connect(AC.destination);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
 /* Menu music: one theme that loops on the title screen and in the menus (and on the result screens
    once a race is over), and fades out when a race starts. Fetched as the page opens, decoded once
