@@ -39,7 +39,7 @@ Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och
 
 ## Inställningar
 
-Under INSTÄLLNINGAR: volym för musik, motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska), utseende (FÄRG eller KLASSISK) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
+Under INSTÄLLNINGAR: volym för musik, motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
 
 Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätning mot vägens riktning när man kör nästan rakt. Bilen styrs aldrig åt en.
 

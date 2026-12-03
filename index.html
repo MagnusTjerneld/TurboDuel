@@ -227,7 +227,7 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
           <div class="vol"><span data-i="music">MUSIK</span><button id="musMinus">-</button><span class="vbar" id="musBar"></span><button id="musPlus">+</button></div>
           <div class="vol"><span data-i="engine">MOTOR</span><button id="engMinus">-</button><span class="vbar" id="engBar"></span><button id="engPlus">+</button></div>
           <div class="vol"><span data-i="sound">LJUD</span><button id="sfxMinus">-</button><span class="vbar" id="sfxBar"></span><button id="sfxPlus">+</button></div>
-          <button class="cyc" id="cAssist"></button><button class="cyc" id="cView"></button><button class="cyc" id="cLang"></button><button class="cyc" id="cLook"></button><button class="cyc" id="cPad"></button>
+          <button class="cyc" id="cAssist"></button><button class="cyc" id="cView"></button><button class="cyc" id="cLang"></button><button class="cyc" id="cPad"></button>
           <p class="sm" data-i="soundBtn">MUSIK-knappen: musik på/av</p>
           <button class="p" id="bSetBack" data-i="done">KLAR</button>
           <p class="sm" id="ver"></p>
@@ -1310,7 +1310,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.79';
+const VER='0.80';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1342,7 +1342,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   raceFor:n=>'RACE TIME FOR '+n+(n===1?' LAP':' LAPS'),time2:'TIME '}};
 let lang=store.get('lang',null);if(lang!=='sv'&&lang!=='en')lang=/^sv\b/i.test(navigator.language||'')?'sv':'en';
 const tr=(k,...a)=>{const v=TX[lang][k]??TX.sv[k];return typeof v==='function'?v(...a):v};
-let engVol=store.get('engVol',6),sfxVol=store.get('sfxVol',7),musVol=store.get('musVol',7),mute=store.get('mute',false),padSwap=store.get('padSwap',false),view='hand',look=store.get('look','color');
+let engVol=store.get('engVol',6),sfxVol=store.get('sfxVol',7),musVol=store.get('musVol',7),mute=store.get('mute',false),padSwap=store.get('padSwap',false),view='hand',look='color';
 LAPS=LAPSET.includes(store.get('laps',3))?store.get('laps',3):3;assistLvl=[0,1,2].includes(store.get('assist',1))?store.get('assist',1):1;
 
 /* ---------- sound: square waves, like the sound chip of the era ---------- */
@@ -1490,7 +1490,7 @@ function applyLang(){requestAnimationFrame(fitBtns);document.documentElement.lan
   for(const e of document.querySelectorAll('[data-il]'))e.dataset.l=tr(e.dataset.il);
   GC.clear();renderMenu();renderSet()}
 function renderMenu(){requestAnimationFrame(fitBtns);setText('cMode',cupN==='wc'?tr('worldCup'):cupN==='el'?tr('elim'):cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;$('cCpu').disabled=cupN==='el';setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',cupN==='el'?6:nOpp));setText('cLaps',tr('lapsL',LAPS))}
-function renderSet(){requestAnimationFrame(fitBtns);setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cLook',tr('look')+tr(look==='color'?'colorLook':'classicLook'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
+function renderSet(){requestAnimationFrame(fitBtns);setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
 function setView(m){view=m==='pad'?'pad':'hand';document.body.classList.toggle('padv',view==='pad');store.set('view',view);requestAnimationFrame(fit)}
@@ -1514,7 +1514,6 @@ $('bSet').onclick=()=>{renderSet();show('s-set')};$('bSetBack').onclick=()=>show
 $('musMinus').onclick=()=>setVol('mus',-1);$('musPlus').onclick=()=>setVol('mus',1);$('engMinus').onclick=()=>setVol('eng',-1);$('engPlus').onclick=()=>setVol('eng',1);$('sfxMinus').onclick=()=>setVol('sfx',-1);$('sfxPlus').onclick=()=>setVol('sfx',1);
 $('cView').onclick=()=>{setView(view==='hand'?'pad':'hand');renderSet()};
 $('cLang').onclick=()=>{lang=lang==='sv'?'en':'sv';store.set('lang',lang);applyLang()};
-$('cLook').onclick=()=>{setLook(look==='color'?'classic':'color');renderSet()};
 $('cPad').onclick=()=>{padSwap=!padSwap;store.set('padSwap',padSwap);renderSet()};
 $('cAssist').onclick=()=>{assistLvl=(assistLvl+1)%3;store.set('assist',assistLvl);renderSet()};
 $('bCont').onclick=()=>{st='race';show(null)};
