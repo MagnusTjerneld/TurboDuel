@@ -1342,7 +1342,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.82';
+const VER='0.83';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1586,7 +1586,7 @@ const ABLY_KEY=(e=>{const m='blockduell',b=atob(e);let o='';for(let i=0;i<b.leng
 const rnd32=()=>(Math.random()*4294967295>>>0)||1;
 /* a stable id per device (Ably bills by monthly active ids); tests get a fresh one per tab */
 const myId=(()=>{const f=()=>'p'+rnd32().toString(36)+rnd32().toString(36);if(QS.has('test')||QS.has('local'))return f();let id=store.get('cid','');if(!/^p[a-z0-9]{2,20}$/.test(id)){id=f();store.set('cid',id)}return id})();
-const MP={on:false,code:'',host:false,hostId:'',t0:0,peers:new Map(),sig:null,sigSt:'off',err:'',inRace:false,race:0,cfg:null,ready:new Set(),off:0,rtt:0,spec:null,res:null,hiT:0,pingT:0,snapT:0,rosT:0,endT:-1,local:QS.has('local'),full:false,cars:new Map()};
+const MP={smp:[],woff:0,startW:0,goAt:null,wantReady:false,on:false,code:'',host:false,hostId:'',t0:0,peers:new Map(),sig:null,sigSt:'off',err:'',inRace:false,race:0,cfg:null,ready:new Set(),off:0,rtt:0,spec:null,res:null,hiT:0,pingT:0,snapT:0,rosT:0,endT:-1,local:QS.has('local'),full:false,cars:new Map()};
 let myName=String(store.get('name','')).toUpperCase().slice(0,8);
 Object.assign(TX.sv,{mp:'FLERSPELARE',nameHint:'DITT NAMN',sameCode:'Skriv samma rumskod på varje telefon, 2 till 4 spelare.',newCode:'NY KOD',join:'GÅ IN',leave:'LÄMNA',mpSet:'BANA & LÄGE',mpGo:'STARTA',
   mpDone:'KLAR',room:'RUM ',host:'VÄRD',link0:'ANSLUTER',linkP:'DIREKT',linkA:'VIA ABLY',you:'DU',nameFirst:'SKRIV DITT NAMN FÖRST',codeFirst:'SKRIV EN RUMSKOD',
@@ -1683,7 +1683,7 @@ function mpTick(dt){if(!MP.on)return;const now=Date.now();
     if(MP.host&&(!p.pc||(!p.pc.remoteDescription&&now-p.since>3000)||(p.pc.connectionState==='failed'&&now-p.since>5000))&&now-p.first<70000){if(p.pc)try{p.pc.close()}catch(e){}const was=p.link;mkPC(p);if(was==='ably')p.link='ably'}
     if(p.link==='wait'&&now-p.first>10000)p.link='ably'}
   if(MP.host&&now-MP.rosT>2000){MP.rosT=now;sendRoster()}
-  if(!MP.host&&MP.hostId&&now-MP.pingT>1000){MP.pingT=now;bcast({k:'ping',t:performance.now()})}
+  if(!MP.host&&MP.hostId&&now-MP.pingT>(st==='mpwait'||st==='count'||st==='loading'||MP.smp.length<4?250:1000)){MP.pingT=now;bcast({k:'ping',t:performance.now()})}
   if(MP.inRace)mpRaceTick(dt);
   if(cur==='s-room')renderRoom()}
 /* the host's view of the room, sent to everyone: players, colours, the chosen race */
@@ -1691,9 +1691,14 @@ function rosterMsg(){return{k:'ros',pl:players().map((q,i)=>({id:q.id,n:q.name,c
 function sendRoster(p){const m=rosterMsg();if(p)sendTo(p,m,true);else bcast(m,true)}
 let ROS=null;
 function onMsg(p,m){if(!MP.on||!m||typeof m!=='object')return;const k=m.k;
-  if(k==='ping'){if(MP.host)sendTo(p,{k:'pong',t:m.t,hc:clock,ht:t},false);return}
-  if(k==='pong'){if(MP.host)return;const rtt=(performance.now()-m.t)/1000;if(rtt>2)return;MP.rtt=MP.rtt?MP.rtt*.8+rtt*.2:rtt;const want=m.hc+rtt/2,d=want-clock;
-    if(Math.abs(d)>.25)clock=want;else clock+=d*.25;
+  if(k==='ping'){if(MP.host)sendTo(p,{k:'pong',t:m.t,hc:clock,ht:t,hw:performance.now()/1000},false);return}
+  if(k==='pong'){if(MP.host)return;const nw=performance.now(),rtt=(nw-m.t)/1000;if(rtt>2)return;MP.rtt=MP.rtt?MP.rtt*.8+rtt*.2:rtt;
+    /* the host's clock as seen from here: from the recent ping with the shortest round trip,
+       which is the one least delayed on the way */
+    MP.smp.push([rtt,m.hw+rtt/2-nw/1000]);if(MP.smp.length>8)MP.smp.shift();MP.woff=MP.smp.reduce((b,q)=>q[0]<b[0]?q:b)[1];
+    /* the game clock (trains, rocks, the bulldozer) follows the host's game clock, which can fall
+       behind real time while a phone is busy building a track */
+    const want=m.hc+rtt/2,d=want-clock;if(Math.abs(d)>.25)clock=want;else clock+=d*.25;
     if(MP.inRace&&(st==='race'||st==='done')){const tw=m.ht+rtt/2,dt2=tw-t;if(Math.abs(dt2)>.25)t=tw;else t+=dt2*.25}return}
   if(k==='ros'){if(MP.host)return;ROS=m;const s=m.set||{};if(MP.inRace&&Array.isArray(m.pl)){const ids=new Set(m.pl.map(q=>q.id));for(const c of ALL.slice())if(c.human&&c!==me&&!ids.has(c.pid)){ALL=ALL.filter(x=>x!==c);OPP=OPP.filter(x=>x!==c);order=order.filter(x=>x!==c);flash={s:tr('mpLeft',c.name),tm:2.5,rec:false}}}if(!MP.inRace){if(DEFS[s.tr])pick=s.tr;if(LAPSET.includes(s.laps))LAPS=s.laps;if([0,1,3,9].includes(s.opp))nOpp=s.opp;if(DIFF[s.diff])diff=s.diff;if(CUPS.includes(s.cupN))cupN=s.cupN}return}
   if(k==='c'||k==='C'){if(!MP.inRace||m.r!==MP.race)return;for(const e of(k==='c'?[m.s]:m.s)){const c=carById(e[0]);if(c&&c!==me&&c.net)pushSnap(c,m.t,e)}
@@ -1728,7 +1733,7 @@ function mpStartRace(i,cupSt){const pl=players(),h=pl.length;MP.race=(MP.race|0)
   const ids=hum.map(q=>q.id).concat(cpus.map(k=>'cpu'+k));for(let k=ids.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[ids[k],ids[j]]=[ids[j],ids[k]]}
   const cfg={r:MP.race,tr:i,laps:LAPS,diff,hum,cpus,grid:ids,seed:Math.random()*997|0,sw:Math.random()<.5,cup:cupSt||null};
   bcast({k:'start',cfg},true);mpApplyStart(cfg)}
-function mpApplyStart(cfg){MP.cfg=cfg;MP.race=cfg.r;MP.inRace=true;MP.res=null;MP.endT=-1;LAPS=cfg.laps;diff=cfg.diff;
+function mpApplyStart(cfg){MP.cfg=cfg;MP.race=cfg.r;MP.goAt=null;MP.wantReady=false;MP.startW=0;MP.inRace=true;MP.res=null;MP.endT=-1;LAPS=cfg.laps;diff=cfg.diff;
   const hum=cfg.hum.map(q=>humanCar(q.id,q.c,q.n)),cp=cfg.cpus.map(k=>CPUS[k]);for(const c of cp){c.pow=c.pow0*DIFF[diff].pow;c.net=!MP.host;c.buf=[];c.isMe=false}
   const inField=hum.includes(me);MP.spec=inField?null:hum[0]||cp[0];if(!inField){me.x=-9999;me.y=-9999}
   OPP=hum.filter(c=>c!==me).concat(cp);ALL=(inField?[me]:[]).concat(OPP);
@@ -1738,12 +1743,15 @@ function mpApplyStart(cfg){MP.cfg=cfg;MP.race=cfg.r;MP.inRace=true;MP.res=null;M
 function mpGrid(){const cfg=MP.cfg;if(T.train)T.train.seed=cfg.seed;
   if(T.par){const L2=T.parB;cfg.grid.forEach((id,k)=>{const c=carById(id);if(c&&ALL.includes(c)){place(c,8+k*12,0,(k%2?!cfg.sw:cfg.sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+k}});if(T.par)for(const c of OPP)if(!c.human){c.pow=(me.pow||1)*[.94,.97,.99,1][diff];c.duelBrk=[-18,-11,-5,0][diff]}}
   else cfg.grid.forEach((id,k)=>{const c=carById(id);if(!c||!ALL.includes(c))return;const s=SLOTS[k];place(c,s[0],s[1]);if(c.lane!==undefined){c.lane=c.laneTo=s[1];c.laneT=1+k*.3}});
-  for(const c of ALL){c.buf=[];c.cnt=0}camUpd(0,true)}
+  for(const c of ALL){c.buf=[];c.cnt=0;c.poff=null}camUpd(0,true)}
 /* after the track has loaded: wait on the grid until the host says go */
-function mpLoaded(){grid();st='mpwait';flash={s:tr('mpWaitP'),tm:99,rec:false};if(MP.host)MP.readyT=Date.now();else bcast({k:'ready',r:MP.race},true)}
-function mpGo(at){if(st!=='mpwait')return;startRace();cd=clamp(at+3-clock,.5,4.5);flash=null}
-function mpRaceTick(dt){const now=Date.now();
-  if(MP.host&&st==='mpwait'){const need=MP.cfg.hum.map(q=>q.id).filter(id=>MP.peers.has(id)||id===myId);if(need.every(id=>MP.ready.has(id))||now-MP.readyT>15000){const at=clock+.6;bcast({k:'go',r:MP.race,at},true);mpGo(at)}}
+function mpLoaded(){grid();st='mpwait';flash={s:tr('mpWaitP'),tm:99,rec:false};if(MP.host)MP.readyT=Date.now();else{MP.wantReady=true;if(MP.goAt&&MP.goAt[0]===MP.race)mpGo(MP.goAt[1])}}
+function mpGo(at){MP.goAt=[MP.race,at];if(st!=='mpwait')return;startRace();flash=null;
+  /* the lights go out at the same moment on every phone, by the wall clock: the host's own, the
+     others' corrected by their measured offset to it (a game clock can lag after a long load) */
+  MP.startW=at+3-(MP.host?0:MP.woff);cd=clamp(MP.startW-performance.now()/1000,.2,5)}
+function mpRaceTick(dt){const now=Date.now();if(!MP.host&&MP.wantReady&&st==='mpwait'&&MP.smp.length>=3){MP.wantReady=false;bcast({k:'ready',r:MP.race},true)}
+  if(MP.host&&st==='mpwait'){const need=MP.cfg.hum.map(q=>q.id).filter(id=>MP.peers.has(id)||id===myId);if(need.every(id=>MP.ready.has(id))||now-MP.readyT>15000){const at=performance.now()/1000+.6;bcast({k:'go',r:MP.race,at},true);mpGo(at)}}
   if(st!=='race'&&st!=='done'&&st!=='count')return;
   /* positions out, 30 times a second: my own car, and on the host the computer cars */
   if((MP.snapT+=dt)>=1/30){MP.snapT=0;const s=[];if(ALL.includes(me))s.push(snap(me));
@@ -1752,10 +1760,12 @@ function mpRaceTick(dt){const now=Date.now();
   if(MP.host)hostEnd(dt)}
 const R2=v=>Math.round(v*100)/100;
 function snap(c){return[c.pid,R2(c.x),R2(c.y),R2(c.a),R2(c.vx),R2(c.vy),R2(c.alt),R2(c.va),c.air?1:0,c.idx,R2(c.total),c.sc,c.sk|0,(c.gas?1:0)|(c.brk?2:0),c.fin?1:0,R2(c.finT||0),R2(c.steer||0)]}
-function pushSnap(c,tm,e){const b=c.buf||(c.buf=[]);if(b.length&&tm<=b[b.length-1].t)return;b.push({t:tm,e});if(b.length>12)b.shift()}
+function pushSnap(c,tm,e){const b=c.buf||(c.buf=[]);if(b.length&&tm<=b[b.length-1].t)return;b.push({t:tm,e});if(b.length>12)b.shift();
+  /* how far ahead of my clock this car's positions arrive: followed slowly, reset on a big change */
+  const d=tm-clock;c.poff=c.poff==null||Math.abs(d-c.poff)>.3?d:c.poff+(d-c.poff)*.05}
 /* someone else's car: shown 100 ms behind, smoothly between the positions that came in */
 const lerpA=(a,b,k)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k};
-function netStep(c,dt){const b=c.buf;if(!b||!b.length)return;const rt=clock-.1;let i=b.length-1;while(i>0&&b[i-1].t>rt)i--;
+function netStep(c,dt){const b=c.buf;if(!b||!b.length)return;const rt=clock+(c.poff||0)-.1;let i=b.length-1;while(i>0&&b[i-1].t>rt)i--;
   let e,k=0,A=b[i];if(i>0&&b[i-1].t<=rt&&A.t>rt){const P=b[i-1];k=(rt-P.t)/(A.t-P.t);e=P.e;
     if(Math.hypot(A.e[1]-e[1],A.e[2]-e[2])>60)k=1}else e=A.e;
   const E=k>0?A.e:e,ex=k>0?0:clamp(rt-A.t,0,.2);const ox=c.x,oy=c.y;
@@ -1948,7 +1958,7 @@ function update(dt){
   }else if(st==='menu'){ai(me,dt);for(const c of OPP)ai(c,dt);sim(dt)}
   else if(st==='count'){
     if((E.START||E.ENT||E.ESC)&&!MP.inRace){st='pause';show('s-pause');return}if(E.SEL)toggleSound();
-    const was=Math.ceil(cd);cd-=dt;
+    const was=Math.ceil(cd);if(MP.inRace&&MP.startW)cd=MP.startW-performance.now()/1000;else cd-=dt;
     if(cd<=0){st='race';go=.9;beep(880,.35)}else if(Math.ceil(cd)!==was)beep(440);
   }else if(st==='race'){
     if(E.START||E.ENT||E.ESC){if(MP.inRace){mpPauseUI();show('s-pause')}else{st='pause';show('s-pause');return}}
