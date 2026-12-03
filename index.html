@@ -974,7 +974,7 @@ function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.
   /* the straw bales across the side road: a row of three with two on top; pushed against the walls when it opens */
   const hw=sc.hw,straw=(lx,ly)=>Math.abs(Math.abs(lx)-2.2)<.45?hx('#9a7028'):Math.abs(ly)>2.1||Math.abs(lx)>4?hx('#d8b048'):hash(lx*3+9|0,ly*3+9|0)%7===0?hx('#f8dc7c'):hx('#eac65a'),bales=[];
   [[-9,0],[0,0],[9,0],[-4.5,5],[4.5,5]].forEach(([v,z],i)=>{const side=v<0||(v===0&&i%2)?-1:1,o={k:'bale',ghost:1,fc:.8,hx:4.4,hy:3,h:5,a:0,x:B.x,y:B.y,z,vx:0,vy:0,top:straw,
-      v0:v,z0:z,u1:-3-(i%3)*7.5-(z?3:0),v1:side*(hw-1.2),dl:i*.1};bales.push(o);T.obs.push(o)});
+      v0:v,z0:z,u1:5-i*7,v1:(sc.bay?-sc.bay.side:side)*(hw+WALL+3.2),dl:i*.1};bales.push(o);T.obs.push(o)});
   let L=0;for(let j=0;j<T.N;j++)L+=Math.hypot(T.TX[(j+1)%T.N]-T.TX[j],T.TY[(j+1)%T.N]-T.TY[j]);T.dz={q:D.sc,sc,at,kB,kJ,B,J,b,bales,o:0,jk:0,t0:-1,open:false,snd:0,crunch:false,lead:1300*T.N/L};dozPos(b)}
 const bermH=(x,y)=>{const B=T.dz.B;if(x<B.x0||x>B.x1||y<B.y0||y>B.y1)return 0;const dx=x-B.x,dy=y-B.y,u=dx*B.tx+dy*B.ty,v=Math.abs(dx*B.ty-dy*B.tx),o=T.dz.o,w=9+5*o,hw=T.dz.sc.hw+2;
   if(Math.abs(u)>=w||v>=hw)return 0;const H=B.H*(1-o)+(o>0?2.2:0),q=Math.sqrt(.5+.5*Math.cos(Math.PI*u/w)),e=Math.min(1,(hw-v)/2.5);return H*q*e};
@@ -1056,7 +1056,7 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
   /* shortcut candidates: the one we are on, or one whose mouth is just ahead */
   let sb=1e9,sk=-1,si=-1;
   for(let q=0;q<T.sc.length;q++){const sc=T.sc[q];let lo,hi;
-    if(c.sc===q){lo=c.sk-14;hi=c.sk+14}else{const rel=((c.idx-sc.jA)%N+N)%N;if(!(rel<=24||rel>=N-12))continue;if(c.lane!==undefined&&c.want!==q)continue;if(sc.walled&&c.lane===undefined&&best<(HW-4)**2)continue;lo=0;hi=24}
+    if(c.sc===q){lo=c.sk-14;hi=c.sk+14}else{const rel=((c.idx-sc.jA)%N+N)%N;if(!(rel<=24||rel>=N-12))continue;if(c.lane!==undefined&&c.want!==q)continue;if(sc.walled&&c.lane===undefined&&best<(HW-8)**2)continue;lo=0;hi=24}
     for(let k=Math.max(0,lo);k<=Math.min(sc.M-1,hi);k++){const d=(sc.SX[k]-c.x)**2+(sc.SY[k]-c.y)**2;if(d<sb){sb=d;sk=k;si=q}}}
   if(si>=0&&sb+9<best){const sc=T.sc[si],mi=Math.round(sc.MI[sk])%N;let dl=mi-c.idx;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;c.total+=dl;c.idx=mi;c.sc=si;c.sk=sk;
     let bd=1e9;for(const k0 of[Math.max(0,sk-1),Math.min(sc.M-2,sk)]){const ax=sc.SX[k0],ay=sc.SY[k0],dx=sc.SX[k0+1]-ax,dy=sc.SY[k0+1]-ay;let u=((c.x-ax)*dx+(c.y-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const qx=ax+dx*u,qy=ay+dy*u,d2=(c.x-qx)**2+(c.y-qy)**2;
@@ -1076,7 +1076,7 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
     if(d2<bd){bd=d2;c.s=j0+u;const d=Math.sqrt(d2);c.nx=d>1e-3?(c.x-qx)/d:0;c.ny=d>1e-3?(c.y-qy)/d:0}}
   c.d=Math.sqrt(bd);c.wall=T.walled[c.idx];
   /* near a shortcut mouth the barriers are open: let the pixels decide there */
-  if(c.wall)for(const sc of T.sc){const r1=((c.idx-sc.jA)%N+N)%N,r2=((sc.jB-c.idx)%N+N)%N;if(r1<=8||r1>=N-8||r2<=8||r2>=N-8){c.wall=0;break}}}
+  if(c.wall)for(const sc of T.sc){const r1=((c.idx-sc.jA)%N+N)%N,r2=((sc.jB-c.idx)%N+N)%N;if(r1<=24||r1>=N-8||r2<=8||r2>=N-24){c.wall=0;break}}}
 /* track barriers: keep the footprint inside using the real normal; only speed into the wall is lost */
 function wallC(c){const nx=c.nx,ny=c.ny;if(!nx&&!ny)return;const sa=Math.sin(c.a),ca=Math.cos(c.a);let ex=0;
   if(T.street&&c.sc<0){const{N,TX,TY}=T,j=c.idx,tx=TX[(j+1)%N]-TX[(j-1+N)%N],ty=TY[(j+1)%N]-TY[(j-1+N)%N];ex=T.roX(j,tx*ny-ty*nx)}
@@ -1195,7 +1195,7 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
   /* shortcuts: the computer takes them about half the time, decided as it approaches */
   for(let q=0;q<T.sc.length;q++){const sc=T.sc[q],rel=((sc.jA-c.idx)%N+N)%N;
     if(sc.detour){if(rel>2&&rel<70&&c.sc!==q)c.want=dbrBad()?q:-1}
-    else if(sc.gate&&!(T.dz&&(T.dz.open||TD.dzGate))){if(c.sc!==q)c.want=-1}
+    else if(sc.gate&&!(T.dz&&(T.dz.open||TD.dzGate))){if(c.want===q&&c.sc!==q)c.want=-1}
     else if(rel>(sc.gate?8:40)&&rel<60){if(c.roll!==q+':'+c.laps){c.roll=q+':'+c.laps;c.want=(c===me&&TD.auto)?(TD.sc?q:-1):(Math.random()<(sc.kind==='plank'&&T.flood>.2?.1:sc.ai??(sc.hw<10?.3:.5))&&!(T.lf&&lfBad())?q:-1)}}
     if(c.sc===q){scT=true;const k=Math.min(sc.M-1,c.sk+la);tx0=sc.SX[k];ty0=sc.SY[k];if(c.sk+la>=sc.M){const j=(sc.jB+c.sk+la-sc.M+1)%N;tx0=TX[j];ty0=TY[j]}}
     else if(c.want===q&&c.sc<0){const past=N-rel;if(rel<=la&&rel<=20){c.missT=0;scT=true;const k=Math.min(sc.M-1,la-rel);tx0=sc.SX[k];ty0=sc.SY[k]}else if(past<30&&(c.missT=(c.missT||0)+dt)>1.2)c.want=-1;else if(past<30){scT=true;const k=Math.min(sc.M-1,la+past);tx0=sc.SX[k];ty0=sc.SY[k]}}}
@@ -1280,7 +1280,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.76';
+const VER='0.77';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
