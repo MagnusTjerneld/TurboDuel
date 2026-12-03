@@ -191,6 +191,11 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
 /* the D-pad's touch area is much larger than the cross (invisible); the direction comes from the finger's position */
 .dpad button{pointer-events:none}
 .dpad .hit{position:absolute;z-index:3;inset:-35% -28% -6% -30%;touch-action:none;cursor:pointer}
+/* SPAK: a larger, invisible zone around the cross, and a faint ring where the finger put the stick */
+body.stick .dpad .hit{inset:-70% -55% -45% -30%}
+#stk{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50;display:none}#stk.on{display:block}
+#stk::before{content:"";position:absolute;left:calc(-1*var(--r,34px));top:calc(-1*var(--r,34px));width:calc(2*var(--r,34px));height:calc(2*var(--r,34px));border-radius:50%;border:2px solid #fff6;background:#ffffff10}
+#stk i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#ffffff40;border:2px solid #fff8}
 .ab{align-items:flex-start}
 .tops{list-style:none;margin:0;padding:0;font-size:max(3.1cqw,11px);line-height:1.7;text-align:left}
 .tops li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1.2em;padding:0 1cqw}
@@ -255,7 +260,7 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
           <div class="vol"><span data-i="music">MUSIK</span><button id="musMinus">-</button><span class="vbar" id="musBar"></span><button id="musPlus">+</button></div>
           <div class="vol"><span data-i="engine">MOTOR</span><button id="engMinus">-</button><span class="vbar" id="engBar"></span><button id="engPlus">+</button></div>
           <div class="vol"><span data-i="sound">LJUD</span><button id="sfxMinus">-</button><span class="vbar" id="sfxBar"></span><button id="sfxPlus">+</button></div>
-          <button class="cyc" id="cAssist"></button><button class="cyc" id="cView"></button><button class="cyc" id="cLang"></button><button class="cyc" id="cPad"></button>
+          <button class="cyc" id="cAssist"></button><button class="cyc" id="cView"></button><button class="cyc" id="cLang"></button><button class="cyc" id="cPad"></button><button class="cyc" id="cStick"></button>
           <p class="sm" data-i="soundBtn">MUSIK-knappen: musik på/av</p>
           <button class="p" id="bSetBack" data-i="done">KLAR</button>
           <p class="sm" id="ver"></p>
@@ -1171,7 +1176,7 @@ function stepCar(c,dt){
   /* steering assist for the player: after half a second without steering, a car pointing within
      about 15 degrees of the road's direction is eased onto it, so straights can be driven straight */
   c.ns=Math.abs(c.steer)<.05?(c.ns||0)+dt:0;
-  if(AS.align&&!c.air&&c.ns>.5&&vf>20){let tx,ty;if(c.sc>=0){const sc=T.sc[c.sc],k=Math.min(sc.M-2,c.sk);tx=sc.SX[k+1]-sc.SX[k];ty=sc.SY[k+1]-sc.SY[k]}else{const{N,TX,TY}=T,j=c.idx;tx=TX[(j+2)%N]-TX[(j-2+N)%N];ty=TY[(j+2)%N]-TY[(j-2+N)%N]}
+  if(AS.align&&!c.air&&c.ns>.5&&vf>20&&!(c===me&&I.stk)){let tx,ty;if(c.sc>=0){const sc=T.sc[c.sc],k=Math.min(sc.M-2,c.sk);tx=sc.SX[k+1]-sc.SX[k];ty=sc.SY[k+1]-sc.SY[k]}else{const{N,TX,TY}=T,j=c.idx;tx=TX[(j+2)%N]-TX[(j-2+N)%N];ty=TY[(j+2)%N]-TY[(j-2+N)%N]}
     let diff=Math.atan2(tx,-ty)-c.a;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
     if(Math.abs(diff)<AS.align)da+=diff*Math.min(1,AS.alignK*dt)*Math.min(1,(c.ns-.5)/.3)}
   c.a+=da;
@@ -1342,7 +1347,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.83';
+const VER='0.84';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1353,7 +1358,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   up:'Upp',left:'Vänster',right:'Höger',down:'Ner',brake:'Broms',gas:'Gas',soundKey:'MUSIK',soundOnOff:'Musik av/på',startPause:'Start/paus',
   help:'← → styr · X/↑ gas · Z/↓ broms och back · Enter paus · Shift musik',
   track:'BANA: ',vs:'MOT: ',opp:n=>n===0?'INGEN':n+(n===1?' DATOR':' DATORER'),lapsL:n=>n+' VARV',ord:n=>n+(n<3?':A':':E'),placeN:(n,m)=>n===1?'1:A PLATS!':'PLATS '+n+' AV '+m,
-  lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
+  steerL:'STYRNING: ',stDpad:'KORS',stStick:'SPAK',lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
   lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',erupt:'UTBROTT! SISTA VARVET',resetCar:'TILLBAKA PÅ BANAN',cutBack:'INGEN GENVÄG!',resetBtn:'TILLBAKA PÅ BANAN',tapSound:'TRYCK PÅ SKÄRMEN FÖR LJUD',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'MUSIK PÅ',soundOff:'MUSIK AV',
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
@@ -1365,7 +1370,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   up:'Up',left:'Left',right:'Right',down:'Down',brake:'Brake',gas:'Gas',soundKey:'MUSIC',soundOnOff:'Music on/off',startPause:'Start/pause',
   help:'← → steer · X/↑ gas · Z/↓ brake and reverse · Enter pause · Shift music',
   track:'TRACK: ',vs:'VS: ',opp:n=>n===0?'NOBODY':n+(n===1?' CAR':' CARS'),lapsL:n=>n+(n===1?' LAP':' LAPS'),ord:n=>n+(n%10===1&&n!==11?'ST':n%10===2&&n!==12?'ND':n%10===3&&n!==13?'RD':'TH'),placeN:(n,m)=>n===1?'1ST PLACE!':tr('ord',n)+' OF '+m,
-  lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
+  steerL:'STEERING: ',stDpad:'D-PAD',stStick:'STICK',lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
   lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',erupt:'ERUPTION! FINAL LAP',resetCar:'BACK ON TRACK',cutBack:'NO CUTTING!',resetBtn:'BACK ON TRACK',tapSound:'TAP THE SCREEN FOR SOUND',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'MUSIC ON',soundOff:'MUSIC OFF',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
@@ -1374,6 +1379,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   raceFor:n=>'RACE TIME FOR '+n+(n===1?' LAP':' LAPS'),time2:'TIME '}};
 let lang=store.get('lang',null);if(lang!=='sv'&&lang!=='en')lang=/^sv\b/i.test(navigator.language||'')?'sv':'en';
 const tr=(k,...a)=>{const v=TX[lang][k]??TX.sv[k];return typeof v==='function'?v(...a):v};
+let stickOn=!!store.get('stick',false);
 let engVol=store.get('engVol',6),sfxVol=store.get('sfxVol',7),musVol=store.get('musVol',7),mute=store.get('mute',false),padSwap=store.get('padSwap',false),view='hand',look='color';
 LAPS=LAPSET.includes(store.get('laps',3))?store.get('laps',3):3;assistLvl=[0,1,2].includes(store.get('assist',1))?store.get('assist',1):1;
 
@@ -1440,11 +1446,20 @@ function padKeys(el,x,y){const r=el.parentElement.getBoundingClientRect(),R=r.wi
   /* while racing only left and right matter: the whole area is split down the middle */
   if((st==='race'||st==='count')&&!cur){if(Math.abs(dx)>.06)o.push(dx<0?'L':'R');return o}
   if(Math.hypot(dx,dy)<.18)return o;const ax=Math.abs(dx),ay=Math.abs(dy);if(ax>ay*.5)o.push(dx<0?'L':'R');if(ay>ax*.5)o.push(dy<0?'U':'D');return o}
+/* SPAK (stick steering): while racing, put a finger down anywhere in the zone around the cross and
+   that spot is the centre of a stick. The car drives the way the finger points from it (up the
+   screen is up the track map), and the further out, the more gas. Past the stick's edge the centre
+   follows the finger, so it never runs out of room. A faint ring shows where it is. */
+const STK={id:null,ox:0,oy:0,x:0,y:0,R:40};const stEl=document.createElement('div');stEl.id='stk';stEl.innerHTML='<i></i>';document.body.appendChild(stEl);
+const stickLive=()=>stickOn&&(st==='race'||st==='count'||st==='done')&&!cur;
+function stkMove(x,y){STK.x=x;STK.y=y;const dx=x-STK.ox,dy=y-STK.oy,d=Math.hypot(dx,dy);if(d>STK.R){STK.ox=x-dx/d*STK.R;STK.oy=y-dy/d*STK.R}
+  stEl.style.transform=`translate(${STK.ox}px,${STK.oy}px)`;stEl.firstChild.style.transform=`translate(${STK.x-STK.ox}px,${STK.y-STK.oy}px)`}
 document.addEventListener('pointerdown',e=>{if(st==='title'){KP.A=1;titleLeftAt=Date.now();return}
   const b=e.target.closest&&e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}
+  if(b.dataset.k==='PAD'&&stickLive()){const r=b.parentElement.getBoundingClientRect();STK.R=Math.max(26,r.width*.32);stEl.style.setProperty('--r',STK.R+'px');STK.id=e.pointerId;STK.ox=e.clientX;STK.oy=e.clientY;stkMove(e.clientX,e.clientY);stEl.classList.add('on');vib();return}
   const pad=b.dataset.k==='PAD',ks=pad?padKeys(b,e.clientX,e.clientY):[b.dataset.k];for(const k of ks)KP[k]=1;TP.set(e.pointerId,{el:pad?b:null,ks});tUpd();vib()},{passive:false});
-document.addEventListener('pointermove',e=>{const o=TP.get(e.pointerId);if(!o||!o.el)return;const ks=padKeys(o.el,e.clientX,e.clientY);if(ks.join()!==o.ks.join()){o.ks=ks;tUpd()}});
-for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>{TP.delete(e.pointerId);tUpd()});
+document.addEventListener('pointermove',e=>{if(e.pointerId===STK.id){stkMove(e.clientX,e.clientY);return}const o=TP.get(e.pointerId);if(!o||!o.el)return;const ks=padKeys(o.el,e.clientX,e.clientY);if(ks.join()!==o.ks.join()){o.ks=ks;tUpd()}});
+for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>{if(e.pointerId===STK.id){STK.id=null;stEl.classList.remove('on')}TP.delete(e.pointerId);tUpd()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 /* the tap that leaves the title screen must not also press the menu button that appears under it */
 let titleLeftAt=0;document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-titleLeftAt<500){e.stopPropagation();e.preventDefault()}},true);
@@ -1466,6 +1481,7 @@ function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;de
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
+  if(STK.id!==null){if(!stickLive()){STK.id=null;stEl.classList.remove('on')}else{const dx=STK.x-STK.ox,dy=STK.y-STK.oy;q.stk={dx,dy,d:Math.min(1,Math.hypot(dx,dy)/STK.R)}}}
   E={};for(const k of['A','B','START','SEL','RST','L','R','U','D','ENT','ESC','sL','sR','sU','sD'])E[k]=!!q[k]&&!prev[k];prev=q;I=q}
 const BTN=[...document.querySelectorAll('[data-k]')];
 
@@ -1522,7 +1538,7 @@ function applyLang(){requestAnimationFrame(fitBtns);document.documentElement.lan
   for(const e of document.querySelectorAll('[data-il]'))e.dataset.l=tr(e.dataset.il);
   GC.clear();renderMenu();renderSet()}
 function renderMenu(){requestAnimationFrame(fitBtns);setText('cMode',cupN==='wc'?tr('worldCup'):cupN==='el'?tr('elim'):cupN?tr('cupMode',cupN):tr('single'));setText('cDiff',tr('diffs')[diff]);$('cTrack').disabled=!!cupN;$('cCpu').disabled=cupN==='el';setText('cTrack',cupN?tr('allTracks'):tr('track')+DEFS[pick].name);setText('cCpu',tr('opp',cupN==='el'?6:nOpp));setText('cLaps',tr('lapsL',LAPS));if(true){$('bMp').style.display=MP.on?'none':'';setText('bRace',tr(MP.on?'mpDone':'race'));if(MP.on)setText('cCpu',tr('opp',cupN==='el'?Math.max(0,7-players().length):mpOpp()))}}
-function renderSet(){requestAnimationFrame(fitBtns);setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
+function renderSet(){requestAnimationFrame(fitBtns);setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cStick',tr('steerL')+tr(stickOn?'stStick':'stDpad'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
 function setView(m){view=m==='pad'?'pad':'hand';document.body.classList.toggle('padv',view==='pad');store.set('view',view);requestAnimationFrame(fit)}
@@ -1547,6 +1563,7 @@ $('musMinus').onclick=()=>setVol('mus',-1);$('musPlus').onclick=()=>setVol('mus'
 $('cView').onclick=()=>{setView(view==='hand'?'pad':'hand');renderSet()};
 $('cLang').onclick=()=>{lang=lang==='sv'?'en':'sv';store.set('lang',lang);applyLang()};
 $('cPad').onclick=()=>{padSwap=!padSwap;store.set('padSwap',padSwap);renderSet()};
+$('cStick').onclick=()=>{stickOn=!stickOn;store.set('stick',stickOn);document.body.classList.toggle('stick',stickOn);renderSet()};document.body.classList.toggle('stick',stickOn);
 $('cAssist').onclick=()=>{assistLvl=(assistLvl+1)%3;store.set('assist',assistLvl);renderSet()};
 $('bCont').onclick=()=>{if(!MP.inRace)st='race';show(null)};
 $('bRestart').onclick=()=>{show(null);startRace()};
@@ -1880,7 +1897,12 @@ function twist(dt){for(const b of T.obs){if(b.k!=='twister')continue;
   if(T.theme==='lava')for(let k=0;k<3;k++){const x=cam.x+Math.random()*VW,y=cam.y+Math.random()*(VH+40);if(surfAt(x,y)===9&&PT.length<240)PT.push({x,y,alt:hPix(x,y),vx:(Math.random()-.5)*10,vy:0,va:20+Math.random()*30,l:.4+Math.random()*.4,col:Math.random()<.6?0xff1a8aff:0xff40e0ff,gr:.1})}}
 function sim(dt){poles(dt);twist(dt);snowTick(dt);for(const c of ALL){if(c.net){netStep(c,dt);for(const b of T.obs)if(b.mov)collideBox(c,b)}else{stepCar(c,dt);for(const b of T.obs)collideBox(c,b)}}for(let i=0;i<ALL.length;i++)for(let j=i+1;j<ALL.length;j++)collide(ALL[i],ALL[j]);if(ALL.length>1)for(const c of ALL)if(!c.net&&!(c.wall&&c.d<c.hw+WALL+2))unstick(c);
   for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.va-=GRAV*p.gr*dt;p.alt+=p.va*dt;const hg=hPix(p.x,p.y);if(p.alt<hg){p.alt=hg;p.va=0;p.vx*=.5;p.vy*=.5}if((p.l-=dt)<=0)PT.splice(i,1)}}
-function ctl(c,dt){const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax;else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
+/* the stick: turn towards where it points, gas by how far out it is; pointing back at low speed backs
+   up with the nose swinging round, so a car facing a wall turns out of it */
+function stickCtl(c,S){const sa=Math.sin(c.a),ca=Math.cos(c.a),vf=c.vx*sa-c.vy*ca;let diff=Math.atan2(S.dx,-S.dy)-c.a;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
+  if(S.d<.22){c.steer=0;c.gas=!!(I.A||I.rt>.3);c.brk=!!(I.B||I.lt>.3);return}
+  if(Math.abs(diff)>2.3&&vf<30){c.gas=false;c.brk=true;c.steer=-Math.sign(diff)}else{c.steer=clamp(diff*2.5,-1,1);c.gas=S.d>.35||!!I.A;c.brk=!!I.B}}
+function ctl(c,dt){if(I.stk){stickCtl(c,I.stk);return}const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax;else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
 /* the player's place: cars that finished first, then everyone still racing by distance covered */
 function rank(){let r=1;const mo=order.indexOf(me);for(const o of OPP){if(o.fin){if(mo<0||order.indexOf(o)<mo)r++}else if(mo<0&&o.total>me.total)r++}return r}
 /* finishing order: cars over the line in the order they crossed it, then the rest by distance covered */
