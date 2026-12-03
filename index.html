@@ -324,7 +324,7 @@ const disc=(cx,cy,r,col)=>{g.fillStyle=col;for(let dy=-r;dy<=r;dy++){const w=Mat
 /* ---------- tracks ---------- */
 const GBT=[[240,356],[330,352],[420,335],[465,285],[470,215],[440,170],[380,165],[330,195],[290,235],[235,240],[195,200],[195,145],[175,95],[130,62],[80,62],[50,100],[42,170],[45,250],[62,315],[100,350],[170,356]];
 const DEFS=[
- {id:'arena',name:'DIRT ARENA',style:'arena',theme:'dirt',w:1280,h:960,hw:26,evolve:'ruts',dozer:{sc:1,berm:.25,jump:.6},
+ {id:'arena',name:'DIRT ARENA',style:'arena',theme:'dirt',w:1280,h:960,hw:26,evolve:'ruts',dozer:{sc:1,berm:.25,jump:.6},runoff:{thr:.17,gain:120,max:32,bales:1},
   cp:[[400,860],[520,862],[590,832],[660,864],[1000,860],[1150,800],[1184,660],[1180,360],[1160,200],[1080,120],[880,116],[720,124],[650,200],[670,300],[760,344],[940,344],[1010,410],[990,510],[900,544],[600,544],[400,536],[350,460],[356,320],[330,180],[240,120],[150,150],[116,280],[116,600],[130,780],[220,856]],
   feat:[{k:'kick',x:930,y:861,len:6,h:10},{k:'wash',x:1183,y:640,len:50,amp:2.5,per:4},{k:'hump',x:1010,y:118,len:16,h:7},{k:'table',x:800,y:544,up:6,flat:8,down:8,h:9},{k:'hump',x:354,y:420,len:14,h:6},{k:'kick',x:116,y:470,len:6,h:10},{k:'hump',x:660,y:250,len:14,h:6}],
   patch:[{x:910,y:118,rx:50,ry:12,t:5,w:1},{x:860,y:346,rx:40,ry:13,t:5},{x:122,y:600,rx:13,ry:40,t:5},{x:978,y:462,rx:18,ry:24,t:5,w:1},{x:500,y:538,rx:36,ry:12,t:5}],
@@ -396,7 +396,7 @@ const PAL={
    tyre:H(['#2a2424','#3e3434','#585050']),wallT:H(['#5a4a46']),wallF:H(['#3a2e2c']),lava:H(['#ff6a10','#ff9a20','#ffe060','#c8300a','#3a1a10'])}};
 const BASE_SURF={max:40,coast:2,drag:1,grip:3,acc:100,rot:.5},LAVA={max:10,coast:5,drag:5,grip:2,acc:20,rot:.2},WATER={max:14,coast:4,drag:4,grip:2,acc:30,rot:.3},PLANK={max:105,coast:.8,drag:0,grip:4.5,acc:140,rot:.7};
 const SURFS={
- dirt:{1:{max:115,coast:.8,drag:0,grip:5.5,acc:150,rot:.8},20:{max:117,coast:.75,drag:0,grip:4.4,acc:148,rot:.74},21:{max:100,coast:1.4,drag:.5,grip:3.5,acc:126,rot:.6},22:{max:112,coast:.9,drag:.1,grip:6.6,acc:146,rot:.84},5:{max:62,coast:2.2,drag:1.2,grip:2.4,acc:110,rot:.45},6:{max:52,coast:2.6,drag:1.8,grip:3.2,acc:100,rot:.55}},
+ dirt:{1:{max:115,coast:.8,drag:0,grip:5.5,acc:150,rot:.8},20:{max:117,coast:.75,drag:0,grip:4.4,acc:148,rot:.74},21:{max:100,coast:1.4,drag:.5,grip:3.5,acc:126,rot:.6},22:{max:112,coast:.9,drag:.1,grip:6.6,acc:146,rot:.84},5:{max:62,coast:2.2,drag:1.2,grip:2.4,acc:110,rot:.45},6:{max:52,coast:2.6,drag:1.8,grip:3.2,acc:100,rot:.55},24:{max:78,coast:1.6,drag:.6,grip:4.4,acc:118,rot:.62}},
  grass:{15:{max:118,coast:.65,drag:0,grip:3,acc:145,rot:.52},16:{max:110,coast:.65,drag:.15,grip:2,acc:136,rot:.4},17:{max:92,coast:.5,drag:.9,grip:1.1,acc:120,rot:.22},18:{max:54,coast:2.2,drag:1.3,grip:2.5,acc:110,rot:.42},19:{max:50,coast:2.4,drag:1.8,grip:3,acc:100,rot:.5},
   1:{max:125,coast:.7,drag:0,grip:7,acc:155,rot:.85},2:{max:121,coast:.75,drag:.05,grip:6,acc:150,rot:.78},0:{max:62,coast:2,drag:.8,grip:3.5,acc:120,rot:.5},4:{max:38,coast:3,drag:1.8,grip:2.6,acc:100,rot:.4}},
  snow:{1:{max:112,coast:.6,drag:0,grip:3.6,acc:135,rot:.62},2:{max:92,coast:1,drag:.3,grip:3,acc:120,rot:.52},0:{max:52,coast:1.8,drag:1.1,grip:2.4,acc:105,rot:.42},4:{max:30,coast:3,drag:2,grip:2,acc:90,rot:.35},6:{max:106,coast:.12,drag:0,grip:.4,acc:58,rot:.1},13:{max:104,coast:.9,drag:.2,grip:3.3,acc:128,rot:.58},14:{max:94,coast:1.2,drag:.4,grip:3,acc:118,rot:.52}},
@@ -569,7 +569,15 @@ function buildTrack(def,C){
   for(let j=0;j<N;j++){let d=ang((j+6)%N)-ang((j-6+N)%N);while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;TURN[j]=d}
   for(let j=0;j<N;j++){let m=0;for(let k=-9;k<=9;k++){const v=TURN[(j+k+N)%N];if(Math.abs(v)>Math.abs(m))m=v}KS[j]=m}
   t.KS=KS;const KR=new Float32Array(N);for(let j=0;j<N;j++){let m=0;for(let k=-16;k<=16;k++)m+=TURN[(j+k+N)%N]*(1-Math.abs(k)/17);KR[j]=m/17}t.KR=KR;const SH=new Uint8Array(GW*GH);
-  const roX=(j,sd)=>def.style==='street'&&KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0;t.roX=roX;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
+  /* run-off zones on the outside of sharp corners (Dirt Arena), only where there is room before the next part of the track */
+  const RO=def.runoff?(()=>{const D=def.runoff,R=new Float32Array(N),R2=new Float32Array(N);
+    for(let j=0;j<N;j++){let r=clamp((Math.abs(KR[j])-D.thr)*D.gain,0,D.max);if(r<=0)continue;const a=(j+1)%N,tx=TX[a]-TX[j],ty=TY[a]-TY[j],l=Math.hypot(tx,ty)||1,sd=-Math.sign(KR[j]),nx=-ty/l*sd,ny=tx/l*sd;
+      for(;r>0;r-=2){const q=HW+r+WALL+8,px=TX[j]+nx*q,py=TY[j]+ny*q;let ok=px>6&&py>6&&px<GW-6&&py<GH-6;
+        for(let i=0;ok&&i<N;i+=2){const di=Math.abs(i-j),dd=Math.min(di,N-di);if(dd<45)continue;if((TX[i]-px)**2+(TY[i]-py)**2<(HW+WALL+6)**2)ok=false}
+        if(ok){for(let b=-8;b<=8&&ok;b+=4){const qq=HW+r*.5,bx=TX[j]+nx*qq+tx/l*b*3,by=TY[j]+ny*qq+ty/l*b*3;for(let i=0;i<N;i+=2){const di=Math.abs(i-j),dd=Math.min(di,N-di);if(dd<45)continue;if((TX[i]-bx)**2+(TY[i]-by)**2<(HW+WALL+6)**2){ok=false;break}}}}
+        if(ok)break}R[j]=Math.max(0,r)}
+    for(let j=0;j<N;j++){let m=0,w=0;for(let k=-8;k<=8;k++){const q=(j+k+N)%N;if(Math.sign(KR[q])!==Math.sign(KR[j]))continue;const f=1-Math.abs(k)/9;m+=R[q]*f;w+=f}R2[j]=w?m/w:0}return R2})():null;
+  const roX=(j,sd)=>def.style==='street'?(KR[j]*sd<0?clamp((Math.abs(KR[j])-.1)*40,0,15):0):RO&&KR[j]*sd<0?RO[j]:0;t.roX=roX;t.RO=RO;const EX=new Float32Array(GW*GH),FT=new Uint8Array(GW*GH);
   const P=t.P,arena=def.style==='arena',snow=def.theme==='snow',street=def.style==='street',sandy=def.theme==='sand',lavaT=def.theme==='lava';
   if(C){/* from the device cache: the finished maps and what the passes put on the track */
     S.set(C.S);HF.set(C.HF);WI.set(C.WI);WD.set(C.WD);t.noSafe.set(C.noSafe);t.poles=C.poles.map(q=>({...q}));t.cross=C.cross.map(q=>({...q}));t.dbr=C.dbr?{...C.dbr}:null;if(C.lights){t.lights=C.lights;t.flags=C.flags;t.towers=C.towers;t.arch=C.arch}if(C.palms)t.palms=C.palms}
@@ -647,7 +655,8 @@ function buildTrack(def,C){
         else if(arena)COL[i]=h%41===0?P.wat[2]:(y%4===0&&(x+(y>>2)*5)%11<4)?P.wat[1]:P.wat[0];
         else COL[i]=h%23===0?P.ice[3]:h%5===0?P.ice[1]:((x+2*y)%19===0)?P.ice[2]:P.ice[0]}
       else if(street&&roX(bi,side)>0&&d<HW+roX(bi,side)){const ex=roX(bi,side),r=P.road;S[i]=1;EX[i]=ex;COL[i]=d>HW+ex-1.5?r[3]:h%7===0?r[1]:h%11===0?r[2]:r[0]}
-      else if(t.walled[bi]&&d<HW+WALL+(street?roX(bi,side):0)){S[i]=3;if(street)EX[i]=roX(bi,side);if(t.canyon[bi])canyonPx(i,x,y,h,d,bi,bt);else{HF[i]=prof(bi+bt)+(arena?7:5);const a=(arena||street)?(bi>>2)&1:0;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
+      else if(RO&&roX(bi,side)>0&&d<HW+roX(bi,side)){S[i]=24;HF[i]=prof(bi+bt);const rk=((d*1.3)|0)%3===0&&h%4!==0;COL[i]=h%9===0?hx('#7e4c24'):h%13===0?hx('#d0a06a'):rk?hx('#a87648'):hx('#ba8858')}
+      else if(t.walled[bi]&&d<HW+WALL+(street||RO?roX(bi,side):0)){S[i]=3;if(street)EX[i]=roX(bi,side);if(t.canyon[bi])canyonPx(i,x,y,h,d,bi,bt);else{HF[i]=prof(bi+bt)+(arena?7:5);const a=(arena||street)?(bi>>2)&1:0;COL[i]=P.wallT[a];FC[i]=P.wallF[a]}}
       else if(t.canyon[bi])canyonPx(i,x,y,h,d,bi,bt);
       else if(arena||street){S[i]=3;if(street){COL[i]=pave(x,y,h);PV[i]=1;EX[i]=roX(bi,side)}else COL[i]=h%6===0?P.off[1]:h%17===0?P.off[2]:P.off[0]}
       else if(d<HW+4&&!t.walled[bi]&&!def.noCurb){S[i]=1;HF[i]=prof(bi+bt);const red=(bi>>1)&1,edge=d>HW+2.8,c=P.curb;COL[i]=red?(edge?c[2]:c[0]):(edge?c[3]:c[1])}
@@ -918,7 +927,7 @@ function snowPaint(c,stage){const W=GW>>2,cx=(c%W)*WC4,cy=(c/W|0)*WC4;for(let gy
     const wr=sand?(rip?226:246):h%7===0?236:250,wg=sand?(rip?190:216):h%7===0?242:252,wb=sand?(rip?132:160):255;WI[p]=rgb(r+(wr-r)*a|0,g2+(wg-g2)*a|0,b+(wb-b)*a|0)}}
 function sandDrop(x,y,dt){const D=T.snowD,W=GW>>2;for(let cy=(y-18)>>2;cy<=(y+18)>>2;cy++)for(let cx=(x-18)>>2;cx<=(x+18)>>2;cx++){if(cx<0||cy<0||cx>=W||cy>=(GH>>2))continue;const dd=Math.hypot(cx*4+2-x,cy*4+2-y);if(dd>18)continue;const c=cy*W+cx,v=D[c],n=Math.min(1.2,v+.9*dt*(1-dd/18));D[c]=n;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 const snowStage=v=>T.rain?Math.min(12,v*10|0):v>=SNOW_B?2:v>=SNOW_A?1:0;
-function snowSetup(){duneSetup();rainSetup();rutSetup();dozSetup();T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow'&&T.def.evolve!=='sand'&&T.def.evolve!=='rain')return;const W=GW>>2,H2=GH>>2,D=new Float32Array(W*H2),C=[];
+function snowSetup(){duneSetup();rainSetup();rutSetup();dozSetup();haySetup();T.snowD=null;T.snowCells=null;if(T.def.evolve!=='snow'&&T.def.evolve!=='sand'&&T.def.evolve!=='rain')return;const W=GW>>2,H2=GH>>2,D=new Float32Array(W*H2),C=[];
   for(let cy=0;cy<H2;cy++)for(let cx=0;cx<W;cx++){let n=0;for(let y=cy*4;y<cy*4+4;y+=2)for(let x=cx*4;x<cx*4+4;x+=2){const q=S[y*GW+x];if(q===1||q===2)n++}if(n)C.push(cy*W+cx)}
   T.snowD=D;T.snowPk=new Uint8Array(W*H2);T.snowCells=Int32Array.from(C);T.snowJ=new Float32Array(W*H2).map((_,k)=>.85+.3*((hash(k,77)%100)/100));T.snowAcc=0}
 /* how hard it snows: light at the start, a blizzard by the end of the race */
@@ -956,6 +965,14 @@ function rutPress(x,y,sp,ox,oy){const R=T.rut;if(sp<8||st!=='race')return;if(!R.
   if(!ox&&!oy)return;const tx=(x+ox*8)|0,ty=(y+oy*8)|0;if(tx<0||ty<0||tx>=GW||ty>=GH||S[ty*GW+tx]!==1)return;const q=(ty>>2)*W+(tx>>2);if(R.W[q]<RUT_A){R.M[q]=Math.min(1.2,R.M[q]+k*1.1);rutKey(q)}}
 /* for the computer: worn is bad, the cushion is good */
 const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);if(c<0||c>=R.W.length)return 1;return Math.max(0,Math.min(1.3,R.W[c])*.9-R.M[c]*.25)};
+/* straw bales along the outer edge of the run-off zones: loose, so a car that runs wide knocks them about */
+const STRAW=(lx,ly)=>Math.abs(Math.abs(lx)-2.2)<.45?hx('#9a7028'):Math.abs(ly)>2.1||Math.abs(lx)>4?hx('#d8b048'):hash(lx*3+9|0,ly*3+9|0)%7===0?hx('#f8dc7c'):hx('#eac65a');
+function haySetup(){T.obs=(T.obs||[]).filter(o=>o.k!=='hay');const RO=T.RO;if(!RO||!T.def.runoff.bales)return;const{N,TX,TY,KR}=T;let last=-99;
+  for(let j=0;j<N;j++){if(RO[j]<11||j-last<4)continue;last=j;const a=(j+1)%N,tx=TX[a]-TX[j],ty=TY[a]-TY[j],l=Math.hypot(tx,ty)||1,sd=-Math.sign(KR[j]),q=HW+RO[j]-3.6,x=TX[j]-ty/l*sd*q,y=TY[j]+tx/l*sd*q;
+    T.obs.push({k:'hay',mov:1,fc:.8,hx:4.4,hy:3,h:5,a:Math.atan2(ty,tx),x,y,x0:x,y0:y,a0:Math.atan2(ty,tx),vx:0,vy:0,va:0,top:STRAW})}}
+function hayStep(b){if(st==='title'||st==='count'){b.x=b.x0;b.y=b.y0;b.a=b.a0;b.vx=b.vy=b.va=0;return}const sp=Math.hypot(b.vx,b.vy);if(sp<1&&Math.abs(b.va)<.05){b.vx=b.vy=b.va=0;return}
+  const nx=b.x+b.vx*DT,ny=b.y+b.vy*DT;if(surfAt(nx+Math.sign(b.vx)*3,b.y)===3)b.vx*=-.3;if(surfAt(b.x,ny+Math.sign(b.vy)*3)===3)b.vy*=-.3;
+  b.x+=b.vx*DT;b.y+=b.vy*DT;b.a+=b.va*DT;const f=Math.max(0,1-3.2*DT);b.vx*=f;b.vy*=f;b.va*=Math.max(0,1-2.5*DT)}
 /* the bulldozer: all race it builds a dirt jump in a side road between the top straight and the long
    bend below, which a dirt wall keeps closed. For the last ~30% of the race (the last lap of 3, the last
    two of 5, three of 10), just before the leader gets there, it
@@ -1079,7 +1096,7 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
   if(c.wall)for(const sc of T.sc){const r1=((c.idx-sc.jA)%N+N)%N,r2=((sc.jB-c.idx)%N+N)%N;if(r1<=24||r1>=N-8||r2<=8||r2>=N-24){c.wall=0;break}}}
 /* track barriers: keep the footprint inside using the real normal; only speed into the wall is lost */
 function wallC(c){const nx=c.nx,ny=c.ny;if(!nx&&!ny)return;const sa=Math.sin(c.a),ca=Math.cos(c.a);let ex=0;
-  if(T.street&&c.sc<0){const{N,TX,TY}=T,j=c.idx,tx=TX[(j+1)%N]-TX[(j-1+N)%N],ty=TY[(j+1)%N]-TY[(j-1+N)%N];ex=T.roX(j,tx*ny-ty*nx)}
+  if((T.street||T.RO)&&c.sc<0){const{N,TX,TY}=T,j=c.idx,tx=TX[(j+1)%N]-TX[(j-1+N)%N],ty=TY[(j+1)%N]-TY[(j-1+N)%N];ex=T.roX(j,tx*ny-ty*nx)}
   const p=c.d+3.5*Math.abs(ca*nx+sa*ny)+6*Math.abs(sa*nx-ca*ny)-c.hw-ex+.5;if(p<=0)return;
   c.x-=nx*p;c.y-=ny*p;c.d-=p;const vn=c.vx*nx+c.vy*ny;if(vn<=0)return;impact(c,nx,ny,vn)}
 /* other obstacles (trees, banks, the pond): normal from the solid pixels around the car */
@@ -1248,6 +1265,7 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
   for(const b of T.obs){const ox=b.x,oy=b.y;if(b.cx===undefined){b.cx=b.x;b.cy=b.y}
     if(b.k==='slide'){b.x=b.cx+b.amp*Math.sin(2*Math.PI*(tm/b.per+b.ph))}
     else if(b.k==='dozer')dozPos(b);
+    else if(b.k==='hay'){hayStep(b);continue}
     else if(b.k==='plow'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2;b.y=b.y0+(b.y1-b.y0)*tri;b.dir=p<.5?-1:1}
     else if(b.k==='twister'){let q=(tm*b.sp)%b.L,k=0;while(q>b.seg[k]){q-=b.seg[k];k++}const a=b.wp[k],c2=b.wp[(k+1)%b.wp.length],u=q/b.seg[k];b.x=a[0]+(c2[0]-a[0])*u;b.y=a[1]+(c2[1]-a[1])*u}
     else if(b.k==='shuttle'){const p=(tm/b.per)%1,tri=p<.5?p*2:2-p*2,e=tri*tri*(3-2*tri);b.x=b.x0+(b.x1-b.x0)*e;b.y=b.y0+(b.y1-b.y0)*e;b.dir=p<.5?1:-1}
@@ -1272,15 +1290,18 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
       if(b.i===0)b.tp=tr.kind?2:0;else if(!tr.kind)b.tp=1;else{const r=hash(tr.cyc+(tr.seed||0),b.i*7)%10;b.tp=r<3?3:r<5?4:r<8?5:6;b.cl=hash(tr.cyc+(tr.seed||0),b.i)%4}b.h=b.tp===4?10:11}
     b.vx=(b.x-ox)/DT;b.vy=(b.y-oy)/DT;if(Math.abs(b.vx)>600||Math.abs(b.vy)>600)b.vx=b.vy=0}}
 /* car (a circle) against an obstacle (a box): push out, and the box shoves the car if it is moving */
-function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
+function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||Math.abs(c.x-b.x)>b.hx+b.hy+6||Math.abs(c.y-b.y)>b.hx+b.hy+6||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
   const qx=clamp(lx,-b.hx,b.hx),qy=clamp(ly,-b.hy,b.hy),ex=lx-qx,ey=ly-qy;let d=Math.hypot(ex,ey),nlx,nly;if(d>=R)return;
   if(d<1e-3){const px=b.hx-Math.abs(lx),py=b.hy-Math.abs(ly);if(px<py){nlx=Math.sign(lx)||1;nly=0;d=-px}else{nlx=0;nly=Math.sign(ly)||1;d=-py}}else{nlx=ex/d;nly=ey/d}
-  const nx=nlx*ca-nly*sa,ny=nlx*sa+nly*ca,pen=R-d;c.x+=nx*pen;c.y+=ny*pen;
+  const nx=nlx*ca-nly*sa,ny=nlx*sa+nly*ca,pen=R-d;
+  if(b.mov){c.x+=nx*pen*.4;c.y+=ny*pen*.4;b.x-=nx*pen*.6;b.y-=ny*pen*.6;const vn=(c.vx-b.vx)*nx+(c.vy-b.vy)*ny;if(vn<0){const J=-vn*1.2/(1+2.2);c.vx+=nx*J;c.vy+=ny*J;b.vx-=nx*J*2.2;b.vy-=ny*J*2.2;
+      b.va+=(lx*nly-ly*nlx)*J*.04*(Math.random()<.5?1:-1)+(Math.random()-.5)*J*.03;if(-vn>25){if(PT.length<220)puff(b.x,b.y,hPix(b.x,b.y)+5,Math.random()<.5?'#ecc85c':'#c8a040',3,40,30,1);if(c===me&&-vn>40)noise(0,.12,.05,'lowpass',300,1)}}return}
+  c.x+=nx*pen;c.y+=ny*pen;
   const vn=(c.vx-b.vx)*nx+(c.vy-b.vy)*ny;if(vn<0){c.vx-=nx*vn*1.25;c.vy-=ny*vn*1.25;if(-vn>20){bump(c,-vn);if(-vn>60)puff(c.x-nx*4,c.y-ny*4,c.alt+4,'#ffe080',4,50,40,1)}}}
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.77';
+const VER='0.78';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
