@@ -191,11 +191,11 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
 /* the D-pad's touch area is much larger than the cross (invisible); the direction comes from the finger's position */
 .dpad button{pointer-events:none}
 .dpad .hit{position:absolute;z-index:3;inset:-35% -28% -6% -30%;touch-action:none;cursor:pointer}
-/* SPAK: a larger, invisible zone around the cross, and a faint ring where the finger put the stick */
-body.stick .dpad .hit{inset:-70% -55% -45% -30%}
-#stk{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50;display:none}#stk.on{display:block}
-#stk::before{content:"";position:absolute;left:calc(-1*var(--r,34px));top:calc(-1*var(--r,34px));width:calc(2*var(--r,34px));height:calc(2*var(--r,34px));border-radius:50%;border:2px solid #fff6;background:#ffffff10}
-#stk i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#ffffff40;border:2px solid #fff8}
+/* SPAK: the cross becomes a thumbstick, a dark well with a ridged knob that follows the finger */
+.stickg{display:none;position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,#18171d 0 58%,#2b2a33 60% 100%);box-shadow:0 4px 0 #0004,inset 0 2px 3px #0006}
+.stickg i{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 42% 36%,#5a5866 0 18%,#3d3b46 20% 52%,#34323c 54% 62%,#3d3b46 64% 100%);box-shadow:0 3px 0 #0006,inset 0 1px 0 #fff2;transition:transform .08s ease-out}
+body.stick .dpad::before,body.stick .dpad::after,body.stick .dpad button{display:none}body.stick .stickg{display:block}
+body.stick .dpad .hit{inset:-14%}
 .ab{align-items:flex-start}
 .tops{list-style:none;margin:0;padding:0;font-size:max(3.1cqw,11px);line-height:1.7;text-align:left}
 .tops li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1.2em;padding:0 1cqw}
@@ -311,6 +311,7 @@ body.stick .dpad .hit{inset:-70% -55% -45% -30%}
     <div class="dpad">
       <button data-k="U" data-ia="up" aria-label="Upp"></button><button data-k="L" data-ia="left" aria-label="Vänster"></button>
       <button data-k="R" data-ia="right" aria-label="Höger"></button><button data-k="D" data-ia="down" aria-label="Ner"></button>
+      <div class="stickg" aria-hidden="true"><i></i></div>
       <div class="hit" data-k="PAD" aria-hidden="true"></div>
     </div>
     <div class="ab"><button data-k="B" data-l="B" data-ia="brake" aria-label="Broms"></button><button data-k="A" data-l="A" data-ia="gas" aria-label="Gas"></button></div>
@@ -1347,7 +1348,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.84';
+const VER='0.85';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1446,20 +1447,19 @@ function padKeys(el,x,y){const r=el.parentElement.getBoundingClientRect(),R=r.wi
   /* while racing only left and right matter: the whole area is split down the middle */
   if((st==='race'||st==='count')&&!cur){if(Math.abs(dx)>.06)o.push(dx<0?'L':'R');return o}
   if(Math.hypot(dx,dy)<.18)return o;const ax=Math.abs(dx),ay=Math.abs(dy);if(ax>ay*.5)o.push(dx<0?'L':'R');if(ay>ax*.5)o.push(dy<0?'U':'D');return o}
-/* SPAK (stick steering): while racing, put a finger down anywhere in the zone around the cross and
-   that spot is the centre of a stick. The car drives the way the finger points from it (up the
-   screen is up the track map), and the further out, the more gas. Past the stick's edge the centre
-   follows the finger, so it never runs out of room. A faint ring shows where it is. */
-const STK={id:null,ox:0,oy:0,x:0,y:0,R:40};const stEl=document.createElement('div');stEl.id='stk';stEl.innerHTML='<i></i>';document.body.appendChild(stEl);
+/* SPAK (stick steering): the cross is replaced by a thumbstick. While racing, the finger's position
+   from the stick's centre is the direction the car drives (up the screen is up the track map); the
+   knob follows the finger. Outside races it works as the cross in the menus. */
+const STK={id:null,x:0,y:0,cx:0,cy:0,R:40};const knob=document.querySelector('.stickg i');
 const stickLive=()=>stickOn&&(st==='race'||st==='count'||st==='done')&&!cur;
-function stkMove(x,y){STK.x=x;STK.y=y;const dx=x-STK.ox,dy=y-STK.oy,d=Math.hypot(dx,dy);if(d>STK.R){STK.ox=x-dx/d*STK.R;STK.oy=y-dy/d*STK.R}
-  stEl.style.transform=`translate(${STK.ox}px,${STK.oy}px)`;stEl.firstChild.style.transform=`translate(${STK.x-STK.ox}px,${STK.y-STK.oy}px)`}
+function stkMove(x,y){STK.x=x;STK.y=y;let dx=x-STK.cx,dy=y-STK.cy;const d=Math.hypot(dx,dy);if(d>STK.R){dx*=STK.R/d;dy*=STK.R/d}if(knob)knob.style.transform=`translate(${dx}px,${dy}px)`}
+function stkEnd(){STK.id=null;if(knob)knob.style.transform=''}
 document.addEventListener('pointerdown',e=>{if(st==='title'){KP.A=1;titleLeftAt=Date.now();return}
   const b=e.target.closest&&e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}
-  if(b.dataset.k==='PAD'&&stickLive()){const r=b.parentElement.getBoundingClientRect();STK.R=Math.max(26,r.width*.32);stEl.style.setProperty('--r',STK.R+'px');STK.id=e.pointerId;STK.ox=e.clientX;STK.oy=e.clientY;stkMove(e.clientX,e.clientY);stEl.classList.add('on');vib();return}
+  if(b.dataset.k==='PAD'&&stickLive()){const r=b.parentElement.getBoundingClientRect();STK.R=Math.max(24,r.width*.3);STK.cx=r.left+r.width/2;STK.cy=r.top+r.height/2;STK.id=e.pointerId;stkMove(e.clientX,e.clientY);vib();return}
   const pad=b.dataset.k==='PAD',ks=pad?padKeys(b,e.clientX,e.clientY):[b.dataset.k];for(const k of ks)KP[k]=1;TP.set(e.pointerId,{el:pad?b:null,ks});tUpd();vib()},{passive:false});
 document.addEventListener('pointermove',e=>{if(e.pointerId===STK.id){stkMove(e.clientX,e.clientY);return}const o=TP.get(e.pointerId);if(!o||!o.el)return;const ks=padKeys(o.el,e.clientX,e.clientY);if(ks.join()!==o.ks.join()){o.ks=ks;tUpd()}});
-for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>{if(e.pointerId===STK.id){STK.id=null;stEl.classList.remove('on')}TP.delete(e.pointerId);tUpd()});
+for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>{if(e.pointerId===STK.id)stkEnd();TP.delete(e.pointerId);tUpd()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 /* the tap that leaves the title screen must not also press the menu button that appears under it */
 let titleLeftAt=0;document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-titleLeftAt<500){e.stopPropagation();e.preventDefault()}},true);
@@ -1481,7 +1481,7 @@ function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;de
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
-  if(STK.id!==null){if(!stickLive()){STK.id=null;stEl.classList.remove('on')}else{const dx=STK.x-STK.ox,dy=STK.y-STK.oy;q.stk={dx,dy,d:Math.min(1,Math.hypot(dx,dy)/STK.R)}}}
+  if(STK.id!==null){if(!stickLive())stkEnd();else{const dx=STK.x-STK.cx,dy=STK.y-STK.cy;q.stk={dx,dy,d:Math.min(1,Math.hypot(dx,dy)/STK.R)}}}
   E={};for(const k of['A','B','START','SEL','RST','L','R','U','D','ENT','ESC','sL','sR','sU','sD'])E[k]=!!q[k]&&!prev[k];prev=q;I=q}
 const BTN=[...document.querySelectorAll('[data-k]')];
 
@@ -1899,9 +1899,11 @@ function sim(dt){poles(dt);twist(dt);snowTick(dt);for(const c of ALL){if(c.net){
   for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.va-=GRAV*p.gr*dt;p.alt+=p.va*dt;const hg=hPix(p.x,p.y);if(p.alt<hg){p.alt=hg;p.va=0;p.vx*=.5;p.vy*=.5}if((p.l-=dt)<=0)PT.splice(i,1)}}
 /* the stick: turn towards where it points, gas by how far out it is; pointing back at low speed backs
    up with the nose swinging round, so a car facing a wall turns out of it */
-function stickCtl(c,S){const sa=Math.sin(c.a),ca=Math.cos(c.a),vf=c.vx*sa-c.vy*ca;let diff=Math.atan2(S.dx,-S.dy)-c.a;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
-  if(S.d<.22){c.steer=0;c.gas=!!(I.A||I.rt>.3);c.brk=!!(I.B||I.lt>.3);return}
-  if(Math.abs(diff)>2.3&&vf<30){c.gas=false;c.brk=true;c.steer=-Math.sign(diff)}else{c.steer=clamp(diff*2.5,-1,1);c.gas=S.d>.35||!!I.A;c.brk=!!I.B}}
+function stickCtl(c,S){c.gas=!!(I.A||I.rt>.3);c.brk=!!(I.B||I.lt>.3);if(S.d<.25){c.steer=0;c.sax=c.say=undefined;return}
+  const l=Math.hypot(S.dx,S.dy),ux=S.dx/l,uy=S.dy/l;if(c.sax===undefined){c.sax=ux;c.say=uy}else{c.sax+=(ux-c.sax)*.35;c.say+=(uy-c.say)*.35}
+  const sa=Math.sin(c.a),ca=Math.cos(c.a),vf=c.vx*sa-c.vy*ca;let diff=Math.atan2(c.sax,-c.say)-c.a;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
+  if(Math.abs(diff)>2.3&&vf<30){c.gas=false;c.brk=true;c.steer=-Math.sign(diff);return}
+  c.steer=clamp(diff*1.7,-1,1);if(S.d>.4)c.gas=!c.brk}
 function ctl(c,dt){if(I.stk){stickCtl(c,I.stk);return}const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax;else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
 /* the player's place: cars that finished first, then everyone still racing by distance covered */
 function rank(){let r=1;const mo=order.indexOf(me);for(const o of OPP){if(o.fin){if(mo<0||order.indexOf(o)<mo)r++}else if(mo<0&&o.total>me.total)r++}return r}
