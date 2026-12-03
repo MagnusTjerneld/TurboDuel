@@ -943,13 +943,14 @@ function rutPaint(c){const W=GW>>2,R=T.rut,x0=(c%W)*4,y0=(c/W|0)*4;
     else if(m>.22){const q=clamp((m-.22)/.8,0,1);col=h%6<q*5?(h%3===0?rgb(226,182,124):h%3===1?rgb(118,72,34):rgb(204,150,94)):mul(c0,1+.1*q)}
     WI[p]=col}}
 function rutKey(c){const R=T.rut,k=Math.min(13,R.W[c]*10|0)+16*Math.min(5,R.M[c]*4|0);if(k!==R.K[c]){R.K[c]=k;rutPaint(c)}}
-const rutInc=()=>1/(2.2*Math.max(4,ALL.length*(LAPS-1)*.55));
+const rutInc=()=>1/(2.2*Math.max(2,ALL.length*LAPS*.4));
 function rutPress(x,y,sp,ox,oy){const R=T.rut;if(sp<8||st!=='race')return;if(!R.inc)R.inc=rutInc();const W=GW>>2,gx=x|0,gy=y|0;if(gx<4||gy<4||gx>=GW-4||gy>=GH-4||S[gy*GW+gx]!==1)return;
   const c=(gy>>2)*W+(gx>>2),k=R.inc*Math.min(1,sp/40);R.W[c]=Math.min(1.3,R.W[c]+k);R.M[c]=Math.max(0,R.M[c]-k*3);rutKey(c);
   if(!ox&&!oy)return;const tx=(x+ox*8)|0,ty=(y+oy*8)|0;if(tx<0||ty<0||tx>=GW||ty>=GH||S[ty*GW+tx]!==1)return;const q=(ty>>2)*W+(tx>>2);if(R.W[q]<RUT_A){R.M[q]=Math.min(1.2,R.M[q]+k*1.1);rutKey(q)}}
 const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);return(R.M[c]||0)*1.1+Math.max(0,RUT_B-(R.W[c]||0))*.55};
 /* the bulldozer: all race it builds a dirt jump in a side road between the top straight and the long
-   bend below, which a dirt wall keeps closed. On the last lap, just before the leader gets there, it
+   bend below, which a dirt wall keeps closed. On the last lap (the last fifth of a long race: lap 9 of
+   10, lap 17 of 20), just before the leader gets there, it
    turns round, pushes the wall away and parks by the side: the side road is open, shorter, with the
    jump in it and the dozer still in the way. */
 function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.k!=='dozer');if(!D||!T.sc[D.sc])return;const sc=T.sc[D.sc],M=sc.M;
@@ -969,8 +970,8 @@ const jumpH=(x,y)=>{const J=T.dz.J;if(x<J.x0||x>J.x1||y<J.y0||y>J.y1||T.dz.jk<=0
 const heapH=(x,y)=>Math.max(bermH(x,y),jumpH(x,y));
 /* where the dozer is: working the jump, then the last-lap run to the wall and back to its parking spot */
 function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);
-  Z.jk=TD.jk!=null?TD.jk:(st==='race'||st==='done')?clamp(.25+.75*m/Math.max(1,(LAPS-1)*LN),.25,1):.25;
-  const go=(st==='race'||st==='done')&&m>=(LAPS-1)*LN+((T.sc[Z.q].jA/T.N)*LN)-Z.lead;if(go&&Z.t0<0)Z.t0=tm;
+  const oL=dozLap();Z.jk=TD.jk!=null?TD.jk:(st==='race'||st==='done')?clamp(.25+.75*m/Math.max(1,oL*LN),.25,1):.25;
+  const go=(st==='race'||st==='done')&&m>=oL*LN+((T.sc[Z.q].jA/T.N)*LN)-Z.lead;if(go&&Z.t0<0)Z.t0=tm;
   const fwd=k=>{const q=at(k);return Math.atan2(q.ty,q.tx)};let k,v=0,a,work=0;
   if(Z.t0<0){const p=(tm/3.4)%1,tri=p<.5?p*2:2-p*2,e=tri*tri*(3-2*tri);k=kJ-12+6*e;a=fwd(k);work=p<.5&&p>.3?1:0}
   else{const t=tm-Z.t0,k0=kJ-12,kP=(kB+kJ)/2-1,vP=-(Z.sc.hw-7.5);
@@ -983,6 +984,8 @@ function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;
   /* dirt flying off the blade, and the diesel */
   if(work&&PT.length<200){const fx=Math.cos(a),fy=Math.sin(a);if(Math.random()<(work===2?.9:.35))puff(b.x+fx*10,b.y+fy*10,hPix(b.x,b.y)+3,Math.random()<.5?'#b06a2e':'#8a4c1e',work===2?3:1,work===2?50:24,work===2?40:20,1)}
   if(st==='race'&&(Z.snd-=DT)<=0){Z.snd=.16;const d=Math.hypot(me.x-b.x,me.y-b.y);if(d<170){const k2=1-d/170;noise(0,.15,.05*k2*(work?1.5:1),'lowpass',110+(work?40:0),1.5);if(Math.random()<.3)beep(42+Math.random()*6,.1,.03*k2)}}}
+/* the lap the side road opens on: the last one in a short race, the last fifth in a long one */
+const dozLap=()=>LAPS-Math.max(1,Math.round(LAPS*.2));
 function dozCrunch(){const b=T.dz.b,d=Math.hypot(me.x-b.x,me.y-b.y);if(d>260)return;const k=1-d/260;noise(0,.7,.12*k,'lowpass',260,1);noise(.05,.5,.06*k,'bandpass',900,.8);beep(55,.4,.06*k)}
 function drawHeaps(cx,cy){const Z=T.dz,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   for(const[o,fn]of[[Z.B,bermH],[Z.J,jumpH]]){if(o.x1<cx-2||o.x0>cx+VW+2||o.y1<cy-OY-24||o.y0>cy+VH+24)continue;
@@ -1259,7 +1262,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.70';
+const VER='0.71';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
