@@ -967,10 +967,19 @@ function rutPress(x,y,sp,ox,oy){const R=T.rut;if(sp<8||st!=='race')return;if(!R.
 const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);if(c<0||c>=R.W.length)return 1;return Math.max(0,Math.min(1.3,R.W[c])*.9-R.M[c]*.25)};
 /* straw bales along the outer edge of the run-off zones: loose, so a car that runs wide knocks them about */
 const STRAW=(lx,ly)=>Math.abs(Math.abs(lx)-2.2)<.45?hx('#9a7028'):Math.abs(ly)>2.1||Math.abs(lx)>4?hx('#d8b048'):hash(lx*3+9|0,ly*3+9|0)%7===0?hx('#f8dc7c'):hx('#eac65a');
-function haySetup(){T.obs=(T.obs||[]).filter(o=>o.k!=='hay');const RO=T.RO;if(!RO||!T.def.runoff.bales)return;const{N,TX,TY,KR}=T;let last=-99;
-  for(let j=0;j<N;j++){if(RO[j]<11||j-last<4)continue;last=j;const a=(j+1)%N,tx=TX[a]-TX[j],ty=TY[a]-TY[j],l=Math.hypot(tx,ty)||1,sd=-Math.sign(KR[j]),q=HW+RO[j]-3.6,x=TX[j]-ty/l*sd*q,y=TY[j]+tx/l*sd*q;
-    T.obs.push({k:'hay',mov:1,fc:.8,hx:4.4,hy:3,h:5,a:Math.atan2(ty,tx),x,y,x0:x,y0:y,a0:Math.atan2(ty,tx),vx:0,vy:0,va:0,top:STRAW})}}
-function hayStep(b){if(st==='title'||st==='count'){b.x=b.x0;b.y=b.y0;b.a=b.a0;b.vx=b.vy=b.va=0;return}const sp=Math.hypot(b.vx,b.vy);if(sp<1&&Math.abs(b.va)<.05){b.vx=b.vy=b.va=0;return}
+function haySetup(){T.obs=(T.obs||[]).filter(o=>o.k!=='hay');const RO=T.RO;if(!RO||!T.def.runoff.bales)return;const{N,TX,TY,KR}=T,L=8.8;
+  /* a wall of bales, end to end along the outer edge of each run-off zone, and a second row on top laid like bricks */
+  const edge=j=>{const a=(j+1)%N,tx=TX[a]-TX[j],ty=TY[a]-TY[j],l=Math.hypot(tx,ty)||1,sd=-Math.sign(KR[j]),q=HW+RO[j]-3.4;return[TX[j]-ty/l*sd*q,TY[j]+tx/l*sd*q]};
+  let j0=0;while(j0<N&&RO[j0]>=11)j0++;
+  for(let n=0,j=j0;n<N;){while(n<N&&RO[j]<11){j=(j+1)%N;n++}if(n>=N)break;const P=[];while(n<N&&RO[j]>=11){P.push(edge(j));j=(j+1)%N;n++}if(P.length<4)continue;
+    const S=[0];for(let k=1;k<P.length;k++)S.push(S[k-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));const tot=S[S.length-1],cnt=Math.floor(tot/L);if(cnt<2)continue;
+    const at=u=>{let k=1;while(k<S.length-1&&S[k]<u)k++;const f=(u-S[k-1])/((S[k]-S[k-1])||1),x=P[k-1][0]+(P[k][0]-P[k-1][0])*f,y=P[k-1][1]+(P[k][1]-P[k-1][1])*f;return[x,y,Math.atan2(P[k][1]-P[k-1][1],P[k][0]-P[k-1][0])]};
+    const off=(tot-cnt*L)/2,low=[];
+    for(let i=0;i<cnt;i++){const[x,y,a]=at(off+L*(i+.5)),b={k:'hay',mov:1,fc:.8,hx:4.4,hy:3,h:5,z:0,a,x,y,x0:x,y0:y,a0:a,vx:0,vy:0,va:0,top:STRAW};low.push(b);T.obs.push(b)}
+    for(let i=0;i+1<cnt;i++){const[x,y,a]=at(off+L*(i+1)),b={k:'hay',mov:1,fc:.8,hx:4.4,hy:3,h:5,z:5,z0:5,a,x,y,x0:x,y0:y,a0:a,vx:0,vy:0,va:0,top:STRAW,sup:[low[i],low[i+1]]};T.obs.push(b)}}}
+function hayStep(b){if(st==='title'||st==='count'){b.x=b.x0;b.y=b.y0;b.a=b.a0;b.z=b.z0||0;b.vx=b.vy=b.va=0;return}
+  /* a bale on top falls when one of the two under it has been knocked out */
+  if(b.z>0&&b.sup&&b.sup.some(o=>Math.hypot(o.x-o.x0,o.y-o.y0)>3.5)){b.fall=(b.fall||0)+DT*60;b.z=Math.max(0,b.z-b.fall*DT);if(!b.kick){b.kick=1;const o=b.sup.find(o=>Math.hypot(o.x-o.x0,o.y-o.y0)>3.5);b.vx+=o.vx*.4;b.vy+=o.vy*.4;b.va+=(Math.random()-.5)*3}}const sp=Math.hypot(b.vx,b.vy);if(sp<1&&Math.abs(b.va)<.05){b.vx=b.vy=b.va=0;return}
   const nx=b.x+b.vx*DT,ny=b.y+b.vy*DT;if(surfAt(nx+Math.sign(b.vx)*3,b.y)===3)b.vx*=-.3;if(surfAt(b.x,ny+Math.sign(b.vy)*3)===3)b.vy*=-.3;
   b.x+=b.vx*DT;b.y+=b.vy*DT;b.a+=b.va*DT;const f=Math.max(0,1-3.2*DT);b.vx*=f;b.vy*=f;b.va*=Math.max(0,1-2.5*DT)}
 /* the bulldozer: all race it builds a dirt jump in a side road between the top straight and the long
@@ -1290,7 +1299,7 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
       if(b.i===0)b.tp=tr.kind?2:0;else if(!tr.kind)b.tp=1;else{const r=hash(tr.cyc+(tr.seed||0),b.i*7)%10;b.tp=r<3?3:r<5?4:r<8?5:6;b.cl=hash(tr.cyc+(tr.seed||0),b.i)%4}b.h=b.tp===4?10:11}
     b.vx=(b.x-ox)/DT;b.vy=(b.y-oy)/DT;if(Math.abs(b.vx)>600||Math.abs(b.vy)>600)b.vx=b.vy=0}}
 /* car (a circle) against an obstacle (a box): push out, and the box shoves the car if it is moving */
-function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||Math.abs(c.x-b.x)>b.hx+b.hy+6||Math.abs(c.y-b.y)>b.hx+b.hy+6||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
+function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.alt<hPix(b.x,b.y)+b.z-1||Math.abs(c.x-b.x)>b.hx+b.hy+6||Math.abs(c.y-b.y)>b.hx+b.hy+6||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
   const qx=clamp(lx,-b.hx,b.hx),qy=clamp(ly,-b.hy,b.hy),ex=lx-qx,ey=ly-qy;let d=Math.hypot(ex,ey),nlx,nly;if(d>=R)return;
   if(d<1e-3){const px=b.hx-Math.abs(lx),py=b.hy-Math.abs(ly);if(px<py){nlx=Math.sign(lx)||1;nly=0;d=-px}else{nlx=0;nly=Math.sign(ly)||1;d=-py}}else{nlx=ex/d;nly=ey/d}
   const nx=nlx*ca-nly*sa,ny=nlx*sa+nly*ca,pen=R-d;
@@ -1301,7 +1310,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||Math.abs(c.x-b.x)>b.hx+b
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.78';
+const VER='0.79';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
