@@ -396,7 +396,7 @@ const PAL={
    tyre:H(['#2a2424','#3e3434','#585050']),wallT:H(['#5a4a46']),wallF:H(['#3a2e2c']),lava:H(['#ff6a10','#ff9a20','#ffe060','#c8300a','#3a1a10'])}};
 const BASE_SURF={max:40,coast:2,drag:1,grip:3,acc:100,rot:.5},LAVA={max:10,coast:5,drag:5,grip:2,acc:20,rot:.2},WATER={max:14,coast:4,drag:4,grip:2,acc:30,rot:.3},PLANK={max:105,coast:.8,drag:0,grip:4.5,acc:140,rot:.7};
 const SURFS={
- dirt:{1:{max:115,coast:.8,drag:0,grip:5.5,acc:150,rot:.8},20:{max:118,coast:.75,drag:0,grip:6.6,acc:153,rot:.82},21:{max:121,coast:.7,drag:0,grip:7.6,acc:156,rot:.8},22:{max:102,coast:1,drag:.25,grip:2.7,acc:134,rot:.52},5:{max:62,coast:2.2,drag:1.2,grip:2.4,acc:110,rot:.45},6:{max:52,coast:2.6,drag:1.8,grip:3.2,acc:100,rot:.55}},
+ dirt:{1:{max:115,coast:.8,drag:0,grip:5.5,acc:150,rot:.8},20:{max:117,coast:.75,drag:0,grip:4.4,acc:148,rot:.74},21:{max:100,coast:1.4,drag:.5,grip:3.5,acc:126,rot:.6},22:{max:112,coast:.9,drag:.1,grip:6.6,acc:146,rot:.84},5:{max:62,coast:2.2,drag:1.2,grip:2.4,acc:110,rot:.45},6:{max:52,coast:2.6,drag:1.8,grip:3.2,acc:100,rot:.55}},
  grass:{15:{max:118,coast:.65,drag:0,grip:3,acc:145,rot:.52},16:{max:110,coast:.65,drag:.15,grip:2,acc:136,rot:.4},17:{max:92,coast:.5,drag:.9,grip:1.1,acc:120,rot:.22},18:{max:54,coast:2.2,drag:1.3,grip:2.5,acc:110,rot:.42},19:{max:50,coast:2.4,drag:1.8,grip:3,acc:100,rot:.5},
   1:{max:125,coast:.7,drag:0,grip:7,acc:155,rot:.85},2:{max:121,coast:.75,drag:.05,grip:6,acc:150,rot:.78},0:{max:62,coast:2,drag:.8,grip:3.5,acc:120,rot:.5},4:{max:38,coast:3,drag:1.8,grip:2.6,acc:100,rot:.4}},
  snow:{1:{max:112,coast:.6,drag:0,grip:3.6,acc:135,rot:.62},2:{max:92,coast:1,drag:.3,grip:3,acc:120,rot:.52},0:{max:52,coast:1.8,drag:1.1,grip:2.4,acc:105,rot:.42},4:{max:30,coast:3,drag:2,grip:2,acc:90,rot:.35},6:{max:106,coast:.12,drag:0,grip:.4,acc:58,rot:.1},13:{max:104,coast:.9,drag:.2,grip:3.3,acc:128,rot:.58},14:{max:94,coast:1.2,drag:.4,grip:3,acc:118,rot:.52}},
@@ -852,7 +852,7 @@ const surfAt=(x,y)=>{const ix=x|0,iy=y|0;if(ix<0||iy<0||ix>=GW||iy>=GH)return 3;
   if(T.crust)for(const q of T.crust)if((x-q.x)**2+(y-q.y)**2<q.r2)return 10;
   if(T.dunes&&duneAll(x,y)>1.2&&dnPk(x,y)<.5)return 13;
   if(T.dz&&T.dz.o<.85&&inBales(x,y))return 3;
-  const s0=S[iy*GW+ix];if(T.rut&&s0===1){const c=(iy>>2)*(GW>>2)+(ix>>2),w=T.rut.W[c];return w>=RUT_B?21:w>=RUT_A?20:rutLoose(c)>=MRB_A?22:1}
+  const s0=S[iy*GW+ix];if(T.rut&&s0===1){const c=(iy>>2)*(GW>>2)+(ix>>2),w=T.rut.W[c];return w>=RUT_B?21:w>=RUT_A?20:T.rut.M[c]>=MRB_A?22:1}
   if(T.rain){if(T.flood>.5&&s0===8)return 19;if(T.pud&&inPud(x,y))return 17}
   if(T.snowD&&(s0===1||s0===2)){const v=T.snowD[(iy>>2)*(GW>>2)+(ix>>2)];if(T.rain)return v<SNOW_A?s0:s0===2?(v>=SNOW_B?18:2):v>=SNOW_B?16:15;if(v>=SNOW_B)return 14;if(v>=SNOW_A)return 13}
   return s0};
@@ -930,30 +930,29 @@ function snowPress(x,y,sp){const D=T.snowD;if(!D||sp<6)return;const gx=x|0,gy=y|
   for(const c of[(gy>>2)*W+(gx>>2)]){const v=D[c];if(v<=0){T.snowPk[c]=1;continue}const n=Math.max(0,v-(T.rain?.12:.22)*Math.min(1,sp/40));D[c]=n;if(n<.15)T.snowPk[c]=1;if(snowStage(n)!==snowStage(v))snowPaint(c,snowStage(n))}}
 function mark(x,y,f){const gx=x|0,gy=y|0;if(gx<0||gy<0||gx>=GW||gy>=GH)return;const i=gy*GW+gx;if(S[i]===3)return;const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)return;if((WI[p]&255)>(WI0[p]&255)*.72)WI[p]=mul(WI[p],f)}
 
-/* Dirt Arena: the track wears in. Every wheel packs the dirt it rolls over, so the line the pack drives
-   turns into ruts, darker and grippier lap by lap, and the gravel the tyres throw out lies beside them
-   as loose marbles that slide. The more cars, the faster it goes. Painted into the world image. */
-const RUT_A=.35,RUT_B=1,MRB_A=.38;
-function rutSetup(){T.rut=null;if(T.def.evolve!=='ruts')return;const W=GW>>2,H2=GH>>2,n=W*H2,C=[];for(let c=0;c<n;c++){const x=(c%W)*4+2,y=(c/W|0)*4+2;if(S[y*GW+x]===1)C.push(c)}
-  T.rut={W:new Float32Array(n),M:new Float32Array(n),K:new Uint8Array(n),J:new Float32Array(n).map((_,k)=>.8+.4*((hash(k,91)%100)/100)),cells:Int32Array.from(C),G:0,acc:0,inc:0}}
-/* the dirt dries and loosens as the race goes on: wherever the wheels do not keep it packed, a layer
-   of loose gravel builds up, a little by the middle of the race and all over off the line by the end */
-const rutLoose=c=>{const R=T.rut;return Math.max(R.M[c],R.G*R.J[c]*(1-Math.min(1,R.W[c]/RUT_A)))};
-function rutTick(dt){const R=T.rut;if(!R||(R.acc+=dt)<.1)return;R.acc=0;if(st!=='race'&&st!=='done')return;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);
-  const p=m/(LAPS*T.LN),G=1.1*clamp((p-.08)/.62,0,1);if(Math.abs(G-R.G)<.004)return;R.G=G;for(const c of R.cells)rutKey(c)}
+/* Dirt Arena: the line wears out. Like a dirt oval going slick: where the pack drives, the dirt is
+   packed and polished smooth (darker, less grip), and with more wheels it gets chewed into wet, muddy
+   ruts (much less grip and slower). The dirt the tyres throw out piles up beside the line as a cushion
+   of fresh clods with extra grip. So early on the line is fastest, and later it pays to drive round it.
+   The more cars and the fewer laps, the faster it goes. Painted into the world image; reset per race. */
+const RUT_A=.35,RUT_B=1,MRB_A=.4;
+function rutSetup(){T.rut=null;if(T.def.evolve!=='ruts')return;const n=(GW>>2)*(GH>>2);T.rut={W:new Float32Array(n),M:new Float32Array(n),K:new Uint8Array(n),inc:0}}
 const lerpG=(D,x,y)=>{const W=GW>>2,fx=clamp(x/4-.5,0,W-2),fy=clamp(y/4-.5,0,(GH>>2)-2),ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,c=iy*W+ix;return(D[c]*(1-ax)+D[c+1]*ax)*(1-ay)+(D[c+W]*(1-ax)+D[c+W+1]*ax)*ay};
+const sm=q=>{q=clamp(q,0,1);return q*q*(3-2*q)};
 function rutPaint(c){const W=GW>>2,R=T.rut,x0=(c%W)*4,y0=(c/W|0)*4;
   for(let gy=y0;gy<y0+4;gy++)for(let gx=x0;gx<x0+4;gx++){const i=gy*GW+gx;if(S[i]!==1)continue;const iy=gy-Math.round(HF[i])+OY,p=iy*IW+gx;if(iy<0||iy>=IH||WD[p]!==gy)continue;
-    const h=hash(gx,gy),c0=WI0[p],w=lerpG(R.W,gx,gy)+((h%9)-4)*.03,m=Math.max(lerpG(R.M,gx,gy),R.G*R.J[c]*(1-Math.min(1,w/RUT_A)))+((h%7)-3)*.05;let col=c0;
-    if(w>.12){const q=clamp((w-.12)/(RUT_B-.12),0,1),e=q*q*(3-2*q);col=mul(c0,1-.42*e);if(e>.5&&h%11===0)col=mul(c0,.8)}
-    else if(m>.18){const q=clamp((m-.18)/.7,0,1);col=mixC(c0,rgb(214,164,104),.42*q);if(h%7<q*3)col=h%3===0?rgb(236,200,146):h%3===1?rgb(112,70,34):rgb(196,146,92)}
+    const h=hash(gx,gy),c0=WI0[p],w=lerpG(R.W,gx,gy)+((h%9)-4)*.03,m=lerpG(R.M,gx,gy)+((h%7)-3)*.05;let col=c0;
+    if(w>.12){const e1=sm((w-.12)/(RUT_B-.12)),e2=sm((w-.85)/.4);col=mixC(c0,rgb(122,74,38),.55*e1);if(e1>.4&&e2<.3&&h%13===0)col=rgb(178,122,72);
+      if(e2>0){col=mixC(col,rgb(82,50,26),.85*e2);if(e2>.5&&h%9===0)col=rgb(138,106,78);else if(e2>.5&&((gx*3+gy*7+(h>>4))%11===0))col=rgb(60,36,18)}}
+    else if(m>.2){const q=sm((m-.2)/.8);col=mixC(c0,rgb(150,82,38),.4*q);if(h%6<q*2.2)col=h%2?rgb(118,62,26):rgb(188,114,58)}
     WI[p]=col}}
-function rutKey(c){const R=T.rut,k=Math.min(13,R.W[c]*10|0)+16*Math.min(5,rutLoose(c)*5|0);if(k!==R.K[c]){R.K[c]=k;rutPaint(c)}}
-const rutInc=()=>1/(2.2*Math.max(2,ALL.length*LAPS*.4));
+function rutKey(c){const R=T.rut,k=Math.min(14,R.W[c]*10|0)+16*Math.min(5,R.M[c]*5|0);if(k!==R.K[c]){R.K[c]=k;rutPaint(c)}}
+const rutInc=()=>1/(2.2*Math.max(2,ALL.length*LAPS*.28));
 function rutPress(x,y,sp,ox,oy){const R=T.rut;if(sp<8||st!=='race')return;if(!R.inc)R.inc=rutInc();const W=GW>>2,gx=x|0,gy=y|0;if(gx<4||gy<4||gx>=GW-4||gy>=GH-4||S[gy*GW+gx]!==1)return;
-  const c=(gy>>2)*W+(gx>>2),k=R.inc*Math.min(1,sp/40);R.W[c]=Math.min(1.3,R.W[c]+k);R.M[c]=Math.max(0,R.M[c]-k*3);rutKey(c);
+  const c=(gy>>2)*W+(gx>>2),k=R.inc*Math.min(1,sp/40);R.W[c]=Math.min(1.4,R.W[c]+k);R.M[c]=Math.max(0,R.M[c]-k*3);rutKey(c);
   if(!ox&&!oy)return;const tx=(x+ox*8)|0,ty=(y+oy*8)|0;if(tx<0||ty<0||tx>=GW||ty>=GH||S[ty*GW+tx]!==1)return;const q=(ty>>2)*W+(tx>>2);if(R.W[q]<RUT_A){R.M[q]=Math.min(1.2,R.M[q]+k*1.1);rutKey(q)}}
-const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);if(c<0||c>=R.W.length)return 1;return rutLoose(c)*1.1+Math.max(0,RUT_B-(R.W[c]||0))*.55};
+/* for the computer: worn is bad, the cushion is good */
+const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);if(c<0||c>=R.W.length)return 1;return Math.max(0,Math.min(1.3,R.W[c])*.9-R.M[c]*.25)};
 /* the bulldozer: all race it builds a dirt jump in a side road between the top straight and the long
    bend below, which a dirt wall keeps closed. On the last lap (the last fifth of a long race: lap 9 of
    10, lap 17 of 20), just before the leader gets there, it
@@ -1144,7 +1143,7 @@ let resetT=-9;function resetCar(){if(st!=='race'||me.fin||clock-resetT<1.2)retur
 /* tyre tracks, dust, spray: what the ground looks like it does under the wheels */
 function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)>26||(c.brk&&vf>55),th=T.theme,R=Math.random,j=()=>R()*6-3;
   const marks=f=>{for(const r of[3,-3])mark(rX+rx*r,rY+ry*r,f)};
-  if(th==='dirt'){if(T.rut&&(sr===1||sr>=20)){for(const r of[3,0,-3])rutPress(rX+rx*r,rY+ry*r,sp,r>0?rx:r<0?-rx:0,r>0?ry:r<0?-ry:0);if(sr===22&&sp>18&&R()<.55)puff(rX+rx*j(),rY+ry*j(),c.alt,R()<.5?'#e2b67c':'#c08850',1,26+sp*.2,18,1)}
+  if(th==='dirt'){if(T.rut&&(sr===1||sr>=20)){for(const r of[3,0,-3])rutPress(rX+rx*r,rY+ry*r,sp,r>0?rx:r<0?-rx:0,r>0?ry:r<0?-ry:0);if(sr===21&&sp>18&&R()<.6)puff(rX+rx*j(),rY+ry*j(),c.alt,R()<.5?'#4a2a10':'#5e3a1c',1,28+sp*.2,24,1);else if(sr===22&&sp>25&&R()<.35)puff(rX+rx*j(),rY+ry*j(),c.alt,'#8a4c1e',1,24,18,1)}
     if(sp>8)marks(sr===5?.86:.94);
     if(sr===6&&sp>20&&R()<.8)puff(rX,rY,c.alt,R()<.4?'#d0dcff':'#6a84ff',2,40,40+sp*.4,1);
     else if(sr===5&&sp>20&&R()<.6)puff(rX,rY,c.alt,'#4a2a10',1,30,25+sp*.3,1);
@@ -1277,7 +1276,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.73';
+const VER='0.74';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1558,7 +1557,7 @@ function twist(dt){for(const b of T.obs){if(b.k!=='twister')continue;
     if(Math.abs(b.x-cam.x-VW/2)<VW&&Math.abs(b.y-cam.y-VH/2)<VH)for(let k=0;k<9&&PT.length<260;k++){const a=Math.random()*6.283,r=2+Math.random()*(4+Math.random()*10),al=hPix(b.x,b.y)+Math.random()*24;
       PT.push({x:b.x+Math.cos(a)*r,y:b.y+Math.sin(a)*r*.6,alt:al,vx:-Math.sin(a)*60,vy:Math.cos(a)*36,va:30+Math.random()*30,l:.3+Math.random()*.3,col:Math.random()<.45?0xff2a5a8a:Math.random()<.5?0xffd8f0ff:0xff4a7ab0,gr:.05})}}
   if(T.theme==='lava')for(let k=0;k<3;k++){const x=cam.x+Math.random()*VW,y=cam.y+Math.random()*(VH+40);if(surfAt(x,y)===9&&PT.length<240)PT.push({x,y,alt:hPix(x,y),vx:(Math.random()-.5)*10,vy:0,va:20+Math.random()*30,l:.4+Math.random()*.4,col:Math.random()<.6?0xff1a8aff:0xff40e0ff,gr:.1})}}
-function sim(dt){poles(dt);twist(dt);snowTick(dt);rutTick(dt);for(const c of ALL){stepCar(c,dt);for(const b of T.obs)collideBox(c,b)}for(let i=0;i<ALL.length;i++)for(let j=i+1;j<ALL.length;j++)collide(ALL[i],ALL[j]);if(ALL.length>1)for(const c of ALL)if(!(c.wall&&c.d<c.hw+WALL+2))unstick(c);
+function sim(dt){poles(dt);twist(dt);snowTick(dt);for(const c of ALL){stepCar(c,dt);for(const b of T.obs)collideBox(c,b)}for(let i=0;i<ALL.length;i++)for(let j=i+1;j<ALL.length;j++)collide(ALL[i],ALL[j]);if(ALL.length>1)for(const c of ALL)if(!(c.wall&&c.d<c.hw+WALL+2))unstick(c);
   for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.va-=GRAV*p.gr*dt;p.alt+=p.va*dt;const hg=hPix(p.x,p.y);if(p.alt<hg){p.alt=hg;p.va=0;p.vx*=.5;p.vy*=.5}if((p.l-=dt)<=0)PT.splice(i,1)}}
 function ctl(c,dt){const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax;else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
 /* the player's place: cars that finished first, then everyone still racing by distance covered */
