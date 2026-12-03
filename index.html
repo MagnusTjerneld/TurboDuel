@@ -324,7 +324,7 @@ const disc=(cx,cy,r,col)=>{g.fillStyle=col;for(let dy=-r;dy<=r;dy++){const w=Mat
 /* ---------- tracks ---------- */
 const GBT=[[240,356],[330,352],[420,335],[465,285],[470,215],[440,170],[380,165],[330,195],[290,235],[235,240],[195,200],[195,145],[175,95],[130,62],[80,62],[50,100],[42,170],[45,250],[62,315],[100,350],[170,356]];
 const DEFS=[
- {id:'arena',name:'DIRT ARENA',style:'arena',theme:'dirt',w:1280,h:960,hw:26,evolve:'ruts',dozer:{sc:1,berm:.17,jump:.56},
+ {id:'arena',name:'DIRT ARENA',style:'arena',theme:'dirt',w:1280,h:960,hw:26,evolve:'ruts',dozer:{sc:1,berm:.25,jump:.6},
   cp:[[400,860],[520,862],[590,832],[660,864],[1000,860],[1150,800],[1184,660],[1180,360],[1160,200],[1080,120],[880,116],[720,124],[650,200],[670,300],[760,344],[940,344],[1010,410],[990,510],[900,544],[600,544],[400,536],[350,460],[356,320],[330,180],[240,120],[150,150],[116,280],[116,600],[130,780],[220,856]],
   feat:[{k:'kick',x:930,y:861,len:6,h:10},{k:'wash',x:1183,y:640,len:50,amp:2.5,per:4},{k:'hump',x:1010,y:118,len:16,h:7},{k:'table',x:800,y:544,up:6,flat:8,down:8,h:9},{k:'hump',x:354,y:420,len:14,h:6},{k:'kick',x:116,y:470,len:6,h:10},{k:'hump',x:660,y:250,len:14,h:6}],
   patch:[{x:910,y:118,rx:50,ry:12,t:5,w:1},{x:860,y:346,rx:40,ry:13,t:5},{x:122,y:600,rx:13,ry:40,t:5},{x:978,y:462,rx:18,ry:24,t:5,w:1},{x:500,y:538,rx:36,ry:12,t:5}],
@@ -851,7 +851,7 @@ const surfAt=(x,y)=>{const ix=x|0,iy=y|0;if(ix<0||iy<0||ix>=GW||iy>=GH)return 3;
   if(T.k>0&&T.def.gap){const g0=T.def.gap;if(iy>=g0.y0&&iy<g0.y1){const w=Math.round(6*Math.sin(iy/37));if(ix>=g0.x0+w-Math.round(7*T.k)&&ix<g0.x1+w+Math.round(4*T.k))return 9}}
   if(T.crust)for(const q of T.crust)if((x-q.x)**2+(y-q.y)**2<q.r2)return 10;
   if(T.dunes&&duneAll(x,y)>1.2&&dnPk(x,y)<.5)return 13;
-  if(T.dz&&T.dz.o<.85&&bermH(x,y)>.6)return 3;
+  if(T.dz&&T.dz.o<.85&&inBales(x,y))return 3;
   const s0=S[iy*GW+ix];if(T.rut&&s0===1){const c=(iy>>2)*(GW>>2)+(ix>>2),w=T.rut.W[c];return w>=RUT_B?21:w>=RUT_A?20:rutLoose(c)>=MRB_A?22:1}
   if(T.rain){if(T.flood>.5&&s0===8)return 19;if(T.pud&&inPud(x,y))return 17}
   if(T.snowD&&(s0===1||s0===2)){const v=T.snowD[(iy>>2)*(GW>>2)+(ix>>2)];if(T.rain)return v<SNOW_A?s0:s0===2?(v>=SNOW_B?18:2):v>=SNOW_B?16:15;if(v>=SNOW_B)return 14;if(v>=SNOW_A)return 13}
@@ -959,7 +959,7 @@ const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);if(c<0||c>=R
    10, lap 17 of 20), just before the leader gets there, it
    turns round, pushes the wall away and parks by the side: the side road is open, shorter, with the
    jump in it and the dozer still in the way. */
-function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.k!=='dozer');if(!D||!T.sc[D.sc])return;const sc=T.sc[D.sc],M=sc.M;
+function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.k!=='dozer'&&o.k!=='bale');if(!D||!T.sc[D.sc])return;const sc=T.sc[D.sc],M=sc.M;
   const at=k=>{k=clamp(k,0,M-1);const j=Math.round(k),a=Math.min(M-1,j+2),b=Math.max(0,j-2),l=Math.hypot(sc.SX[a]-sc.SX[b],sc.SY[a]-sc.SY[b])||1,f=k-Math.floor(k),j0=Math.floor(k),j1=Math.min(M-1,j0+1);
     return{x:sc.SX[j0]+(sc.SX[j1]-sc.SX[j0])*f,y:sc.SY[j0]+(sc.SY[j1]-sc.SY[j0])*f,tx:(sc.SX[a]-sc.SX[b])/l,ty:(sc.SY[a]-sc.SY[b])/l}};
   const kB=Math.round(D.berm*(M-1)),kJ=Math.round(D.jump*(M-1)),B=at(kB),J=at(kJ),box=(o,r)=>({x0:Math.floor(Math.min(o.x-o.tx*r-o.ty*(sc.hw+3),o.x+o.tx*r+o.ty*(sc.hw+3),o.x-o.tx*r+o.ty*(sc.hw+3),o.x+o.tx*r-o.ty*(sc.hw+3))),
@@ -968,12 +968,18 @@ function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.
   Object.assign(B,box(B,15),{H:12});Object.assign(J,box(J,20),{H:10});
   const b={k:'dozer',hx:9,hy:6,h:10,a:0,x:J.x,y:J.y,vx:0,vy:0,
     top:(lx,ly)=>lx>7.4?(lx>8.4?hx('#e0e0e8'):hx('#7a7a86')):Math.abs(ly)>4.2?(((lx+20)|0)%3===0?hx('#4a4a52'):hx('#1c1c20')):lx>-1.5&&lx<3.5&&Math.abs(ly)<3.2?(lx>2.2?hx('#9ad4ff'):hx('#2a2a30')):lx<-6&&Math.abs(ly+1.5)<.8?hx('#3a3a40'):lx>3.5&&lx<7.2&&Math.abs(ly)<1?hx('#c08a10'):hx('#f0b818')};
-  T.obs.push(b);let L=0;for(let j=0;j<T.N;j++)L+=Math.hypot(T.TX[(j+1)%T.N]-T.TX[j],T.TY[(j+1)%T.N]-T.TY[j]);T.dz={q:D.sc,sc,at,kB,kJ,B,J,b,o:0,jk:0,t0:-1,open:false,snd:0,crunch:false,lead:1150*T.N/L};dozPos(b)}
+  T.obs.push(b);
+  /* the straw bales across the side road: a row of three with two on top; pushed against the walls when it opens */
+  const hw=sc.hw,straw=(lx,ly)=>Math.abs(Math.abs(lx)-2.2)<.45?hx('#9a7028'):Math.abs(ly)>2.1||Math.abs(lx)>4?hx('#d8b048'):hash(lx*3+9|0,ly*3+9|0)%7===0?hx('#f8dc7c'):hx('#eac65a'),bales=[];
+  [[-9,0],[0,0],[9,0],[-4.5,5],[4.5,5]].forEach(([v,z],i)=>{const side=v<0||(v===0&&i%2)?-1:1,o={k:'bale',ghost:1,fc:.8,hx:4.4,hy:3,h:5,a:0,x:B.x,y:B.y,z,vx:0,vy:0,top:straw,
+      v0:v,z0:z,u1:-3-(i%3)*7.5-(z?3:0),v1:side*(hw-1.2),dl:i*.1};bales.push(o);T.obs.push(o)});
+  let L=0;for(let j=0;j<T.N;j++)L+=Math.hypot(T.TX[(j+1)%T.N]-T.TX[j],T.TY[(j+1)%T.N]-T.TY[j]);T.dz={q:D.sc,sc,at,kB,kJ,B,J,b,bales,o:0,jk:0,t0:-1,open:false,snd:0,crunch:false,lead:1150*T.N/L};dozPos(b)}
 const bermH=(x,y)=>{const B=T.dz.B;if(x<B.x0||x>B.x1||y<B.y0||y>B.y1)return 0;const dx=x-B.x,dy=y-B.y,u=dx*B.tx+dy*B.ty,v=Math.abs(dx*B.ty-dy*B.tx),o=T.dz.o,w=9+5*o,hw=T.dz.sc.hw+2;
   if(Math.abs(u)>=w||v>=hw)return 0;const H=B.H*(1-o)+(o>0?2.2:0),q=Math.sqrt(.5+.5*Math.cos(Math.PI*u/w)),e=Math.min(1,(hw-v)/2.5);return H*q*e};
 const jumpH=(x,y)=>{const J=T.dz.J;if(x<J.x0||x>J.x1||y<J.y0||y>J.y1||T.dz.jk<=0)return 0;const dx=x-J.x,dy=y-J.y,u=dx*J.tx+dy*J.ty,v=Math.abs(dx*J.ty-dy*J.tx),hw=T.dz.sc.hw;if(v>=hw||u<=-12||u>=18)return 0;
   const p=u<-3?(u+12)/9:u<6?1:1-(u-6)/12,e=Math.min(1,(hw-v)/3);return J.H*T.dz.jk*p*e};
-const heapH=(x,y)=>Math.max(T.dz.o>=.85?bermH(x,y):0,jumpH(x,y));
+const heapH=(x,y)=>jumpH(x,y);
+const inBales=(x,y)=>{const B=T.dz.B,dx=x-B.x,dy=y-B.y;return Math.abs(dx*B.tx+dy*B.ty)<3.2&&Math.abs(dx*B.ty-dy*B.tx)<T.dz.sc.hw+2};
 /* where the dozer is: working the jump, then the last-lap run to the wall and back to its parking spot */
 function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);
   const oL=dozLap();Z.jk=TD.jk!=null?TD.jk:(st==='race'||st==='done')?clamp(.25+.75*m/Math.max(1,oL*LN),.25,1):.25;
@@ -987,6 +993,9 @@ function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;
     else if(t<5.4){const e=clamp((t-3.7)/1.7,0,1),s=e*e*(3-2*e);Z.o=1;k=kB-1+(kP-kB+1)*s;v=vP*s;a=fwd(k)+Math.PI}
     else{Z.o=1;k=kP+1.2*Math.sin((t-5.4)*.9);v=vP;a=fwd(k)+Math.PI}}
   Z.open=Z.o>=.85;const q=at(k);b.x=q.x-q.ty*v;b.y=q.y+q.tx*v;b.a=a;Z.work=work;
+  {const B=Z.B,ta=Math.atan2(B.ty,B.tx);for(const o of Z.bales){const e0=clamp((Z.o-o.dl)/.6,0,1),e=e0*e0*(3-2*e0),u=o.u1*e,vv=o.v0+(o.v1-o.v0)*e;
+    o.x=B.x+B.tx*u-B.ty*vv;o.y=B.y+B.ty*u+B.tx*vv;o.a=ta+Math.PI/2*(1-e);o.z=o.z0*(1-Math.min(1,e*1.6));
+    if(e0>0&&e0<1&&PT.length<220&&Math.random()<.4)puff(o.x,o.y,hPix(o.x,o.y)+o.z+4,Math.random()<.5?'#ecc85c':'#c8a040',1,40,30,1)}}
   /* dirt flying off the blade, and the diesel */
   if(work&&PT.length<200){const fx=Math.cos(a),fy=Math.sin(a);if(Math.random()<(work===2?.9:.35))puff(b.x+fx*10,b.y+fy*10,hPix(b.x,b.y)+3,Math.random()<.5?'#b06a2e':'#8a4c1e',work===2?3:1,work===2?50:24,work===2?40:20,1)}
   if(st==='race'&&(Z.snd-=DT)<=0){Z.snd=.16;const d=Math.hypot(me.x-b.x,me.y-b.y);if(d<170){const k2=1-d/170;noise(0,.15,.05*k2*(work?1.5:1),'lowpass',110+(work?40:0),1.5);if(Math.random()<.3)beep(42+Math.random()*6,.1,.03*k2)}}}
@@ -994,7 +1003,7 @@ function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;
 const dozLap=()=>LAPS-Math.max(1,Math.round(LAPS*.2));
 function dozCrunch(){const b=T.dz.b,d=Math.hypot(me.x-b.x,me.y-b.y);if(d>260)return;const k=1-d/260;noise(0,.7,.12*k,'lowpass',260,1);noise(.05,.5,.06*k,'bandpass',900,.8);beep(55,.4,.06*k)}
 function drawHeaps(cx,cy){const Z=T.dz,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
-  for(const[o,fn]of[[Z.B,bermH],[Z.J,jumpH]]){if(o.x1<cx-2||o.x0>cx+VW+2||o.y1<cy-OY-24||o.y0>cy+VH+24)continue;
+  for(const[o,fn]of[[Z.J,jumpH]]){if(o.x1<cx-2||o.x0>cx+VW+2||o.y1<cy-OY-24||o.y0>cy+VH+24)continue;
     for(let gy=Math.max(o.y0,cy-OY-24);gy<=Math.min(o.y1,cy+VH+24);gy++)for(let gx=Math.max(o.x0,cx-1);gx<=Math.min(o.x1,cx+VW);gx++){const x=gx+.5,y=gy+.5,h=fn(x,y);if(h<.15)continue;
       const b0=HF[gy*GW+gx],tp=Math.round(b0+h),sx=gx-cx,sy=gy-tp+OY-cy;if(sx<0||sx>=VW||sy>=VH)continue;const hh=hash(gx,gy),sl=(fn(x-1,y)-fn(x+1,y))*.25+(fn(x,y+1)-fn(x,y-1))*.5;
       /* lit by how flat it is: a bright crest, darker flanks, a few clods; the face below gets the same shade so no rows show */
@@ -1268,7 +1277,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.72';
+const VER='0.73';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1752,7 +1761,7 @@ function drawBox(b,cx,cy){if(b.nobox)return;const ca=Math.cos(b.a),sa=Math.sin(b
   else for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){if(!ins(gx,gy))continue;const sx=gx+3-cx,sy=gy+2-hg+OY-cy;if(sx<0||sy<0||sx>=VW||sy>=VH)continue;const p=sy*VW+sx;if(ZB[p]<=gy+2)FB[p]=mul(FB[p],.6)}
   const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const p=sy*VW+sx;if(ZB[p]<=dep){FB[p]=col;ZB[p]=dep}};if(b.boxOff)return;
   for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){const q=ins(gx,gy);if(!q)continue;const col=b.top(q[0],q[1]),sx=gx-cx,top=gy-hg-b.h-z+OY-cy;put(sx,top,col,gy);
-    if(!ins(gx,gy+1)){const fc=mul(col,.62);for(let k=1;k<=b.h;k++)put(sx,top+k,mul(fc,1-.02*k),gy)}}}
+    if(!ins(gx,gy+1)){const fc=mul(col,b.fc||.62);for(let k=1;k<=b.h;k++)put(sx,top+k,mul(fc,1-.02*k),gy)}}}
 function lights(n,green){g.fillStyle='rgba(12,10,24,.85)';g.fillRect(94,20,52,20);g.fillStyle='#ffd23a';g.fillRect(94,20,52,1);g.fillRect(94,39,52,1);
   for(let i=0;i<3;i++){const on=green||i<n;disc(106+i*14,30,5,'#0c0a14');disc(106+i*14,30,4,green?'#3ee05a':on?'#ff3020':'#4a1a1a');if(on){g.fillStyle='#ffffffa0';g.fillRect(104+i*14,27,2,2)}}}
 
