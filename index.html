@@ -957,8 +957,8 @@ function rutPress(x,y,sp,ox,oy){const R=T.rut;if(sp<8||st!=='race')return;if(!R.
 /* for the computer: worn is bad, the cushion is good */
 const rutCost=(x,y)=>{const R=T.rut,c=((y|0)>>2)*(GW>>2)+((x|0)>>2);if(c<0||c>=R.W.length)return 1;return Math.max(0,Math.min(1.3,R.W[c])*.9-R.M[c]*.25)};
 /* the bulldozer: all race it builds a dirt jump in a side road between the top straight and the long
-   bend below, which a dirt wall keeps closed. On the last lap (the last fifth of a long race: lap 9 of
-   10, lap 17 of 20), just before the leader gets there, it
+   bend below, which a dirt wall keeps closed. For the last ~30% of the race (the last lap of 3, the last
+   two of 5, three of 10), just before the leader gets there, it
    turns round, pushes the wall away and parks by the side: the side road is open, shorter, with the
    jump in it and the dozer still in the way. */
 function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.k!=='dozer'&&o.k!=='bale');if(!D||!T.sc[D.sc])return;const sc=T.sc[D.sc],M=sc.M;
@@ -1002,8 +1002,8 @@ function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;
   /* dirt flying off the blade, and the diesel */
   if(work&&PT.length<200){const fx=Math.cos(a),fy=Math.sin(a);if(Math.random()<(work===2?.9:.35))puff(b.x+fx*10,b.y+fy*10,hPix(b.x,b.y)+3,Math.random()<.5?'#b06a2e':'#8a4c1e',work===2?3:1,work===2?50:24,work===2?40:20,1)}
   if(st==='race'&&(Z.snd-=DT)<=0){Z.snd=.16;const d=Math.hypot(me.x-b.x,me.y-b.y);if(d<170){const k2=1-d/170;noise(0,.15,.05*k2*(work?1.5:1),'lowpass',110+(work?40:0),1.5);if(Math.random()<.3)beep(42+Math.random()*6,.1,.03*k2)}}}
-/* the lap the side road opens on: the last one in a short race, the last fifth in a long one */
-const dozLap=()=>LAPS-Math.max(1,Math.round(LAPS*.2));
+/* the lap the side road opens on: open for the last ~30% of the race (3 laps: the last, 5: the last two, 10: three, 20: six) */
+const dozLap=()=>LAPS-Math.max(1,Math.round(LAPS*.3));
 function dozCrunch(){const b=T.dz.b,d=Math.hypot(me.x-b.x,me.y-b.y);if(d>260)return;const k=1-d/260;noise(0,.7,.12*k,'lowpass',260,1);noise(.05,.5,.06*k,'bandpass',900,.8);beep(55,.4,.06*k)}
 function drawHeaps(cx,cy){const Z=T.dz,put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const q=sy*VW+sx;if(ZB[q]<=dep){FB[q]=col;ZB[q]=dep}};
   for(const[o,fn]of[[Z.J,jumpH]]){if(o.x1<cx-2||o.x0>cx+VW+2||o.y1<cy-OY-24||o.y0>cy+VH+24)continue;
@@ -1280,7 +1280,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.75';
+const VER='0.76';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
