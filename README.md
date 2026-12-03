@@ -33,6 +33,12 @@ UTSLAGNING körs alltid med sju bilar (du och sex datorbilar) över fem slumpade
 
 Varje gång du passerar mållinjen visas varvtiden (gul vid nytt varvrekord) och avståndet till ledaren. Leder du står det LEDER, och när tvåan passerar linjen visas försprånget. Utan motståndare visas skillnaden mot ditt bästa varv. När rutan försvunnit står senaste varvtiden kvar uppe till vänster (V2 0:24.31) och avståndet till ledaren uppe till höger, ända till nästa passering. Vid målgång visas resultattavlan med alla bilar; den fylls på medan de andra går i mål.
 
+## Flerspelare
+
+Upp till fyra telefoner i samma lopp. Välj FLERSPELARE, skriv ditt namn och samma rumskod på varje telefon (NY KOD ger en slumpad). Den som kom in först i rummet är värd: värden väljer bana, läge, varv, datorbilar och svårighet under BANA & LÄGE och trycker STARTA. Alla lägen fungerar: enstaka lopp, cup, World Cup och utslagning. Datorbilarna fyller ut fältet som vanligt, upp till tio bilar totalt. Spelare 2 till 4 får de första datorfärgerna (blå, gul, grön).
+
+Rummet är en kanal hos Ably, samma tjänst som Block Duel använder, och används bara för att hitta varandra. Sedan kopplar varje telefon upp sig direkt mot värden (WebRTC). Kommer den direkta länken inte upp inom tio sekunder går trafiken via Ably i stället, och rummet visar för varje spelare om länken är DIREKT eller VIA ABLY. Under loppet kör varje telefon sin egen bil och skickar sin position 30 gånger i sekunden, så den egna bilen svarar utan fördröjning. Värden kör datorbilarna, bestämmer starten och räknar ut resultatet och cupens tabell. Allt annat på banan (tåg, lavabumlingar, bulldozern, hjulspår, väder) följer av den gemensamma klockan och bilarnas positioner, så det blir likadant på alla telefoner. Loppet avgörs när alla spelare är i mål, eller 20 sekunder efter att den första kom i mål. I en utslagning tittar den som är utslagen på resten av loppen. Värden kan ta alla tillbaka till rummet med MENY; andra spelare lämnar med LÄMNA.
+
 ## Musik
 
 `music/menu.mp3` (Pixel Dash) loopar på titelskärmen och i menyerna, och på resultatskärmarna när loppet är slut. Under loppen spelas `music/race1.mp3` och `music/race2.mp3` (Frost Valley Run, två versioner) turvis: varje nytt lopp börjar med den andra låten än förra loppet, och när en låt tar slut tar den andra vid. I pausmenyn spelas den tystare. Banlåtarna strömmas från filerna i stället för att avkodas i minnet. MUSIK under INSTÄLLNINGAR styr både menymusiken och banlåtarna. Knappen LJUD slår av och på allt ljud.
