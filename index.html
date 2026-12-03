@@ -329,7 +329,7 @@ const DEFS=[
   feat:[{k:'kick',x:930,y:861,len:6,h:10},{k:'wash',x:1183,y:640,len:50,amp:2.5,per:4},{k:'hump',x:1010,y:118,len:16,h:7},{k:'table',x:800,y:544,up:6,flat:8,down:8,h:9},{k:'hump',x:354,y:420,len:14,h:6},{k:'kick',x:116,y:470,len:6,h:10},{k:'hump',x:660,y:250,len:14,h:6}],
   patch:[{x:910,y:118,rx:50,ry:12,t:5,w:1},{x:860,y:346,rx:40,ry:13,t:5},{x:122,y:600,rx:13,ry:40,t:5},{x:978,y:462,rx:18,ry:24,t:5,w:1},{x:500,y:538,rx:36,ry:12,t:5}],
   sc:[{pts:[[356,304],[312,268],[236,258],[160,268],[116,304]],hw:12,kind:'dirt',walled:1,pit:{x:230,y:259,r:20},kick:{len:6,h:12}},
-      {pts:[[806,118],[790,172],[790,290],[806,344]],hw:15,kind:'dirt',walled:1,gate:1,ai:.6}],
+      {pts:[[806,118],[790,172],[790,290],[806,344]],hw:15,kind:'dirt',walled:1,gate:1,ai:.6,bay:{a:.3,b:.52,w:24,side:-1}}],
   obs:[{k:'slide',x:1181,y:330,amp:12,per:2.6,ph:0},{k:'slide',x:1180,y:250,amp:12,per:2.6,ph:.5}]},
  {id:'ring',name:'BRIDGE RING',style:'circuit',theme:'grass',w:1280,h:960,hw:23,evolve:'rain',puddles:[[1190,720,1],[96,486,-1],[920,770,1],[420,230,-1]],
   cp:[[1224,500],[1190,720],[1060,830],[920,770],[820,660],[740,580],[660,500],[580,420],[500,340],[420,230],[280,160],[140,240],[96,480],[130,720],[260,830],[400,770],[500,660],[580,580],[660,500],[740,420],[820,340],[920,230],[1080,160],[1210,260]],
@@ -495,6 +495,9 @@ function prof(s){const N=T.N;let h=0;for(const f of T.feat){let u=s-f.j;if(u<-N/
   else if(f.k==='elev'){const P=f.P,n=P.length;let a=n-1;for(let k=0;k<n;k++)if(P[k].j<=s)a=k;const b=(a+1)%n;let span=P[b].j-P[a].j;if(span<=0)span+=N;let v=s-P[a].j;if(v<0)v+=N;const q=clamp(v/span,0,1);h+=P[a].h+(P[b].h-P[a].h)*q*q*(3-2*q)}
   else if(f.k==='bridge'){const a=Math.abs(u);if(a<=f.F)h+=f.h;else if(a<f.R){const q=(a-f.F)/(f.R-f.F);h+=f.h*(1-q*q*(3-2*q))}}}return h}
 
+/* a side road can have a bay on one side: a work area for the bulldozer, out of the way of the cars */
+function bayX(sc,sk,px,py){const B=sc.bay,M=sc.M,k0=B.a*(M-1),k1=B.b*(M-1);if(sk<k0-10||sk>k1+10)return 0;const k=Math.min(M-2,sk),tx=sc.SX[k+1]-sc.SX[k],ty=sc.SY[k+1]-sc.SY[k];
+  if(Math.sign((px-sc.SX[k])*-ty+(py-sc.SY[k])*tx)!==B.side)return 0;const e=q=>{q=clamp(q,0,1);return q*q*(3-2*q)};return B.w*e((sk-k0+10)/10)*e((k1+10-sk)/10)}
 function profSc(sc,k){let h=0;const f=sc.kickF;if(f&&k>=f.a&&k<f.b)h+=f.h*(k-f.a)/(f.b-f.a);if(sc.kind==='plank')h+=2*clamp(Math.min((k-sc.k0)/8,(sc.k1-k)/8),0,1);return h}
 const WOOD=H(['#9a6a36','#6a4422','#5a3a1c','#c8b48a']),HOLE=H(['#1e3a7a','#2c4c94','#6a8cc8']);
 /* straight lines between the corner points, each corner rounded with a circular arc of radius r */
@@ -656,7 +659,7 @@ function buildTrack(def,C){
     if((def.shoulder||def.field)&&d>=HW&&LYR[i]===0&&!(bi>=0&&t.canyon[bi])&&(S[i]===0||S[i]===2||S[i]===4||(S[i]===3&&def.field))){const base=def.field?fieldAt(x,y):0,rh=bi>=0?prof(bi+bt):base,k=clamp((d-HW-2)/(def.field?34:26),0,1);HF[i]+=rh+(base-rh)*k}
     if(!(def.ice&&((x-def.ice.x)/def.ice.rx)**2+((y-def.ice.y)/def.ice.ry)**2<1.05)&&(S[i]===0||((def.field||sandy)&&(S[i]===2||S[i]===4))||(arena&&S[i]===3&&d>=HW+WALL&&LYR[i]===0))){let hh=0;for(const q of HB[((y>>6)*HBX)+(x>>6)]){const r2=((x-q.x)**2+(y-q.y)**2)/(q.r*q.r);if(r2<1)hh+=q.a*(1-r2)**2}HF[i]+=hh*clamp((d-HW-WALL-(arena?0:8))/10,0,1)*(sq>=0?clamp((Math.sqrt(bS)-t.sc[sq].hw-10)/14,0,1):1)}
     if(sq>=0&&bS<(t.sc[sq].hw+WALL+16)**2)PV[i]=0;
-    if(sq>=0){const sc=t.sc[sq],dS=Math.sqrt(bS),mainRoad=d<HW+(arena||street?0:4)||LYR[i]===2;
+    if(sq>=0){const sc=t.sc[sq],dS=Math.sqrt(bS)-(sc.bay?bayX(sc,sk,px,py):0),mainRoad=d<HW+(arena||street?0:4)||LYR[i]===2;
       if(dS<sc.hw&&!mainRoad){SCP[i]=1;PV[i]=0;S[i]=sc.surf;HF[i]=profSc(sc,sk+su)+(def.field?scField(x,y,bi,bt,d):0);
         if(sc.kind==='plank'||sc.kickF&&sk>=sc.kickF.a&&sk<=sc.kickF.b){COL[i]=dS>sc.hw-1.5?WOOD[2]:sk%3===0?WOOD[1]:h%23===0?WOOD[3]:WOOD[0];FC[i]=WOOD[2]}
         else if(sc.kind==='ice'){const c=P.ice;COL[i]=h%23===0?c[3]:h%5===0?c[1]:((x+2*y)%19===0)?c[2]:c[0]}
@@ -972,7 +975,7 @@ function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.
   const hw=sc.hw,straw=(lx,ly)=>Math.abs(Math.abs(lx)-2.2)<.45?hx('#9a7028'):Math.abs(ly)>2.1||Math.abs(lx)>4?hx('#d8b048'):hash(lx*3+9|0,ly*3+9|0)%7===0?hx('#f8dc7c'):hx('#eac65a'),bales=[];
   [[-9,0],[0,0],[9,0],[-4.5,5],[4.5,5]].forEach(([v,z],i)=>{const side=v<0||(v===0&&i%2)?-1:1,o={k:'bale',ghost:1,fc:.8,hx:4.4,hy:3,h:5,a:0,x:B.x,y:B.y,z,vx:0,vy:0,top:straw,
       v0:v,z0:z,u1:-3-(i%3)*7.5-(z?3:0),v1:side*(hw-1.2),dl:i*.1};bales.push(o);T.obs.push(o)});
-  let L=0;for(let j=0;j<T.N;j++)L+=Math.hypot(T.TX[(j+1)%T.N]-T.TX[j],T.TY[(j+1)%T.N]-T.TY[j]);T.dz={q:D.sc,sc,at,kB,kJ,B,J,b,bales,o:0,jk:0,t0:-1,open:false,snd:0,crunch:false,lead:1150*T.N/L};dozPos(b)}
+  let L=0;for(let j=0;j<T.N;j++)L+=Math.hypot(T.TX[(j+1)%T.N]-T.TX[j],T.TY[(j+1)%T.N]-T.TY[j]);T.dz={q:D.sc,sc,at,kB,kJ,B,J,b,bales,o:0,jk:0,t0:-1,open:false,snd:0,crunch:false,lead:1300*T.N/L};dozPos(b)}
 const bermH=(x,y)=>{const B=T.dz.B;if(x<B.x0||x>B.x1||y<B.y0||y>B.y1)return 0;const dx=x-B.x,dy=y-B.y,u=dx*B.tx+dy*B.ty,v=Math.abs(dx*B.ty-dy*B.tx),o=T.dz.o,w=9+5*o,hw=T.dz.sc.hw+2;
   if(Math.abs(u)>=w||v>=hw)return 0;const H=B.H*(1-o)+(o>0?2.2:0),q=Math.sqrt(.5+.5*Math.cos(Math.PI*u/w)),e=Math.min(1,(hw-v)/2.5);return H*q*e};
 const jumpH=(x,y)=>{const J=T.dz.J;if(x<J.x0||x>J.x1||y<J.y0||y>J.y1||T.dz.jk<=0)return 0;const dx=x-J.x,dy=y-J.y,u=dx*J.tx+dy*J.ty,v=Math.abs(dx*J.ty-dy*J.tx),hw=T.dz.sc.hw;if(v>=hw||u<=-12||u>=18)return 0;
@@ -985,12 +988,13 @@ function dozPos(b){const Z=T.dz,tm=clock;if(!Z)return;const{at,kB,kJ}=Z,LN=T.LN;
   const go=(st==='race'||st==='done')&&m>=oL*LN+((T.sc[Z.q].jA/T.N)*LN)-Z.lead;if(go&&Z.t0<0)Z.t0=tm;
   const fwd=k=>{const q=at(k);return Math.atan2(q.ty,q.tx)};let k,v=0,a,work=0;
   if(Z.t0<0){const p=(tm/3.4)%1,tri=p<.5?p*2:2-p*2,e=tri*tri*(3-2*tri);k=kJ-12+6*e;a=fwd(k);work=p<.5&&p>.3?1:0}
-  else{const t=tm-Z.t0,k0=kJ-12,kP=(kB+kJ)/2-1,vP=-(Z.sc.hw-7.5);
+  else{const t=tm-Z.t0,k0=kJ-12,by=Z.sc.bay,kP=by?(by.a+by.b)/2*(Z.sc.M-1):(kB+kJ)/2-1,vP=by?by.side*(Z.sc.hw+by.w/2):-(Z.sc.hw-7.5);
     if(t<.9){k=k0;a=fwd(k)+Math.PI*clamp(t/.9,0,1)}
     else if(t<2.1){const e=clamp((t-.9)/1.2,0,1);k=k0+(kB+4-k0)*e*e*(3-2*e);a=fwd(k)+Math.PI}
     else if(t<3.7){const e=clamp((t-2.1)/1.6,0,1);k=kB+4-5*e;a=fwd(k)+Math.PI;Z.o=e;work=2;if(!Z.crunch){Z.crunch=true;dozCrunch()}}
-    else if(t<5.4){const e=clamp((t-3.7)/1.7,0,1),s=e*e*(3-2*e);Z.o=1;k=kB-1+(kP-kB+1)*s;v=vP*s;a=fwd(k)+Math.PI}
-    else{Z.o=1;k=kP+1.2*Math.sin((t-5.4)*.9);v=vP;a=fwd(k)+Math.PI}}
+    else if(t<5.6){const e=clamp((t-3.7)/1.9,0,1),s=e*e*(3-2*e);Z.o=1;k=kB-1+(kP-kB+1)*s;v=vP*Math.min(1,s*1.25);a=fwd(k)+Math.PI*(1-s)}
+    /* parked in its bay, off the road, shoving dirt about */
+    else{Z.o=1;const p=((t-5.6)/3.6)%1,tri=p<.5?p*2:2-p*2;k=kP-4+7*tri*tri*(3-2*tri);v=vP;a=fwd(k);work=p<.5&&p>.25?1:0}}
   Z.open=Z.o>=.85;const q=at(k);b.x=q.x-q.ty*v;b.y=q.y+q.tx*v;b.a=a;Z.work=work;
   {const B=Z.B,ta=Math.atan2(B.ty,B.tx);for(const o of Z.bales){const e0=clamp((Z.o-o.dl)/.6,0,1),e=e0*e0*(3-2*e0),u=o.u1*e,vv=o.v0+(o.v1-o.v0)*e;
     o.x=B.x+B.tx*u-B.ty*vv;o.y=B.y+B.ty*u+B.tx*vv;o.a=ta+Math.PI/2*(1-e);o.z=o.z0*(1-Math.min(1,e*1.6));
@@ -1057,7 +1061,7 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
   if(si>=0&&sb+9<best){const sc=T.sc[si],mi=Math.round(sc.MI[sk])%N;let dl=mi-c.idx;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;c.total+=dl;c.idx=mi;c.sc=si;c.sk=sk;
     let bd=1e9;for(const k0 of[Math.max(0,sk-1),Math.min(sc.M-2,sk)]){const ax=sc.SX[k0],ay=sc.SY[k0],dx=sc.SX[k0+1]-ax,dy=sc.SY[k0+1]-ay;let u=((c.x-ax)*dx+(c.y-ay)*dy)/(dx*dx+dy*dy||1);u=u<0?0:u>1?1:u;const qx=ax+dx*u,qy=ay+dy*u,d2=(c.x-qx)**2+(c.y-qy)**2;
       if(d2<bd){bd=d2;const d=Math.sqrt(d2);c.nx=d>1e-3?(c.x-qx)/d:0;c.ny=d>1e-3?(c.y-qy)/d:0}}
-    c.d=Math.sqrt(bd);c.hw=sc.hw;c.wall=sc.walled?sk>=6&&sk<=sc.M-7:sc.railing&&sk>=sc.k0+3&&sk<=sc.k1-3;c.s=c.idx;return}
+    c.d=Math.sqrt(bd);c.hw=sc.hw;c.wall=sc.walled?sk>=6&&sk<=sc.M-7&&!(sc.bay&&sk>=sc.bay.a*(sc.M-1)-10&&sk<=sc.bay.b*(sc.M-1)+10):sc.railing&&sk>=sc.k0+3&&sk<=sc.k1-3;c.s=c.idx;return}
   c.sc=-1;c.hw=HW;
   /* far off the track: keep count of how far the car really drives out there. Back on the track, the
      part it skipped counts if it drove about that far (a wide excursion); if it got there much quicker it
@@ -1276,7 +1280,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||c.alt>hPix(b.x,b.y)+b.h+
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.74';
+const VER='0.75';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
