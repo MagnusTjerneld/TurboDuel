@@ -53,7 +53,7 @@ Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätn
 
 På skärmen: vänster och höger på styrkorset styr (hela vänstra delen av konsolen är träffyta under lopp), A gasar och B bromsar eller backar (upp och ned på styrkorset gör samma sak med tangentbord och handkontroll). START pausar, MUSIK slår av och på musiken (effekter och motorljud styrs med volymerna under INSTÄLLNINGAR).
 
-STYRNING: SPAK under INSTÄLLNINGAR byter styrkorset mot en tumspak. Under loppen kör bilen åt det håll spaken pekar från sin mitt (uppåt på skärmen är uppåt på banan), och knoppen följer fingret. Närmast mitten finns en dödzon där bilen bara rullar; en bit ut gasar den fullt. Pekar man bakåt i låg fart backar bilen och svänger runt, så den kommer loss från en vägg. A och B fungerar som vanligt, och i menyerna fungerar spaken som styrkorset.
+STYRNING: SPAK under INSTÄLLNINGAR byter styrkorset mot en spak som bara går åt vänster och höger. Under loppen styr den steglöst: ju längre ut, desto mer svänger bilen, med finare kontroll nära mitten och en liten dödzon. Gas och broms ligger kvar på A och B, och i menyerna fungerar spaken som styrkorset.
 
 Tangentbord: piltangenterna styr, X eller mellanslag gasar, Z bromsar, R sätter tillbaka bilen på banan, Enter pausar, Esc backar i menyerna.
 
