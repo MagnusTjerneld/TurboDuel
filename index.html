@@ -1203,9 +1203,11 @@ let RESP=[];function respawn(c,sr){c.lost=null;RESP.push([c===me?'me':c.name,T.i
   c.idx=j;c.x=TX[j];c.y=TY[j];c.a=Math.atan2(tx,-ty);c.vx=c.vy=0;c.sc=-1;c.want=-1;c.hw=HW;c.d=0;c.sink=0;c.air=false;c.va=0;c.alt=hPix(c.x,c.y);c.wall=T.walled[j];
   if(c===me){flash={s:tr(sr==='reset'||sr==='idle'?'resetCar':sr==='cut'?'cutBack':sr===9?'sizzle':'splash'),tm:1.4,rec:false};beep(180,.15,.07);beep(120,.25,.07,.15)}}
 /* Y / R / pause menu: back on the road at the last spot the car was on it, facing the right way */
-function idle(c,dt){if(c.fin||c.trWait||(c===me&&!TD.auto&&!c.gas&&!c.brk)){c.idT=0;c.idX=c.x;c.idY=c.y;return}
-  if(c.idX===undefined||Math.hypot(c.x-c.idX,c.y-c.idY)>8){c.idX=c.x;c.idY=c.y;c.idT=0;return}
-  if((c.idT+=dt)>3){c.idT=0;respawn(c,'idle');c.idX=c.x;c.idY=c.y}}
+/* a car that has not got anywhere along the track for 3 s (stuck, or rocking against a wall or a
+   tree) is put back on the track: computer cars and players alike */
+function idle(c,dt){if(c.fin||c.trWait||st!=='race'){c.idT=0;c.idP=c.total;return}
+  if(c.idP===undefined||c.total>c.idP+5){c.idP=c.total;c.idT=0;return}
+  if((c.idT+=dt)>3){c.idT=0;respawn(c,'idle');c.idP=c.total}}
 let resetT=-9;function resetCar(){if(st!=='race'||me.fin||clock-resetT<1.2)return;resetT=clock;respawn(me,'reset')}
 /* tyre tracks, dust, spray: what the ground looks like it does under the wheels */
 function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)>26||(c.brk&&vf>55),th=T.theme,R=Math.random,j=()=>R()*6-3;
@@ -1348,7 +1350,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.89';
+const VER='0.90';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1449,14 +1451,14 @@ function padKeys(el,x,y){const r=el.parentElement.getBoundingClientRect(),R=r.wi
   if(Math.hypot(dx,dy)<.18)return o;const ax=Math.abs(dx),ay=Math.abs(dy);if(ax>ay*.5)o.push(dx<0?'L':'R');if(ay>ax*.5)o.push(dy<0?'U':'D');return o}
 /* SPAK (stick steering): the cross is replaced by a thumbstick that moves freely all the way round,
    like a game controller's. The thumb grabs the knob where it lands and pushes it from there; the
-   knob stops at the rim. Only its sideways position steers, and it is read exactly as a controller's
-   left stick is, straight through, so it drives like a real pad; the dead zone is a little wider (a
-   thumb on glass rests less exactly than a sprung stick), and steering starts from nothing at its edge. Gas and brake
-   stay on A and B. Outside races it works as the cross in the menus. */
+   knob stops at the rim. Only its sideways position steers. A thumb on glass has no spring to hold
+   it, so the value is smoothed over about a twentieth of a second, the dead zone is a little wider
+   than a controller's (steering starts from nothing at its edge, with a short buzz on Android), and
+   at speed full lock turns less. Gas and brake stay on A and B. In menus it works as the cross. */
 const STK={id:null,x:0,y:0,ox:0,oy:0,R:40,sx:0,sy:0};const knob=document.querySelector('.stickg i');
 const stickLive=()=>stickOn&&(st==='race'||st==='count'||st==='done')&&!cur;
 function stkMove(x,y){STK.x=x;STK.y=y;let dx=x-STK.ox,dy=y-STK.oy;const d=Math.hypot(dx,dy);if(d>STK.R){dx*=STK.R/d;dy*=STK.R/d}STK.sx=dx/STK.R;STK.sy=dy/STK.R;if(knob)knob.style.transform=`translate(${dx}px,${dy}px)`}
-function stkEnd(){STK.id=null;STK.sx=STK.sy=0;if(knob)knob.style.transform=''}
+function stkEnd(){STK.id=null;STK.sx=STK.sy=0;STK.f=0;STK.t=0;STK.out=false;if(knob)knob.style.transform=''}
 document.addEventListener('pointerdown',e=>{if(st==='title'){KP.A=1;titleLeftAt=Date.now();return}
   const b=e.target.closest&&e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}
   if(b.dataset.k==='PAD'&&stickLive()){const r=b.parentElement.getBoundingClientRect();STK.R=Math.max(36,r.width*.4);STK.ox=e.clientX;STK.oy=e.clientY;STK.id=e.pointerId;stkMove(e.clientX,e.clientY);vib();return}
@@ -1484,7 +1486,7 @@ function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;de
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
-  if(STK.id!==null){if(!stickLive())stkEnd();else{const a0=STK.sx,m=(Math.abs(a0)-.28)/.72;if(m>0&&!q.ax)q.ax=Math.sign(a0)*m}}
+  if(STK.id!==null){if(!stickLive())stkEnd();else{const nw=performance.now(),k=Math.min(1,(nw-(STK.t||nw))/50);STK.t=nw;STK.f=(STK.f||0)+(STK.sx-(STK.f||0))*k;const a0=STK.f,m=(Math.abs(a0)-.28)/.72;if(m>0&&!STK.out)vib();STK.out=m>0;if(m>0&&!q.ax){q.ax=Math.sign(a0)*m;q.stkA=1}}}
   E={};for(const k of['A','B','START','SEL','RST','L','R','U','D','ENT','ESC','sL','sR','sU','sD'])E[k]=!!q[k]&&!prev[k];prev=q;I=q}
 const BTN=[...document.querySelectorAll('[data-k]')];
 
@@ -1900,7 +1902,10 @@ function twist(dt){for(const b of T.obs){if(b.k!=='twister')continue;
   if(T.theme==='lava')for(let k=0;k<3;k++){const x=cam.x+Math.random()*VW,y=cam.y+Math.random()*(VH+40);if(surfAt(x,y)===9&&PT.length<240)PT.push({x,y,alt:hPix(x,y),vx:(Math.random()-.5)*10,vy:0,va:20+Math.random()*30,l:.4+Math.random()*.4,col:Math.random()<.6?0xff1a8aff:0xff40e0ff,gr:.1})}}
 function sim(dt){poles(dt);twist(dt);snowTick(dt);for(const c of ALL){if(c.net){netStep(c,dt);for(const b of T.obs)if(b.mov)collideBox(c,b)}else{stepCar(c,dt);for(const b of T.obs)collideBox(c,b)}}for(let i=0;i<ALL.length;i++)for(let j=i+1;j<ALL.length;j++)collide(ALL[i],ALL[j]);if(ALL.length>1)for(const c of ALL)if(!c.net&&!(c.wall&&c.d<c.hw+WALL+2))unstick(c);
   for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.va-=GRAV*p.gr*dt;p.alt+=p.va*dt;const hg=hPix(p.x,p.y);if(p.alt<hg){p.alt=hg;p.va=0;p.vx*=.5;p.vy*=.5}if((p.l-=dt)<=0)PT.splice(i,1)}}
-function ctl(c,dt){const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax;else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
+/* with the touch stick, full lock turns less at speed: a thumb on glass wanders a little, and on the
+   straights that should not throw the car about; in slow corners there is full lock */
+const stkSpeed=c=>1-.45*clamp((Math.hypot(c.vx,c.vy)-50)/90,0,1);
+function ctl(c,dt){const tgt=(I.R?1:0)-(I.L?1:0),rmp=ASSIST[assistLvl].ramp;if(I.ax)c.steer=I.ax*(I.stkA?stkSpeed(c):1);else if(!rmp)c.steer=tgt;else c.steer+=clamp(tgt-c.steer,-(tgt?rmp:12)*dt,(tgt?rmp:12)*dt);c.gas=!!(I.A||I.U||I.rt>.3);c.brk=!!(I.B||I.D||I.lt>.3)}
 /* the player's place: cars that finished first, then everyone still racing by distance covered */
 function rank(){let r=1;const mo=order.indexOf(me);for(const o of OPP){if(o.fin){if(mo<0||order.indexOf(o)<mo)r++}else if(mo<0&&o.total>me.total)r++}return r}
 /* finishing order: cars over the line in the order they crossed it, then the rest by distance covered */
