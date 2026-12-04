@@ -1363,7 +1363,7 @@ function collideBox0(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.a
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.95';
+const VER='0.96';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1624,12 +1624,12 @@ const myId=(()=>{const f=()=>'p'+rnd32().toString(36)+rnd32().toString(36);if(QS
 const MP={smp:[],woff:0,startW:0,goAt:null,wantReady:false,on:false,code:'',host:false,hostId:'',t0:0,peers:new Map(),sig:null,sigSt:'off',err:'',inRace:false,race:0,cfg:null,ready:new Set(),off:0,rtt:0,spec:null,res:null,hiT:0,pingT:0,snapT:0,rosT:0,endT:-1,local:QS.has('local'),full:false,cars:new Map()};
 let myName=String(store.get('name','')).toUpperCase().slice(0,8);
 Object.assign(TX.sv,{mp:'FLERSPELARE',nameHint:'DITT NAMN',sameCode:'Skriv samma rumskod på varje telefon, 2 till 4 spelare.',newCode:'NY KOD',join:'GÅ IN',leave:'LÄMNA',mpSet:'BANA & LÄGE',mpGo:'STARTA',
-  mpDone:'KLAR',room:'RUM ',host:'VÄRD',link0:'ANSLUTER',linkP:'DIREKT',linkA:'VIA ABLY',you:'DU',nameFirst:'SKRIV DITT NAMN FÖRST',codeFirst:'SKRIV EN RUMSKOD',
+  mpDone:'KLAR',room:'RUM ',host:'VÄRD',link0:'ANSLUTER',linkP:'DIREKT',linkR:'VIA RELÄ',linkA:'VIA ABLY',you:'DU',nameFirst:'SKRIV DITT NAMN FÖRST',codeFirst:'SKRIV EN RUMSKOD',
   mpWait:'Väntar på fler spelare...',mpHostSets:n=>n+' väljer bana och startar.',mpFull:'RUMMET ÄR FULLT (4 SPELARE)',mpOld:'EN TELEFON HAR EN ANNAN VERSION. UPPDATERA ALLA.',
   mpConn:'Ansluter till rummet...',mpErr:e=>'KAN INTE ANSLUTA ('+e+')',mpWaitP:'VÄNTAR PÅ DE ANDRA...',mpWaitHost:n=>'VÄNTAR PÅ '+n,mpLeft:n=>n+' LÄMNADE',mpHostLeft:'VÄRDEN LÄMNADE RUMMET',
   mpSpec:'UTSLAGEN, DU TITTAR PÅ',mpLinkLost:'TAPPADE KONTAKTEN',strip2:n=>'TURBO · '+n+' SPELARE'});
 Object.assign(TX.en,{mp:'MULTIPLAYER',nameHint:'YOUR NAME',sameCode:'Enter the same room code on every phone, 2 to 4 players.',newCode:'NEW CODE',join:'JOIN',leave:'LEAVE',mpSet:'TRACK & MODE',mpGo:'START',
-  mpDone:'DONE',room:'ROOM ',host:'HOST',link0:'CONNECTING',linkP:'DIRECT',linkA:'VIA ABLY',you:'YOU',nameFirst:'ENTER YOUR NAME FIRST',codeFirst:'ENTER A ROOM CODE',
+  mpDone:'DONE',room:'ROOM ',host:'HOST',link0:'CONNECTING',linkP:'DIRECT',linkR:'VIA RELAY',linkA:'VIA ABLY',you:'YOU',nameFirst:'ENTER YOUR NAME FIRST',codeFirst:'ENTER A ROOM CODE',
   mpWait:'Waiting for more players...',mpHostSets:n=>n+' picks the track and starts.',mpFull:'THE ROOM IS FULL (4 PLAYERS)',mpOld:'A PHONE HAS ANOTHER VERSION. UPDATE THEM ALL.',
   mpConn:'Connecting to the room...',mpErr:e=>'CANNOT CONNECT ('+e+')',mpWaitP:'WAITING FOR THE OTHERS...',mpWaitHost:n=>'WAITING FOR '+n,mpLeft:n=>n+' LEFT',mpHostLeft:'THE HOST LEFT THE ROOM',
   mpSpec:'KNOCKED OUT, WATCHING',mpLinkLost:'LOST CONTACT',strip2:n=>'TURBO · '+n+' PLAYERS'});
@@ -1661,15 +1661,26 @@ function onSig(m){if(!MP.on||!m||typeof m!=='object'||m.f===myId||(m.to&&m.to!==
   if(m.k==='sdp')onSdp(p,m.d);else if(m.k==='ice')onIce(p,m.c);else if(m.k==='rel'&&m.m)onMsg(p,m.m)}
 function dropPeer(p,gone){try{p.pc&&p.pc.close()}catch(e){}p.pc=p.dcR=p.dcU=null;p.link='wait';p.first=0;if(gone)MP.peers.delete(p.id);
   const c=MP.cars.get(p.id);if(c&&MP.inRace&&ALL.includes(c)){ALL=ALL.filter(x=>x!==c);OPP=OPP.filter(x=>x!==c);order=order.filter(x=>x!==c);flash={s:tr('mpLeft',p.name),tm:2.5,rec:false}}}
-const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+/* how the phones find a way to each other: STUN servers to learn their public address, and a TURN
+   relay (Metered, Stockholm) for when no direct path works, e.g. between mobile networks; the relay
+   forwards the encrypted packets as they are, at full rate, so it plays almost like a direct link.
+   The login is lightly scrambled like the Ably key, only to keep it out of plain-text searches. */
+const unob=e=>{const m='turboduel',b=atob(e);let o='';for(let i=0;i<b.length;i++)o+=String.fromCharCode(b.charCodeAt(i)^m.charCodeAt(i%m.length));return o};
+const TURN_U=unob('RkFLAVpcQVcNRBBKA14BTV1cFkUTUF9U'),TURN_C=unob('NSUmDz0NNlwlAQFdLl5PFg==');
+const ICE={iceServers:[{urls:['stun:stun.relay.metered.ca:80','stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+  {urls:['turn:se.relay.metered.ca:80','turn:se.relay.metered.ca:80?transport=tcp','turn:se.relay.metered.ca:443','turns:se.relay.metered.ca:443?transport=tcp'],username:TURN_U,credential:TURN_C}]};
 function mkPC(p){const pc=new RTCPeerConnection(ICE);p.pc=pc;p.since=Date.now();if(p.link!=='ably')p.link='wait';p.iceQ=[];p.dcR=p.dcU=null;
   pc.onicecandidate=e=>{if(e.candidate)sigSend({to:p.id,k:'ice',c:e.candidate.toJSON()})};
   pc.onconnectionstatechange=()=>{if(p.pc!==pc)return;if(pc.connectionState==='failed'){p.link='ably'}};
-  const wire=ch=>{ch.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}p.last=Date.now();onMsg(p,m)};ch.onopen=()=>{if(p.pc===pc&&p.dcR&&p.dcR.readyState==='open'){p.link='p2p';if(MP.host)sendRoster(p)}}};
+  const wire=ch=>{ch.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}p.last=Date.now();onMsg(p,m)};ch.onopen=()=>{if(p.pc===pc&&p.dcR&&p.dcR.readyState==='open'){p.link='p2p';linkKind(p,pc);if(MP.host)sendRoster(p)}}};
   if(MP.host){p.dcR=pc.createDataChannel('r',{ordered:true});p.dcU=pc.createDataChannel('u',{ordered:false,maxRetransmits:0});wire(p.dcR);wire(p.dcU);
     pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>sigSend({to:p.id,k:'sdp',d:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})).catch(()=>{p.link='ably'})}
   else pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='r')p.dcR=ch;else p.dcU=ch;wire(ch)};
   return pc}
+/* direct or relayed: the candidate pair the connection settled on */
+function linkKind(p,pc){setTimeout(()=>pc.getStats().then(r=>{let pair=null;r.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pair=r.get(x.selectedCandidatePairId)});
+  if(!pair)r.forEach(x=>{if(x.type==='candidate-pair'&&(x.selected||x.nominated)&&x.state==='succeeded')pair=x});if(!pair)return;
+  const l=r.get(pair.localCandidateId),q=r.get(pair.remoteCandidateId);p.relay=!!((l&&l.candidateType==='relay')||(q&&q.candidateType==='relay'))}).catch(()=>{}),400)}
 function onSdp(p,d){if(!d||!d.type)return;
   if(d.type==='offer'){if(MP.host)return;if(p.pc)try{p.pc.close()}catch(e){}const pc=mkPC(p);
     pc.setRemoteDescription(d).then(()=>{for(const c of p.iceQ)pc.addIceCandidate(c).catch(()=>{});p.iceQ=[];return pc.createAnswer()}).then(a=>pc.setLocalDescription(a))
@@ -1749,7 +1760,7 @@ function onMsg(p,m){if(!MP.on||!m||typeof m!=='object')return;const k=m.k;
 function renderRoom(){const inR=MP.on;$('roomJ').classList.toggle('on',!inR);$('roomI').classList.toggle('on',inR);
   if(!inR){if(document.activeElement!==$('mpName'))$('mpName').value=myName;setText('roomT',tr('mp'));return}
   setText('roomT',tr('room')+MP.code);const pl=players();
-  $('roomB').innerHTML=pl.map((q,i)=>{const p=MP.peers.get(q.id),lk=q.me?'':MP.host||i===0?(p?(p.link==='p2p'?tr('linkP'):p.link==='ably'?tr('linkA'):tr('link0')):tr('link0')):'';
+  $('roomB').innerHTML=pl.map((q,i)=>{const p=MP.peers.get(q.id),lk=q.me?'':MP.host||i===0?(p?(p.link==='p2p'?tr(p.relay?'linkR':'linkP'):p.link==='ably'?tr('linkA'):tr('link0')):tr('link0')):'';
     return `<li${q.me?' class="me"':''}><i style="background:${i===0?HUMP[0].r:CPAL[i-1][0]}"></i><span>${q.name||'?'}${q.me?' ('+tr('you')+')':''}</span><span class="mpw">${i===0?tr('host'):''}</span><span class="mpw">${lk}</span></li>`}).join('');
   const hn=pl[0]?pl[0].name:'';let s=MP.err?tr('mpErr',MP.err):MP.sigSt!=='on'?tr('mpConn'):MP.full?tr('mpFull'):pl.length<2?tr('mpWait'):MP.host?'':tr('mpHostSets',hn);
   if([...MP.peers.values()].some(p=>alive(p)&&p.v&&p.v!==VER))s=tr('mpOld');setText('roomS',s);setText('roomC',setLine());
