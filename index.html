@@ -884,10 +884,6 @@ const DPER=8,dbrPh=tm=>(((tm-T.dbr.t0)%DPER)+DPER)%DPER;
 function dbrTh(tm){const p=dbrPh(tm),TH=1.25,e=q=>q*q*(3-2*q);return p<3.2?0:p<4.4?TH*e((p-3.2)/1.2):p<6.2?TH:p<7.4?TH*(1-e((p-6.2)/1.2)):0}
 /* what the bridge will be like dt seconds from now: 0 down, 1 part-way up (jump it), 2 up (take the detour) */
 const dbrState=dt=>{const th=dbrTh(clock+dt);return th<.08?0:th<1?1:2};
-/* the sign before the bridge, judged from the player's own speed: green you get over easily,
-   yellow it will be close (or a jump), red the bridge will be up when you get there */
-function dbrLight(){const d=T.dbr,ahead=me.sc<0&&me.x<d.x0&&Math.abs(me.y-d.y)<60,eta=ahead?(d.x0-me.x)/Math.max(80,Math.hypot(me.vx,me.vy)):2;
-  const a=dbrTh(clock+eta),b=dbrTh(clock+eta+.5),c=dbrTh(clock+eta+1.2);return a>=1||b>=1?2:a>.04||b>.04||c>.04?1:0}
 const DIG=['###,#.#,#.#,#.#,###','.#.,##.,.#.,.#.,###','###,..#,###,#..,###','###,..#,.##,..#,###','#.#,#.#,###,..#,..#','###,#..,###,..#,###','###,#..,###,#.#,###','###,..#,..#,.#.,.#.','###,#.#,###,#.#,###','###,#.#,###,..#,###'].map(q=>q.split(','));
 function leafAt(x,y){const b=T.dbr;if(!b||x<b.x0||x>=b.x1||y<b.y0||y>b.y1)return null;const sL=x-b.x0+.5,sR=b.x1-x-.5,s=sL<b.L?sL:sR,proj=b.L*Math.cos(b.th);
   return s<=proj?{h:s*Math.tan(b.th),solid:b.th>1}:{water:1}}
@@ -1205,9 +1201,16 @@ let RESP=[];function respawn(c,sr){c.lost=null;RESP.push([c===me?'me':c.name,T.i
 /* Y / R / pause menu: back on the road at the last spot the car was on it, facing the right way */
 /* a car that has not got anywhere along the track for 3 s (stuck, or rocking against a wall or a
    tree) is put back on the track: computer cars and players alike */
-function idle(c,dt){if(c.fin||c.trWait||st!=='race'){c.idT=0;c.idP=c.total;return}
-  if(c.idP===undefined||c.total>c.idP+5){c.idP=c.total;c.idT=0;return}
-  if((c.idT+=dt)>3){c.idT=0;respawn(c,'idle');c.idP=c.total}}
+/* waiting is not being stuck: at a level crossing with a train going by, or before the harbour
+   bridge while it is up (and a moment after it comes down) */
+function waiting(c){if(c.trWait)return true;const tr=T.train;if(tr&&tr.head>-9000&&Math.abs(tr.y-c.y)<90&&c.x>Math.min(tr.head,tr.tail)-60&&c.x<Math.max(tr.head,tr.tail)+60)return true;
+  const d=T.dbr;return!!(d&&Math.abs(c.y-d.y)<70&&c.x>d.x0-130&&c.x<d.x1+20&&(dbrTh(clock)>.04||dbrTh(clock-1.5)>.04))}
+/* progress: along the track, or along a shortcut or detour while in one (a detour's own length can
+   map onto very little of the track) */
+const progKey=c=>c.sc>=0?1e6*(c.sc+1)+(c.sk|0):c.total;
+function idle(c,dt){const k=progKey(c);if(c.fin||st!=='race'||waiting(c)){c.idT=0;c.idP=k;return}
+  if(c.idP===undefined||Math.abs(k-c.idP)>1e5||k>c.idP+5){c.idP=k;c.idT=0;return}
+  if((c.idT+=dt)>3){c.idT=0;respawn(c,'idle');c.idP=progKey(c)}}
 let resetT=-9;function resetCar(){if(st!=='race'||me.fin||clock-resetT<1.2)return;resetT=clock;respawn(me,'reset')}
 /* tyre tracks, dust, spray: what the ground looks like it does under the wheels */
 function surfFX(c,sr,vf,vl,rX,rY,rx,ry){const sp=Math.abs(vf),slide=Math.abs(vl)>26||(c.brk&&vf>55),th=T.theme,R=Math.random,j=()=>R()*6-3;
@@ -1359,7 +1362,7 @@ function collideBox0(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.a
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.92';
+const VER='0.93';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -2033,10 +2036,10 @@ function render(cx,cy,cs){T.dark=duskK();const kd=T.WIN?T.dark:0;
         for(let k=0;k<span;k++)put(gx-cx,sy+k,dk(k?mul(col,.8):col),gy)}
       const sy=db.y1-hh+OY-cy;for(let k=1;k<=hh+2;k++)put(gx-cx,sy+span-1+k,dk(0xff3a3a44),db.y1)}
     if(db.warn&&(blink*4|0)%2)for(const[lx,ly]of[[db.x0-5,db.y0-7],[db.x1+4,db.y0-7],[db.x0-5,db.y1+2],[db.x1+4,db.y1+2]]){const sx=lx-cx,sy=ly-18+OY-cy;put(sx,sy,0xff2a2aff,ly+9);put(sx+1,sy,0xff2a2aff,ly+9)}}
-  const sg=T.dbr&&T.def.sign;if(sg&&Math.abs(sg.x-cx-VW/2)<VW){const y0=db.y0-3,y1=db.y1+3,H2=26,lt2=dbrLight(),bl=(blink*4|0)%2;
+  const sg=T.dbr&&T.def.sign;if(sg&&Math.abs(sg.x-cx-VW/2)<VW){const y0=db.y0-3,y1=db.y1+3,H2=26,bl=(blink*4|0)%2;
     for(const gy of[y0,y1])for(let k=0;k<=H2;k++){put(sg.x-cx,gy-k+OY-cy,0xff5a5a64,gy);put(sg.x+1-cx,gy-k+OY-cy,0xff3a3a44,gy)}
     for(let gy=y0;gy<=y1;gy++){put(sg.x-cx,gy-H2+OY-cy,0xff6a6a74,y1+2);put(sg.x+1-cx,gy-H2+OY-cy,0xff4a4a54,y1+2);put(sg.x-cx,gy-H2+1+OY-cy,0xff3a3a44,y1+2)}
-    const ph=dbrPh(clock),open=ph<3.2||ph>=7.4,left=Math.max(1,Math.ceil(ph<3.2?3.2-ph:ph<7.4?7.4-ph:DPER-ph+3.2)),pc=lt2===0?0xff40e050:lt2===1?0xff20d0ff:0xff3030ff,DG=DIG[left%10],dc=open?0xff50f060:0xff4040ff;
+    const ph=dbrPh(clock),open=ph<3.2||ph>=7.4,rem=ph<3.2?3.2-ph:ph<7.4?7.4-ph:DPER-ph+3.2,left=Math.max(1,Math.ceil(rem)),pc=rem<=1.5?0xff20d0ff:open?0xff40e050:0xff3030ff,DG=DIG[left%10],dc=open?0xff50f060:0xff4040ff;
     for(let py=-2;py<=11;py++)for(let px=-12;px<=12;px++){const fr=py<-1||py>10||Math.abs(px)>11,lq=(px+6)**2+(py-4.5)**2,dx=px-2,dy=py,dg=dx>=0&&dx<6&&dy>=0&&dy<10&&DG[dy>>1][dx>>1]==='#';
       put(sg.x+px-cx,db.y-H2-12+py+OY-cy,fr?0xff6a6a74:lq<16?(lq<5?mul(pc,1.25):pc):lq<22?0xff2a2a30:dg?dc:0xff141418,y1+3)}}
   if(T.k>0&&T.def.gap){const g0=T.def.gap,C=T.P.lava,eW=Math.round(7*T.k),eE=Math.round(4*T.k);for(let y=Math.max(g0.y0,cy-OY-30);y<Math.min(g0.y1,cy+VH+60);y++){const w=Math.round(6*Math.sin(y/37));
