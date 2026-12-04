@@ -1031,7 +1031,7 @@ function dozSetup(){T.dz=null;const D=T.def.dozer;T.obs=(T.obs||[]).filter(o=>o.
     y1:Math.ceil(Math.max(o.y-o.ty*r+o.tx*(sc.hw+3),o.y+o.ty*r-o.tx*(sc.hw+3),o.y-o.ty*r-o.tx*(sc.hw+3),o.y+o.ty*r+o.tx*(sc.hw+3)))});
   Object.assign(B,box(B,15),{H:12});Object.assign(J,box(J,20),{H:10});
   const b={k:'dozer',hx:9,hy:6,h:10,a:0,x:J.x,y:J.y,vx:0,vy:0,
-    top:(lx,ly)=>lx>7.4?(lx>8.4?hx('#e0e0e8'):hx('#7a7a86')):Math.abs(ly)>4.2?(((lx+20)|0)%3===0?hx('#4a4a52'):hx('#1c1c20')):lx>-1.5&&lx<3.5&&Math.abs(ly)<3.2?(lx>2.2?hx('#9ad4ff'):hx('#2a2a30')):lx<-6&&Math.abs(ly+1.5)<.8?hx('#3a3a40'):lx>3.5&&lx<7.2&&Math.abs(ly)<1?hx('#c08a10'):hx('#f0b818')};
+    top:(lx,ly)=>lx>7?hx('#9a9aa6'):Math.abs(ly)>4.2?(((lx+20)|0)%3===0?hx('#4a4a52'):hx('#1c1c20')):lx>-1.5&&lx<3.5&&Math.abs(ly)<3.2?(lx>2.2?hx('#9ad4ff'):hx('#2a2a30')):lx<-6&&Math.abs(ly+1.5)<.8?hx('#3a3a40'):lx>3.5&&lx<7.2&&Math.abs(ly)<1?hx('#c08a10'):hx('#f0b818')};
   T.obs.push(b);
   /* the straw bales across the side road: a row of three with two on top; pushed against the walls when it opens */
   const hw=sc.hw,straw=(lx,ly)=>Math.abs(Math.abs(lx)-2.2)<.45?hx('#9a7028'):Math.abs(ly)>2.1||Math.abs(lx)>4?hx('#d8b048'):hash(lx*3+9|0,ly*3+9|0)%7===0?hx('#f8dc7c'):hx('#eac65a'),bales=[];
@@ -1256,6 +1256,9 @@ function snowLane(c,la,lim,sk){const{N,TX,TY}=T,D=T.snowD,W=GW>>2,far=la+12+Math
       const v=T.rut?rutCost(x,y):(D[((y|0)>>2)*W+((x|0)>>2)]||0)+(T.dunes?duneAll(x,y)*.13:0)+(T.pud&&inPud(x,y)?1.4:0);cost+=Math.min(1.6,v)*(1+(k<la+18?.5:0))}
     if(cost<bc){bc=cost;best=L}}return best}
 function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
+  /* pressed against a vehicle (the ice machine, the harbour bus, a sliding block) for a while: back
+     off with the nose swinging away from it, then go round it */
+  c.boxT=Math.max(0,(c.boxT||0)-dt);if(c.boxT>.8&&!(c.rev>0)){c.boxT=0;c.rev=.8;c.rs=-c.boxSide;c.avT=1.6;c.avS=-c.boxSide}
   if(c.rev>0){c.rev-=dt;c.gas=false;c.brk=true;c.steer=-c.rs;return}
   const la=6+Math.round(sp/13);let tx0=TX[(c.idx+la)%N],ty0=TY[(c.idx+la)%N],scT=false;
   /* shortcuts: the computer takes them about half the time, decided as it approaches */
@@ -1266,6 +1269,8 @@ function ai(c,dt){const{N,TX,TY}=T,sp=Math.hypot(c.vx,c.vy);
     if(c.sc===q){scT=true;const k=Math.min(sc.M-1,c.sk+la);tx0=sc.SX[k];ty0=sc.SY[k];if(c.sk+la>=sc.M){const j=(sc.jB+c.sk+la-sc.M+1)%N;tx0=TX[j];ty0=TY[j]}}
     else if(c.want===q&&c.sc<0){const past=N-rel;if(rel<=la&&rel<=20){c.missT=0;scT=true;const k=Math.min(sc.M-1,la-rel);tx0=sc.SX[k];ty0=sc.SY[k]}else if(past<30&&(c.missT=(c.missT||0)+dt)>1.2)c.want=-1;else if(past<30){scT=true;const k=Math.min(sc.M-1,la+past);tx0=sc.SX[k];ty0=sc.SY[k]}}}
   const fx=Math.sin(c.a),fy=-Math.cos(c.a);
+  {let near=null,nd=1e9;for(const b of T.obs){if(b.k!=='plow'&&b.k!=='shuttle'&&b.k!=='slide')continue;const ox=b.x-c.x,oy=b.y-c.y,ah=ox*fx+oy*fy;if(ah<-4||ah>75)continue;const lat=fx*oy-fy*ox,half=Math.max(b.hx,b.hy)+7;if(Math.abs(lat)<half&&ah<nd){nd=ah;near={lat,half}}}
+    if(near){const sh=(near.lat>0?-1:1)*(near.half+3);tx0+=-fy*sh;ty0+=fx*sh}else if(c.avT>0){c.avT-=dt;const sh=c.avS*14;tx0+=-fy*sh;ty0+=fx*sh}}
   if(T.dz&&(c.sc===T.dz.q||c.want===T.dz.q)){const b=T.dz.b,ox=b.x-c.x,oy=b.y-c.y,ah=ox*fx+oy*fy,lat=fx*oy-fy*ox;if(ah>-4&&ah<70&&Math.abs(lat)<15){const sh=lat>0?-12:12;tx0+=-fy*sh;ty0+=fx*sh}}
   /* each computer car keeps its own line across the road and moves over to pass a car ahead */
   if(c.lane!==undefined&&c.sc<0){c.laneT-=dt;const lim=HW-11;
@@ -1339,7 +1344,8 @@ function obsUpdate(tm){const tr=T.train;let head=-9999,dir=1,cyc=0;
       if(b.i===0)b.tp=tr.kind?2:0;else if(!tr.kind)b.tp=1;else{const r=hash(tr.cyc+(tr.seed||0),b.i*7)%10;b.tp=r<3?3:r<5?4:r<8?5:6;b.cl=hash(tr.cyc+(tr.seed||0),b.i)%4}b.h=b.tp===4?10:11}
     b.vx=(b.x-ox)/DT;b.vy=(b.y-oy)/DT;if(Math.abs(b.vx)>600||Math.abs(b.vy)>600)b.vx=b.vy=0}}
 /* car (a circle) against an obstacle (a box): push out, and the box shoves the car if it is moving */
-function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.alt<hPix(b.x,b.y)+b.z-1||Math.abs(c.x-b.x)>b.hx+b.hy+6||Math.abs(c.y-b.y)>b.hx+b.hy+6||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
+function collideBox(c,b){const was=c.x,wy=c.y;collideBox0(c,b);if((c.x!==was||c.y!==wy)&&!b.mov&&c.lane!==undefined&&!c.net&&c!==me){c.boxT=(c.boxT||0)+DT*2;c.boxSide=Math.sign((b.x-c.x)*Math.cos(c.a)+(b.y-c.y)*Math.sin(c.a))||1}}
+function collideBox0(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.alt<hPix(b.x,b.y)+b.z-1||Math.abs(c.x-b.x)>b.hx+b.hy+6||Math.abs(c.y-b.y)>b.hx+b.hy+6||c.alt>hPix(b.x,b.y)+b.h+1)return;const ca=Math.cos(b.a),sa=Math.sin(b.a),dx=c.x-b.x,dy=c.y-b.y,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,R=5;
   const qx=clamp(lx,-b.hx,b.hx),qy=clamp(ly,-b.hy,b.hy),ex=lx-qx,ey=ly-qy;let d=Math.hypot(ex,ey),nlx,nly;if(d>=R)return;
   if(d<1e-3){const px=b.hx-Math.abs(lx),py=b.hy-Math.abs(ly);if(px<py){nlx=Math.sign(lx)||1;nly=0;d=-px}else{nlx=0;nly=Math.sign(ly)||1;d=-py}}else{nlx=ex/d;nly=ey/d}
   const nx=nlx*ca-nly*sa,ny=nlx*sa+nly*ca,pen=R-d;
@@ -1350,7 +1356,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.90';
+const VER='0.91';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -2027,9 +2033,9 @@ function render(cx,cy,cs){T.dark=duskK();const kd=T.WIN?T.dark:0;
   const sg=T.dbr&&T.def.sign;if(sg&&Math.abs(sg.x-cx-VW/2)<VW){const y0=db.y0-3,y1=db.y1+3,H2=26,lt2=dbrLight(),bl=(blink*4|0)%2;
     for(const gy of[y0,y1])for(let k=0;k<=H2;k++){put(sg.x-cx,gy-k+OY-cy,0xff5a5a64,gy);put(sg.x+1-cx,gy-k+OY-cy,0xff3a3a44,gy)}
     for(let gy=y0;gy<=y1;gy++){put(sg.x-cx,gy-H2+OY-cy,0xff6a6a74,y1+2);put(sg.x+1-cx,gy-H2+OY-cy,0xff4a4a54,y1+2);put(sg.x-cx,gy-H2+1+OY-cy,0xff3a3a44,y1+2)}
-    const ph=dbrPh(clock),left=Math.max(1,Math.ceil(ph<3.2?3.2-ph:ph<7.4?7.4-ph:DPER-ph+3.2)),pc=lt2===0?0xff40e050:lt2===1?0xff20d0ff:0xff3030ff,DG=DIG[left%10];
+    const ph=dbrPh(clock),open=ph<3.2||ph>=7.4,left=Math.max(1,Math.ceil(ph<3.2?3.2-ph:ph<7.4?7.4-ph:DPER-ph+3.2)),pc=lt2===0?0xff40e050:lt2===1?0xff20d0ff:0xff3030ff,DG=DIG[left%10],dc=open?0xff50f060:0xff4040ff;
     for(let py=-2;py<=11;py++)for(let px=-12;px<=12;px++){const fr=py<-1||py>10||Math.abs(px)>11,lq=(px+6)**2+(py-4.5)**2,dx=px-2,dy=py,dg=dx>=0&&dx<6&&dy>=0&&dy<10&&DG[dy>>1][dx>>1]==='#';
-      put(sg.x+px-cx,db.y-H2-12+py+OY-cy,fr?0xff6a6a74:lq<16?(lq<5?mul(pc,1.25):pc):lq<22?0xff2a2a30:dg?0xffe8e8f0:0xff141418,y1+3)}}
+      put(sg.x+px-cx,db.y-H2-12+py+OY-cy,fr?0xff6a6a74:lq<16?(lq<5?mul(pc,1.25):pc):lq<22?0xff2a2a30:dg?dc:0xff141418,y1+3)}}
   if(T.k>0&&T.def.gap){const g0=T.def.gap,C=T.P.lava,eW=Math.round(7*T.k),eE=Math.round(4*T.k);for(let y=Math.max(g0.y0,cy-OY-30);y<Math.min(g0.y1,cy+VH+60);y++){const w=Math.round(6*Math.sin(y/37));
       for(const[xa,xb]of[[g0.x0+w-eW,g0.x0+w],[g0.x1+w,g0.x1+w+eE]])for(let x=xa;x<xb;x++){if(x<cx-2||x>cx+VW+2)continue;const fl=Math.sin(y*.2-clock*3+x*.3),e=Math.min(x-xa,xb-1-x);put(x-cx,y-Math.round(HF[y*GW+x])+OY-cy,e<1&&(x===xa&&xa<g0.x0+w||x===xb-1&&xb>g0.x1+w)?C[3]:fl>.6?C[2]:fl>-.3?C[1]:C[0],y)}}}
   if(T.crust)for(const q of T.crust){const r=Math.sqrt(q.r2)|0;if(q.x<cx-10||q.x>cx+VW+10||q.y<cy-OY-20||q.y>cy+VH+30)continue;const glow=Math.max(0,1-(clock-q.t0)/20);
