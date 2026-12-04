@@ -1123,12 +1123,13 @@ function follow(c){const{N,TX,TY}=T;let best=1e9,bj=c.idx;
     c.d=Math.sqrt(bd);c.hw=sc.hw;c.wall=sc.walled?sk>=6&&sk<=sc.M-7&&!(sc.bay&&sk>=sc.bay.a*(sc.M-1)-10&&sk<=sc.bay.b*(sc.M-1)+10):sc.railing&&sk>=sc.k0+3&&sk<=sc.k1-3;c.s=c.idx;return}
   c.sc=-1;c.hw=HW;
   /* far off the track: keep count of how far the car really drives out there. Back on the track, the
-     part it skipped counts if it drove about that far (a wide excursion); if it got there much quicker it
-     cut across, and goes back to where it left the track */
+     part it skipped counts if it drove about that far (a wide excursion), and so does a little corner
+     cut over the grass (it gains under about a second); if it got there much quicker it cut across, and
+     goes back to where it left the track */
   if(best>(HW+45)**2){if(!c.lost)c.lost={idx:c.idx,odo:0,px:c.x,py:c.y};const L=c.lost;L.odo+=Math.hypot(c.x-L.px,c.y-L.py);L.px=c.x;L.py=c.y;
     let gb=1e9,gj=bj;for(let j=0;j<N;j++){const d=(TX[j]-c.x)**2+(TY[j]-c.y)**2;if(d<gb){gb=d;gj=j}}bj=gj}
   else{if(c.lost){const L=c.lost;c.lost=null;let sk=bj-L.idx;if(sk>N/2)sk-=N;if(sk<-N/2)sk+=N;
-      if(sk>12&&L.odo<sk*3*.6&&st==='race'&&!c.fin){c.idx=L.idx;respawn(c,'cut');return}c.idx=L.idx}
+      if(sk>12&&L.odo<sk*3*.6&&sk*3-L.odo>150&&st==='race'&&!c.fin){c.idx=L.idx;respawn(c,'cut');return}c.idx=L.idx}
     let dl=bj-c.idx;if(dl>N/2)dl-=N;if(dl<-N/2)dl+=N;c.total+=dl}
   c.idx=bj;let bd=1e9;
   for(const j0 of[(bj-1+N)%N,bj]){const j1=(j0+1)%N,ax=TX[j0],ay=TY[j0],dx=TX[j1]-ax,dy=TY[j1]-ay;let u=((c.x-ax)*dx+(c.y-ay)*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const qx=ax+dx*u,qy=ay+dy*u,d2=(c.x-qx)**2+(c.y-qy)**2;
@@ -1362,7 +1363,7 @@ function collideBox0(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.a
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.93';
+const VER='0.94';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
