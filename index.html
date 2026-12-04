@@ -191,9 +191,8 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
 /* the D-pad's touch area is much larger than the cross (invisible); the direction comes from the finger's position */
 .dpad button{pointer-events:none}
 .dpad .hit{position:absolute;z-index:3;inset:-35% -28% -6% -30%;touch-action:none;cursor:pointer}
-/* SPAK: the cross becomes a stick in a left-right slot, with a ridged knob that follows the finger sideways */
-.stickg{display:none;position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,#2b2a33 0 100%);box-shadow:0 4px 0 #0004}
-.stickg::before{content:"";position:absolute;left:5%;right:5%;top:40%;bottom:40%;border-radius:99px;background:#16151b;box-shadow:inset 0 2px 3px #000a}
+/* SPAK: the cross becomes a thumbstick, a dark well with a ridged knob that moves all the way round */
+.stickg{display:none;position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,#18171d 0 62%,#2b2a33 64% 100%);box-shadow:0 4px 0 #0004,inset 0 2px 3px #0006}
 .stickg i{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 42% 36%,#5a5866 0 18%,#3d3b46 20% 52%,#34323c 54% 62%,#3d3b46 64% 100%);box-shadow:0 3px 0 #0006,inset 0 1px 0 #fff2;transition:transform .08s ease-out}
 body.stick .dpad::before,body.stick .dpad::after,body.stick .dpad button{display:none}body.stick .stickg{display:block}
 body.stick .dpad .hit{inset:-14%}
@@ -1349,7 +1348,7 @@ function collideBox(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.al
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.87';
+const VER='0.88';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1448,16 +1447,18 @@ function padKeys(el,x,y){const r=el.parentElement.getBoundingClientRect(),R=r.wi
   /* while racing only left and right matter: the whole area is split down the middle */
   if((st==='race'||st==='count')&&!cur){if(Math.abs(dx)>.06)o.push(dx<0?'L':'R');return o}
   if(Math.hypot(dx,dy)<.18)return o;const ax=Math.abs(dx),ay=Math.abs(dy);if(ax>ay*.5)o.push(dx<0?'L':'R');if(ay>ax*.5)o.push(dy<0?'U':'D');return o}
-/* SPAK (stick steering): the cross is replaced by a stick that swings left and right only. While
-   racing, how far it is pushed is how much the car steers, finer near the middle with a small dead
-   zone; gas and brake stay on A and B. Outside races it works as the cross in the menus. */
-const STK={id:null,x:0,y:0,cx:0,cy:0,R:40};const knob=document.querySelector('.stickg i');
+/* SPAK (stick steering): the cross is replaced by a thumbstick that moves freely all the way round,
+   like a game controller's. The thumb grabs the knob where it lands and pushes it from there; the
+   knob stops at the rim. Only its sideways position steers, and it is read exactly as a controller's
+   left stick is (the same dead zone, straight through), so it drives like a real pad. Gas and brake
+   stay on A and B. Outside races it works as the cross in the menus. */
+const STK={id:null,x:0,y:0,ox:0,oy:0,R:40,sx:0,sy:0};const knob=document.querySelector('.stickg i');
 const stickLive=()=>stickOn&&(st==='race'||st==='count'||st==='done')&&!cur;
-function stkMove(x,y){STK.x=x;STK.y=y;const dx=clamp(x-STK.cx,-STK.R,STK.R);if(knob)knob.style.transform=`translate(${dx}px,0)`}
-function stkEnd(){STK.id=null;if(knob)knob.style.transform=''}
+function stkMove(x,y){STK.x=x;STK.y=y;let dx=x-STK.ox,dy=y-STK.oy;const d=Math.hypot(dx,dy);if(d>STK.R){dx*=STK.R/d;dy*=STK.R/d}STK.sx=dx/STK.R;STK.sy=dy/STK.R;if(knob)knob.style.transform=`translate(${dx}px,${dy}px)`}
+function stkEnd(){STK.id=null;STK.sx=STK.sy=0;if(knob)knob.style.transform=''}
 document.addEventListener('pointerdown',e=>{if(st==='title'){KP.A=1;titleLeftAt=Date.now();return}
   const b=e.target.closest&&e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}
-  if(b.dataset.k==='PAD'&&stickLive()){const r=b.parentElement.getBoundingClientRect();STK.R=Math.max(34,r.width*.4);STK.cx=r.left+r.width/2;STK.cy=r.top+r.height/2;STK.id=e.pointerId;stkMove(e.clientX,e.clientY);vib();return}
+  if(b.dataset.k==='PAD'&&stickLive()){const r=b.parentElement.getBoundingClientRect();STK.R=Math.max(36,r.width*.4);STK.ox=e.clientX;STK.oy=e.clientY;STK.id=e.pointerId;stkMove(e.clientX,e.clientY);vib();return}
   const pad=b.dataset.k==='PAD',ks=pad?padKeys(b,e.clientX,e.clientY):[b.dataset.k];for(const k of ks)KP[k]=1;TP.set(e.pointerId,{el:pad?b:null,ks});tUpd();vib()},{passive:false});
 document.addEventListener('pointermove',e=>{if(e.pointerId===STK.id){stkMove(e.clientX,e.clientY);return}const o=TP.get(e.pointerId);if(!o||!o.el)return;const ks=padKeys(o.el,e.clientX,e.clientY);if(ks.join()!==o.ks.join()){o.ks=ks;tUpd()}});
 for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>{if(e.pointerId===STK.id)stkEnd();TP.delete(e.pointerId);tUpd()});
@@ -1482,7 +1483,7 @@ function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;de
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
-  if(STK.id!==null){if(!stickLive())stkEnd();else{const x=clamp((STK.x-STK.cx)/STK.R,-1,1),m=Math.max(0,(Math.abs(x)-.07)/.93);if(m>0&&!q.ax)q.ax=Math.sign(x)*Math.pow(m,2)}}
+  if(STK.id!==null){if(!stickLive())stkEnd();else{const a0=STK.sx;if(Math.abs(a0)>.2&&!q.ax)q.ax=a0}}
   E={};for(const k of['A','B','START','SEL','RST','L','R','U','D','ENT','ESC','sL','sR','sU','sD'])E[k]=!!q[k]&&!prev[k];prev=q;I=q}
 const BTN=[...document.querySelectorAll('[data-k]')];
 
