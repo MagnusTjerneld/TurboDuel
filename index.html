@@ -1381,7 +1381,7 @@ function collideBox0(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.a
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.97';
+const VER='0.98';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1919,7 +1919,7 @@ async function cachePut(i,C){try{const d=DEFS[i],parts=[C.HF,C.WI,C.WD,C.S,C.noS
     db.transaction('tracks','readwrite').objectStore('tracks').put({key:trackKey(d),gz,blob,N:C.noSafe.length,meta:{poles:C.poles,cross:C.cross,dbr:C.dbr,lights:C.lights,flags:C.flags,towers:C.towers,arch:C.arch,palms:C.palms}},d.id)}catch(e){}}
 function useTrack(i,C){ti=i;buildTrack(DEFS[i],C);
   if(!C){const snap={HF:HF.slice(),WI:WI.slice(),WD:WD.slice(),S:S.slice(),noSafe:T.noSafe.slice(),poles:T.poles.map(q=>({...q})),cross:T.cross.map(q=>({...q})),dbr:T.dbr?{...T.dbr}:null,lights:T.lights||null,flags:T.flags||null,towers:T.towers||null,arch:T.arch||null,WIN:T.WIN||null,palms:T.palms||null};setTimeout(()=>cachePut(i,snap),400)}best=+store.get('best.'+DEFS[i].id,0)||0;obsUpdate(clock);grid();renderMenu()}
-function grid(){WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}for(const c of OPP)c.duelBrk=0;if(MP.inRace&&MP.cfg){mpGrid();return}if(T.par){for(const c of OPP){c.pow=me.pow*[.94,.97,.99,1][diff];c.duelBrk=[-18,-11,-5,0][diff]}const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
+function grid(){for(const c of ALL){c.idT=0;c.idP=undefined}WI.set(WI0);snowSetup();if(T.train)T.train.seed=Math.random()*997|0;for(const c of OPP)c.snSkill=clamp(.3+.15*diff+Math.random()*.2,.2,1);PT.length=0;for(const p of T.poles||[]){p.x=p.x0;p.y=p.y0;p.vx=p.vy=0;p.down=0}for(const c of OPP)c.duelBrk=0;if(MP.inRace&&MP.cfg){mpGrid();return}if(T.par){for(const c of OPP){c.pow=me.pow*[.94,.97,.99,1][diff];c.duelBrk=[-18,-11,-5,0][diff]}const sw=Math.random()<.5,L2=T.parB;place(me,8,0,sw?L2:0);OPP.forEach((c,k)=>{place(c,8+k*12,0,(k%2?!sw:sw)?0:L2);c.lane=c.laneTo=0;c.laneT=1+Math.random()*2});camUpd(0,true);return}
   const sl=SLOTS.slice(0,ALL.length),mine=Math.min(MY_SLOT,sl.length-1);place(me,sl[mine][0],sl[mine][1]);let k=0;for(const c of OPP){if(k===mine)k++;place(c,sl[k][0],sl[k][1]);c.lane=c.laneTo=sl[k][1];c.laneT=1+Math.random()*2;k++}camUpd(0,true)}
 function startRace(){raceStop(true);FWK=[];fwOn=0;fwT=0;raceIdx=(raceIdx+1)%RACE_URLS.length;if(T.dbr)T.dbr.t0=clock+3;T.crust=[];T.k=0;T.erupted=false;shakeT=0;eruptT=0;grid();order=[];newRec=newRace=false;flash=null;split=null;hud=null;$('bRestart').style.display=cup.on?'none':'';t=0;cd=3;st='count';beep(440)}
 function toMenu(){cup={on:false};setOpp();grid();st='menu';show('s-menu')}
