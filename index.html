@@ -107,25 +107,25 @@ html,body{touch-action:none;overscroll-behavior:none}
 /* Landscape handheld: a wide body with the screen in the middle, the D-pad to the left, A/B to
    the right and START/MUSIK below them. Same elements, laid out on a grid. */
 @media (orientation:landscape){
-  body:not(.padv) .dev{width:min(100%,calc((100vh - 16px)*1.95));width:min(100%,calc((100dvh - 16px)*1.95));display:grid;
+  body:not(.padv):not(.wide) .dev{width:min(100%,calc((100vh - 16px)*1.95));width:min(100%,calc((100dvh - 16px)*1.95));display:grid;
     grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr auto;grid-template-areas:"dp bz ." "dp bz ab" "dp bz ss" "dp bz ." "dp ft .";align-items:center;
     column-gap:2%;padding:2.2% 3%;border-radius:9% / 16%}
-  body:not(.padv) .bez{grid-area:bz;padding:1.4cqw 4.5cqw 2.6cqw;border-radius:2cqw 2cqw 7cqw 2cqw}
-  body:not(.padv) .strip{font-size:1.4cqw;margin-bottom:1.2cqw;gap:1cqw}
-  body:not(.padv) .strip i{height:.35cqw}
-  body:not(.padv) .led{width:1.2cqw;height:1.2cqw}
-  body:not(.padv) .ctl{display:contents}
-  body:not(.padv) .dpad{grid-area:dp;width:17cqw;margin:0;justify-self:center}
-  body:not(.padv) .ab{grid-area:ab;justify-self:center;margin:0;gap:3cqw}
-  body:not(.padv) .dpad{align-self:center}
-  body:not(.padv) .ab button{width:8.5cqw}
-  body:not(.padv) .ab button:first-child{margin-top:4cqw}
-  body:not(.padv) .ab button::after,body:not(.padv) .ss button::after{font-size:1.7cqw;top:calc(100% + .8cqw)}
-  body:not(.padv) .name{grid-area:ft;font-size:3.4cqw;margin:1.4cqw 0 0;gap:1.2cqw}
-  body:not(.padv) .name small{font-size:1.4cqw;padding:.3cqw 1cqw}
-  body:not(.padv) .ss{grid-area:ss;margin:5cqw 0 0;gap:1cqw;justify-self:center;align-self:start;translate:0 6.5cqw}
-  body:not(.padv) .ss button{width:9cqw;height:4.5cqw}
-  body:not(.padv) :is(.grill,.help){display:none}
+  body:not(.padv):not(.wide) .bez{grid-area:bz;padding:1.4cqw 4.5cqw 2.6cqw;border-radius:2cqw 2cqw 7cqw 2cqw}
+  body:not(.padv):not(.wide) .strip{font-size:1.4cqw;margin-bottom:1.2cqw;gap:1cqw}
+  body:not(.padv):not(.wide) .strip i{height:.35cqw}
+  body:not(.padv):not(.wide) .led{width:1.2cqw;height:1.2cqw}
+  body:not(.padv):not(.wide) .ctl{display:contents}
+  body:not(.padv):not(.wide) .dpad{grid-area:dp;width:17cqw;margin:0;justify-self:center}
+  body:not(.padv):not(.wide) .ab{grid-area:ab;justify-self:center;margin:0;gap:3cqw}
+  body:not(.padv):not(.wide) .dpad{align-self:center}
+  body:not(.padv):not(.wide) .ab button{width:8.5cqw}
+  body:not(.padv):not(.wide) .ab button:first-child{margin-top:4cqw}
+  body:not(.padv):not(.wide) .ab button::after,body:not(.padv):not(.wide) .ss button::after{font-size:1.7cqw;top:calc(100% + .8cqw)}
+  body:not(.padv):not(.wide) .name{grid-area:ft;font-size:3.4cqw;margin:1.4cqw 0 0;gap:1.2cqw}
+  body:not(.padv):not(.wide) .name small{font-size:1.4cqw;padding:.3cqw 1cqw}
+  body:not(.padv):not(.wide) .ss{grid-area:ss;margin:5cqw 0 0;gap:1cqw;justify-self:center;align-self:start;translate:0 6.5cqw}
+  body:not(.padv):not(.wide) .ss button{width:9cqw;height:4.5cqw}
+  body:not(.padv):not(.wide) :is(.grill,.help){display:none}
 }
 /* Controller view, for a gamepad that covers the lower half of the phone: the console frame and
    screen fill the upper half, no buttons on screen (touch still works in the menus). */
@@ -146,14 +146,14 @@ body.padv :is(.ctl,.name,.grill,.help){display:none}
 /* Colour look: a grape-coloured handheld with a black bezel and a full-colour screen */
 :root[data-look=color]{--case:#6d44ad;--case2:#4d2d86;--bez:#1c1b22;--ink:#f1eaff;--btn:#2a2236;--btnsh:#100b18;--stripe:#4a4858;
   --l0:#f4f1e6;--l1:#c9d3e8;--l2:#5a6aa8;--l3:#1c2244}
-:root[data-look=color] body:not(.padv) .dev{border-radius:18px 18px 64px 64px;box-shadow:0 2px 0 #fff4 inset,0 -5px 0 #0003 inset,0 22px 44px #0005}
+:root[data-look=color] body:not(.padv):not(.wide) .dev{border-radius:18px 18px 64px 64px;box-shadow:0 2px 0 #fff4 inset,0 -5px 0 #0003 inset,0 22px 44px #0005}
 :root[data-look=color] .bez{border-radius:12px;box-shadow:0 2px 0 #fff2 inset}
 :root[data-look=color] .strip{color:#a9a6b8}
 :root[data-look=color] .ss button::before{background:#3a3248}
 :root[data-look=color] .ss button.on::before{background:#2a2236}
 :root[data-look=color] .grill{flex-wrap:wrap;width:calc(3*2.2cqw + 2*1.8cqw);gap:1.8cqw;transform:none;right:9%;bottom:7%}
 :root[data-look=color] .grill i{width:2.2cqw;height:2.2cqw;border-radius:50%;background:#3b2463;box-shadow:0 1px 0 #fff3}
-:root[data-look=color] body:not(.padv) .dev{border-radius:18px 18px 64px 64px}
+:root[data-look=color] body:not(.padv):not(.wide) .dev{border-radius:18px 18px 64px 64px}
 /* Colour look, menus: cream screen, red main buttons, light blue buttons, piece-coloured stripes,
    gold trophy and gold highlight in the high-score list */
 :root[data-look=color] .ov h1{color:#2a3a8c}
@@ -220,6 +220,24 @@ body.stick .dpad .hit{inset:-14%}
 #s-room .board li{grid-template-columns:1.1em minmax(0,1fr) auto auto}#s-room #roomS,#s-room #roomC{white-space:pre-line;margin:0}
 .mpw{font-size:max(2.7cqw,10px);opacity:.8}
 #s-res .res{line-height:1.5}#s-res h1.big{font-size:8cqw}.board li{line-height:1.4}
+/* 16:9 fullscreen: no console, the screen fills the display, touch controls float over the picture */
+body.wide{display:block;padding:0;background:#000}
+body.wide .dev{position:fixed;inset:0;width:auto;padding:0;border-radius:0;background:#000;box-shadow:none;display:grid;place-items:center;container-type:normal}
+body.wide .bez{width:min(100vw,calc(100vh*16/9));width:min(100vw,calc(100dvh*16/9));padding:0;border-radius:0;background:none;box-shadow:none}
+body.wide .lcd{aspect-ratio:16/9;box-shadow:none}
+body.wide :is(.strip,.name,.grill,.help){display:none}
+body.wide .ctl{position:fixed;inset:0;display:block;margin:0;pointer-events:none;z-index:5}
+body.wide .ctl>*{pointer-events:auto}
+body.wide .dpad{position:absolute;left:max(4vmin,env(safe-area-inset-left));bottom:max(7vmin,env(safe-area-inset-bottom));width:32vmin;margin:0;opacity:.55}
+body.wide .ab{position:absolute;right:max(4vmin,env(safe-area-inset-right));bottom:max(13vmin,env(safe-area-inset-bottom));margin:0;gap:5vmin;opacity:.55}
+body.wide .ab button{width:14vmin}
+body.wide .ab button:first-child{margin-top:7vmin}
+body.wide .ab button::after{font-size:2.8vmin;top:calc(100% + 1vmin);color:#fff}
+body.wide .ss{position:absolute;right:max(3vmin,env(safe-area-inset-right));top:max(2vmin,env(safe-area-inset-top));margin:0;gap:2vmin;opacity:.5}
+body.wide .ss button{width:13vmin;height:6.5vmin}
+body.wide .ss button::after{font-size:2.3vmin;color:#fff}
+body.wide.gp .ctl{display:none}
+@media (hover:hover) and (pointer:fine){body.wide .ctl{display:none}}
 </style>
 </head>
 <body>
@@ -325,8 +343,8 @@ body.stick .dpad .hit{inset:-14%}
 {
 /* Ground map is GW x GH; every ground pixel has a height. The world is drawn in an oblique
    view: screen y = ground y - height. Depth for occlusion is the ground y of what is drawn. */
-let GW=1280,GH=960,IW=GW,IH=GH+40;let HW=18;const OY=40,VW=240,VH=216,WALL=3,DT=1/60,GRAV=260;let LAPS=3;
-const cv=document.getElementById('c'),cx2=cv.getContext('2d'),buf=document.createElement('canvas');buf.width=240;buf.height=216;const g=buf.getContext('2d');g.imageSmoothingEnabled=false;
+let GW=1280,GH=960,IW=GW,IH=GH+40;let HW=18;let VW=240;const OY=40,VH=216,WALL=3,DT=1/60,GRAV=260;let LAPS=3;
+const cv=document.getElementById('c'),cx2=cv.getContext('2d'),buf=document.createElement('canvas');buf.width=VW;buf.height=216;const g=buf.getContext('2d');g.imageSmoothingEnabled=false;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const fmtG=s=>s<60?s.toFixed(2):fmt(s);
@@ -1363,7 +1381,7 @@ function collideBox0(c,b){if(b.nobox||b.ghost||b.x<-500||b.k==='hay'&&b.z>2&&c.a
 
 /* ---------- settings, stored on this device ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('td.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch(e){}}};
-const VER='0.96';
+const VER='0.97';
 /* ---------- languages: Swedish and English. tr(key, ...args) gives the text in the current language ---------- */
 const LAPSET=[1,3,5,10,20];
 /* opponent level: engine power (top speed and pull) and how late they brake for corners */
@@ -1374,7 +1392,7 @@ sv:{strip:'TURBO · 1 SPELARE',race:'KÖR!',top:'BÄSTA TIDER',settings:'INSTÄL
   up:'Upp',left:'Vänster',right:'Höger',down:'Ner',brake:'Broms',gas:'Gas',soundKey:'MUSIK',soundOnOff:'Musik av/på',startPause:'Start/paus',
   help:'← → styr · X/↑ gas · Z/↓ broms och back · Enter paus · Shift musik',
   track:'BANA: ',vs:'MOT: ',opp:n=>n===0?'INGEN':n+(n===1?' DATOR':' DATORER'),lapsL:n=>n+' VARV',ord:n=>n+(n<3?':A':':E'),placeN:(n,m)=>n===1?'1:A PLATS!':'PLATS '+n+' AV '+m,
-  steerL:'STYRNING: ',stDpad:'KORS',stStick:'SPAK',lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',
+  steerL:'STYRNING: ',stDpad:'KORS',stStick:'SPAK',lang:'SPRÅK: SVENSKA',assist:'HJÄLP: ',as0:'AV',as1:'NORMAL',as2:'MYCKET',pads:'KNAPPAR: ',padStd:'STANDARD',padSwap:'OMVÄNDA A/B',look:'UTSEENDE: ',classicLook:'KLASSISK',colorLook:'FÄRG',view:'VY: ',hand:'HANDKONSOL',pad:'HANDKONTROLL',wide:'16:9 FULLSKÄRM',
   lap:'VARV',p1:'1:A',p2:'2:A',go:'KÖR!',record:'REKORD',lapT:'VARV',splash:'PLASK!',erupt:'UTBROTT! SISTA VARVET',resetCar:'TILLBAKA PÅ BANAN',cutBack:'INGEN GENVÄG!',resetBtn:'TILLBAKA PÅ BANAN',tapSound:'TRYCK PÅ SKÄRMEN FÖR LJUD',sizzle:'FRÄS!',loading:'LADDAR...',pressStart:'TRYCK START',soundOn:'MUSIK PÅ',soundOff:'MUSIK AV',
   finish:'MÅL!',place1:'1:A PLATS!',place2:'2:A PLATS',time:'TID ',lapN:n=>'VARV '+n+'  ',bestLap:'BÄSTA VARV ',newRec:'NYTT REKORD!',newRace:'NYTT BANREKORD!',
   colTrack:'BANA',colLap:'VARV',colRace:'LOPP',
@@ -1386,7 +1404,7 @@ en:{strip:'TURBO · 1 PLAYER',race:'RACE!',top:'BEST TIMES',settings:'SETTINGS',
   up:'Up',left:'Left',right:'Right',down:'Down',brake:'Brake',gas:'Gas',soundKey:'MUSIC',soundOnOff:'Music on/off',startPause:'Start/pause',
   help:'← → steer · X/↑ gas · Z/↓ brake and reverse · Enter pause · Shift music',
   track:'TRACK: ',vs:'VS: ',opp:n=>n===0?'NOBODY':n+(n===1?' CAR':' CARS'),lapsL:n=>n+(n===1?' LAP':' LAPS'),ord:n=>n+(n%10===1&&n!==11?'ST':n%10===2&&n!==12?'ND':n%10===3&&n!==13?'RD':'TH'),placeN:(n,m)=>n===1?'1ST PLACE!':tr('ord',n)+' OF '+m,
-  steerL:'STEERING: ',stDpad:'D-PAD',stStick:'STICK',lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',
+  steerL:'STEERING: ',stDpad:'D-PAD',stStick:'STICK',lang:'LANGUAGE: ENGLISH',assist:'ASSIST: ',as0:'OFF',as1:'NORMAL',as2:'STRONG',pads:'BUTTONS: ',padStd:'STANDARD',padSwap:'SWAP A/B',look:'LOOK: ',classicLook:'CLASSIC',colorLook:'COLOUR',view:'VIEW: ',hand:'HANDHELD',pad:'CONTROLLER',wide:'16:9 FULLSCREEN',
   lap:'LAP',p1:'1ST',p2:'2ND',go:'GO!',record:'RECORD',lapT:'LAP',splash:'SPLASH!',erupt:'ERUPTION! FINAL LAP',resetCar:'BACK ON TRACK',cutBack:'NO CUTTING!',resetBtn:'BACK ON TRACK',tapSound:'TAP THE SCREEN FOR SOUND',sizzle:'SIZZLE!',loading:'LOADING...',pressStart:'PRESS START',soundOn:'MUSIC ON',soundOff:'MUSIC OFF',
   finish:'FINISH!',place1:'1ST PLACE!',place2:'2ND PLACE',time:'TIME ',lapN:n=>'LAP '+n+'  ',bestLap:'BEST LAP ',newRec:'NEW RECORD!',newRace:'NEW TRACK RECORD!',
   colTrack:'TRACK',colLap:'LAP',colRace:'RACE',
@@ -1495,7 +1513,7 @@ let I={},prev={},E={};
 let gpUsed=false;
 function poll(){const q={...K,...TK,ax:0,rt:0,lt:0};for(const k in KP){q[k]=1;delete KP[k]}
   try{for(const gp of(navigator.getGamepads?navigator.getGamepads():[])){if(!gp||gp.connected===false)continue;
-    for(const i in GP_MAP){const b=gp.buttons&&gp.buttons[i],id=gp.index+':'+i;if(b&&(b.pressed||b.value>.5)){if(!(id in gpHeld)){gpHeld[id]=gpKey(+i);gpUsed=true;if(!AC||AC.state!=='running')au()}q[gpHeld[id]]=1}else delete gpHeld[id]}
+    for(const i in GP_MAP){const b=gp.buttons&&gp.buttons[i],id=gp.index+':'+i;if(b&&(b.pressed||b.value>.5)){if(!(id in gpHeld)){gpHeld[id]=gpKey(+i);gpUsed=true;if(!document.body.classList.contains('gp')){document.body.classList.add('gp');requestAnimationFrame(fit)}if(!AC||AC.state!=='running')au()}q[gpHeld[id]]=1}else delete gpHeld[id]}
     const a0=(gp.axes&&gp.axes[0])||0,a1=(gp.axes&&gp.axes[1])||0;
     if(Math.abs(a0)>.2)q.ax=a0;if(a0<-.6)q.sL=1;if(a0>.6)q.sR=1;if(a1<-.6)q.sU=1;if(a1>.6)q.sD=1;
     q.rt=Math.max(q.rt,gp.buttons[7]?gp.buttons[7].value:0);q.lt=Math.max(q.lt,gp.buttons[6]?gp.buttons[6].value:0)}}catch(e){}
@@ -1559,7 +1577,14 @@ function renderMenu(){requestAnimationFrame(fitBtns);setText('cMode',cupN==='wc'
 function renderSet(){requestAnimationFrame(fitBtns);setText('cView',tr('view')+tr(view));setText('cLang',tr('lang'));setText('cPad',tr('pads')+tr(padSwap?'padSwap':'padStd'));setText('cStick',tr('steerL')+tr(stickOn?'stStick':'stDpad'));setText('cAssist',tr('assist')+tr('as'+assistLvl));
   for(const[id,v]of[['musBar',musVol],['engBar',engVol],['sfxBar',sfxVol]])$(id).innerHTML=Array.from({length:10},(_,i)=>i<v?'<i class="on"></i>':'<i></i>').join('');setText('ver','VERSION '+VER)}
 function setVol(kind,d){if(kind==='mus'){musVol=clamp(musVol+d,0,10);store.set('musVol',musVol);if(mGain)try{mGain.gain.setTargetAtTime(musGain(),AC.currentTime,.05)}catch(e){}}else if(kind==='eng'){engVol=clamp(engVol+d,0,10);store.set('engVol',engVol)}else{sfxVol=clamp(sfxVol+d,0,10);store.set('sfxVol',sfxVol);beep(523,.08)}renderSet()}
-function setView(m){view=m==='pad'?'pad':'hand';document.body.classList.toggle('padv',view==='pad');store.set('view',view);requestAnimationFrame(fit)}
+function setView(m,user){view=m==='pad'||m==='wide'?m:'hand';const B=document.body.classList;B.toggle('padv',view==='pad');B.toggle('wide',view==='wide');store.set('view',view);setVW(view==='wide'?384:240);
+  if(user){if(view==='wide')goFull();else if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}requestAnimationFrame(fit)}
+/* fullscreen and landscape where the browser allows it (not on iPhone Safari, where the home-screen app is already full screen) */
+function goFull(){const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;if(document.fullscreenElement||document.webkitFullscreenElement||!rq)return;
+  try{const p=rq.call(d,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};p&&p.then?p.then(lock,()=>{}):lock()}catch(e){}}
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&document.body.classList.contains('gp')){document.body.classList.remove('gp');requestAnimationFrame(fit)}if(view==='wide')goFull()},true);
+document.addEventListener('keydown',()=>{if(view==='wide')goFull()},true);
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(fit));
 function setLook(l){look=l==='classic'?'classic':'color';document.documentElement.dataset.look=look;store.set('look',look)}
 function renderTop(){const rows=DEFS.map(d=>{const bl=+store.get('best.'+d.id,0),br=+store.get(raceKey(d.id),0);return `<li><span>${d.name}</span><span>${bl?fmt(bl):'-'}</span><span>${br?fmt(br):'-'}</span></li>`});
   $('topL').innerHTML=`<li class="h"><span>${tr('colTrack')}</span><span>${tr('colLap')}</span><span>${tr('colRace')}</span></li>`+rows.join('');setText('topN',tr('raceFor',LAPS))}
@@ -1578,7 +1603,7 @@ $('bTopRes').onclick=()=>{topBack='s-res';renderTop();show('s-top')};
 $('bTopBack').onclick=()=>show(topBack);
 $('bSet').onclick=()=>{renderSet();show('s-set')};$('bSetBack').onclick=()=>show('s-menu');
 $('musMinus').onclick=()=>setVol('mus',-1);$('musPlus').onclick=()=>setVol('mus',1);$('engMinus').onclick=()=>setVol('eng',-1);$('engPlus').onclick=()=>setVol('eng',1);$('sfxMinus').onclick=()=>setVol('sfx',-1);$('sfxPlus').onclick=()=>setVol('sfx',1);
-$('cView').onclick=()=>{setView(view==='hand'?'pad':'hand');renderSet()};
+$('cView').onclick=()=>{setView(view==='hand'?'pad':view==='pad'?'wide':'hand',true);renderSet()};
 $('cLang').onclick=()=>{lang=lang==='sv'?'en':'sv';store.set('lang',lang);applyLang()};
 $('cPad').onclick=()=>{padSwap=!padSwap;store.set('padSwap',padSwap);renderSet()};
 $('cStick').onclick=()=>{stickOn=!stickOn;store.set('stick',stickOn);document.body.classList.toggle('stick',stickOn);renderSet()};document.body.classList.toggle('stick',stickOn);
@@ -1977,17 +2002,18 @@ const podSpr=(c,k)=>{const key=c.name+':'+k;let cv=POD.spr.get(key);if(cv)return
 function drawPodium(){const tm=clock-POD.t0;g.fillStyle='#14102a';g.fillRect(0,0,VW,VH);
   for(let i=0;i<9;i++){g.fillStyle=LOGO[i%8];g.globalAlpha=.12;g.fillRect(0,26+i*5+((tm*10)|0)%5,VW,2)}g.globalAlpha=1;
   /* spotlights */
+  const PL=(VW-240)>>1;g.save();g.translate(PL,0);
   for(const[sx,w]of[[120,46],[62,34],[178,34]]){g.fillStyle='rgba(255,240,180,.07)';g.beginPath();g.moveTo(sx-6,0);g.lineTo(sx+6,0);g.lineTo(sx+w,146);g.lineTo(sx-w,146);g.fill()}
-  g.fillStyle='#2a2440';g.fillRect(0,146,VW,VH-146);g.fillStyle='#3a3258';g.fillRect(0,146,VW,2);
+  g.restore();g.fillStyle='#2a2440';g.fillRect(0,146,VW,VH-146);g.fillStyle='#3a3258';g.fillRect(0,146,VW,2);
   const winMe=POD.ro[0]&&POD.ro[0].isMe;ctxt(cup.el?tr(winMe?'elWin':'elim'):cup.wc?tr(winMe?'wcWin':'worldCup'):tr(winMe?'cupWin':'cupResult'),8,'logo',winMe?2:1);
   const GB=146,B=[[92,148,76,'#f0c020','#a07800'],[34,90,94,'#c8d0dc','#7a8496'],[150,206,106,'#d88a48','#8a4a18']];
-  POD.ro.forEach((c,i)=>{const[x0,x1,top,col,dk]=B[i],w=x1-x0,mid=(x0+x1)>>1,rise=Math.min(1,tm/(.5+i*.25));if(rise<=0)return;const tp=Math.round(GB-(GB-top)*rise);
+  g.save();g.translate(PL,0);POD.ro.forEach((c,i)=>{const[x0,x1,top,col,dk]=B[i],w=x1-x0,mid=(x0+x1)>>1,rise=Math.min(1,tm/(.5+i*.25));if(rise<=0)return;const tp=Math.round(GB-(GB-top)*rise);
     g.fillStyle=dk;g.fillRect(x0,tp,w,GB-tp);g.fillStyle=col;g.fillRect(x0+1,tp+4,w-2,GB-tp-4);g.fillStyle='#ffffff';g.globalAlpha=.55;g.fillRect(x0,tp,w,3);g.globalAlpha=1;g.fillStyle=dk;g.fillRect(x0,tp+3,w,1);
     if(rise<1)return;
     txt(String(i+1),mid-8,tp+5,'#ffffff',2);const nm=cname(c),pt=cup.el?'':cup.pts.get(c)+' P';txt(nm,mid-(tw(nm)>>1),tp+23,c.isMe?'#ffe040':'#ffffff');txt(pt,mid-(tw(pt)>>1),tp+33,'#ffffff');
     /* the car turns slowly on its step, with a shadow under it */
     const k=((32+Math.round(Math.sin(tm*1.4+i)*3+(i===0?tm*12:0)))%NF+NF)%NF;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(mid-14,tp-6,28,6);
-    g.imageSmoothingEnabled=false;g.drawImage(podSpr(c,k),mid-FW,tp-2*FH+8,FW*2,FH*2)});
+    g.imageSmoothingEnabled=false;g.drawImage(podSpr(c,k),mid-FW,tp-2*FH+8,FW*2,FH*2)});g.restore();
   /* confetti */
   const CF=['#ff5050','#ffd23a','#50d0ff','#80ff80','#ff80e0','#ffffff'];for(let i=0;i<46;i++){const sp=22+(i*13)%30,x=((i*53+Math.sin(tm*1.7+i)*10)%VW+VW)%VW,y=((i*37+tm*sp)%170)-8;g.fillStyle=CF[i%6];g.fillRect(x|0,y|0,(i&1)+1,2-(i&1))}}
 function raceOn(i){if(i===ti&&T){show(null);startRace();return}show(null);pend=i;st='loading';loadReady=false;loadReq=false;afterLoad='race'}
@@ -2027,7 +2053,9 @@ function update(dt){
 }
 
 /* ---------- frame: copy the world, then depth-tested shadows, particles and cars ---------- */
-const img=g.createImageData(VW,VH),FB=new Uint32Array(img.data.buffer),ZB=new Int16Array(VW*VH);
+let img=g.createImageData(VW,VH),FB=new Uint32Array(img.data.buffer),ZB=new Int16Array(VW*VH);
+/* 16:9 view: the same pixel height, a wider buffer */
+function setVW(w){if(w===VW)return;VW=w;buf.width=VW;g.imageSmoothingEnabled=false;img=g.createImageData(VW,VH);FB=new Uint32Array(img.data.buffer);ZB=new Int16Array(VW*VH);for(const f of FLK)f.x=Math.random()*VW;if(T)cam.x=clamp(cam.x,0,IW-VW)}
 const fi=c=>((Math.round(c.a/(2*Math.PI/NF))%NF)+NF)%NF;
 function duskK(){if(!T.WIN)return T.def.night?1:0;if(st!=='race'&&st!=='done'&&st!=='pause')return .12;let m=0;for(const c of ALL)m=Math.max(m,c.total||0);const p=m/(LAPS*T.LN),v=clamp((p-.12)/.62,0,1);return .12+.88*v*v*(3-2*v)}
 function render(cx,cy,cs){T.dark=duskK();const kd=T.WIN?T.dark:0;
@@ -2131,8 +2159,8 @@ function drawBox(b,cx,cy){if(b.nobox)return;const ca=Math.cos(b.a),sa=Math.sin(b
   const put=(sx,sy,col,dep)=>{if(sx<0||sy<0||sx>=VW||sy>=VH)return;const p=sy*VW+sx;if(ZB[p]<=dep){FB[p]=col;ZB[p]=dep}};if(b.boxOff)return;
   for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){const q=ins(gx,gy);if(!q)continue;const col=b.top(q[0],q[1]),sx=gx-cx,top=gy-hg-b.h-z+OY-cy;put(sx,top,col,gy);
     if(!ins(gx,gy+1)){const fc=mul(col,b.fc||.62);for(let k=1;k<=b.h;k++)put(sx,top+k,mul(fc,1-.02*k),gy)}}}
-function lights(n,green){g.fillStyle='rgba(12,10,24,.85)';g.fillRect(94,20,52,20);g.fillStyle='#ffd23a';g.fillRect(94,20,52,1);g.fillRect(94,39,52,1);
-  for(let i=0;i<3;i++){const on=green||i<n;disc(106+i*14,30,5,'#0c0a14');disc(106+i*14,30,4,green?'#3ee05a':on?'#ff3020':'#4a1a1a');if(on){g.fillStyle='#ffffffa0';g.fillRect(104+i*14,27,2,2)}}}
+function lights(n,green){const L=(VW-240)>>1;g.save();g.translate(L,0);g.fillStyle='rgba(12,10,24,.85)';g.fillRect(94,20,52,20);g.fillStyle='#ffd23a';g.fillRect(94,20,52,1);g.fillRect(94,39,52,1);
+  for(let i=0;i<3;i++){const on=green||i<n;disc(106+i*14,30,5,'#0c0a14');disc(106+i*14,30,4,green?'#3ee05a':on?'#ff3020':'#4a1a1a');if(on){g.fillStyle='#ffffffa0';g.fillRect(104+i*14,27,2,2)}}g.restore()}
 
 function logo(y){for(let i=0;i<8;i++){const yy=y-6+((i*5+(blink*24|0))%34);g.fillStyle=LOGO[i%8];g.globalAlpha=.3;g.fillRect(0,yy,VW,2);g.globalAlpha=1}ctxt('TURBO DUEL',y,'logo',2)}
 /* falling snow in front of everything: more and bigger flakes, a stronger wind and a white haze as it gets harder */
@@ -2153,14 +2181,14 @@ function draw(){
   if(T.train&&T.train.head>-9000)for(const q of T.cross)if((q.x-T.train.tail)*T.train.dir>-16&&(q.x-T.train.head)*T.train.dir<460){const sx=q.x-cx,sy=q.y-12+OY-cy,on=(blink*4|0)%2;g.fillStyle=on?'#ff2a1a':'#3a1010';g.fillRect(sx-2,sy-1,2,2);g.fillStyle=on?'#3a1010':'#ff2a1a';g.fillRect(sx+1,sy-1,2,2)}
   const racing=st==='race'||st==='count'||st==='pause'||st==='done';
   if(T.snowD)drawSnowfall(cx,cy);
-  if(st==='race'||st==='count'){const mm=T.mm,MS=T.MS,mx=VW-mm.width-3,my=VH-mm.height-3;g.drawImage(mm,mx,my);
+  if(st==='race'||st==='count'){const mm=T.mm,MS=T.MS,mx=ovCtl?(VW-mm.width)>>1:VW-mm.width-3,my=VH-mm.height-3;g.drawImage(mm,mx,my);
     for(const c of cs){g.fillStyle='#0c0a14';g.fillRect(mx+(c.x*MS|0),my+(c.y*MS|0),4,4);g.fillStyle=c.dot;g.fillRect(mx+1+(c.x*MS|0),my+1+(c.y*MS|0),2,2)}}
   if(racing&&!cur&&MP.inRace&&!ALL.includes(me)){ctxt(tr('mpSpec'),4,'#ffd23a');ctxt(fmt(t),14,'#ffffff')}
   else if(racing&&!cur){txt(tr('lap')+' '+clamp(me.laps+1,1,LAPS)+'/'+LAPS,4,4,'#ffffff');ctxt(fmt(st==='done'?me.finT:t),4,'#ffffff');
   if(racing&&!cur&&hud&&!(split&&split.tm>0)){txt(hud.lap,4,14,hud.lc);if(hud.gap)txt(hud.gap,VW-4-tw(hud.gap),14,hud.gc)}
     if(OPP.length){const r=rank(),s=tr('ord',r)+'/'+ALL.length;txt(s,VW-4-tw(s),4,r===1?'#ffe040':r<=3?'#ffffff':'#ff9070')}
     else if(best){const s='B '+fmt(best);txt(s,VW-4-tw(s),4,'#9ad4ff')}}
-  if(st==='title'){logo(60);if((blink%1)<.6){g.fillStyle='rgba(12,10,24,.75)';g.fillRect(52,156,136,18);ctxt(tr('pressStart'),161,'#ffffff')}}
+  if(st==='title'){logo(60);if((blink%1)<.6){g.fillStyle='rgba(12,10,24,.75)';g.fillRect((VW-136)>>1,156,136,18);ctxt(tr('pressStart'),161,'#ffffff')}}
   if((st==='title'||(st==='menu'&&cur==='s-menu'))&&gpUsed&&(!AC||AC.state!=='running')){const m=tr('tapSound'),y=st==='title'?184:42;g.fillStyle='rgba(12,10,24,.8)';g.fillRect((VW-tw(m)-10)>>1,y-3,tw(m)+10,14);ctxt(m,y,'#ffd23a')}
   else if(st==='menu'&&cur==='s-menu')logo(16);
   else if(st==='count'&&!cur){lights(4-Math.ceil(cd),false);ctxt(T.name,46,'#ffffff');if(cup.on)ctxt(tr(cup.el?'elRace':cup.wc?'wcRace':'cupRace',cup.race+1,cup.list.length),58,'#ffd23a')}
@@ -2174,10 +2202,12 @@ function draw(){
   blit();
 }
 /* the game draws into a 240x160 buffer; it is copied to the screen canvas at a whole-number scale */
-let SC=2;
-function blit(){cx2.imageSmoothingEnabled=false;cx2.drawImage(buf,0,0,240*SC,216*SC)}
-function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;SC=Math.max(1,Math.round(r.width*(devicePixelRatio||1)/240));if(cv.width!==240*SC){cv.width=240*SC;cv.height=216*SC}
-  const ui=$('ui');ui.style.transform='scale('+(r.width/720)+')'}
+let SC=2,ovCtl=false;
+function blit(){cx2.imageSmoothingEnabled=false;cx2.drawImage(buf,0,0,VW*SC,VH*SC)}
+function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;SC=Math.max(1,Math.round(r.width*(devicePixelRatio||1)/VW));if(cv.width!==VW*SC||cv.height!==VH*SC){cv.width=VW*SC;cv.height=VH*SC}
+  ovCtl=view==='wide'&&innerWidth>innerHeight&&getComputedStyle(document.querySelector('.ctl')).display!=='none';
+  /* the menus keep their 10:9 layout, centred on the screen */
+  const ui=$('ui'),k=r.height/648;ui.style.transform='scale('+k+')';ui.style.left=((r.width-720*k)/2)+'px'}
 new ResizeObserver(fit).observe(cv);addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(st==='race'||st==='count')){st='pause';show('s-pause')}});
 /* fixed page scale, also where the browser ignores the viewport tag */

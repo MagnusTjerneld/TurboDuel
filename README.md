@@ -45,7 +45,7 @@ Rummet är en kanal hos Ably, samma tjänst som Block Duel använder, och använ
 
 ## Inställningar
 
-Under INSTÄLLNINGAR: volym för musik, motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL eller HANDKONTROLL), språk (svenska eller engelska) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
+Under INSTÄLLNINGAR: volym för musik, motor och ljudeffekter, HJÄLP (AV, NORMAL eller MYCKET), vy (HANDKONSOL, HANDKONTROLL eller 16:9 FULLSKÄRM), språk (svenska eller engelska) och knappar (STANDARD eller OMVÄNDA A/B). Valen sparas på telefonen. Bästa varv sparas per bana och bästa loppstid per bana och antal varv.
 
 Hjälpen ger mer grepp i sidled, mjukare styrning med knappar och en lätt rätning mot vägens riktning när man kör nästan rakt. Bilen styrs aldrig åt en.
 
@@ -73,6 +73,8 @@ Bluetooth- eller USB-handkontroller fungerar via webbläsarens Gamepad-stöd (st
 | Select / Back | Musik på/av | Musik på/av |
 
 Vissa kontroller rapporterar A och B efter etikett i stället för plats. Välj då KNAPPAR: OMVÄNDA A/B under INSTÄLLNINGAR. I menyerna flyttar upp och ned mellan raderna (runt från sista till första) och behåller kolumnen; vänster och höger flyttar inom en rad. Vyn HANDKONTROLL är gjord för kontroller som täcker telefonens nedre halva: skärmen ligger i övre halvan och inga knappar ritas.
+
+Vyn 16:9 FULLSKÄRM tar bort konsolramen och visar en bredare bild (384×216 pixlar i stället för 240×216, alltså mer bana i sidled). Spelet ber om fullskärm och liggande läge där webbläsaren tillåter det (Android och datorer; på iPhone blir det helskärm när spelet är tillagt på hemskärmen). Pekkontrollerna ligger halvgenomskinliga ovanpå bilden och minikartan flyttas till mitten nertill. Knapparna döljs när en handkontroll används eller på dator med mus, och kommer tillbaka när man rör skärmen. Menyerna behåller sitt format, centrerade över banan.
 
 ## Banorna byggs på enheten
 
